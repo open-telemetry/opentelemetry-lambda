@@ -14,7 +14,7 @@ require (
 	go.opentelemetry.io/build-tools/multimod v0.30.0
 	go.opentelemetry.io/build-tools/semconvgen v0.24.0
 	golang.org/x/exp v0.0.0-20261201173642-769317750722
-	golang.org/x/tools v0.53.1-0.20261126161324-9b1bd87ef490
+	golang.org/x/tools v0.53.1-0.20261203032326-81fb305b770e
 	golang.org/x/vuln v1.10.0
 )
 
