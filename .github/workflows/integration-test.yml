@@ -1,6 +1,12 @@
 name: "Integration Tests"
 
 on:
+  pull_request:
+    paths:
+      - 'integration-tests/**'
+      - '.github/workflows/integration-test.yml'
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       language:
@@ -35,7 +41,7 @@ permissions:
 
 jobs:
   prepare-languages:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     outputs:
       languages: ${{ steps.prepare-languages.outputs.languages }}
     steps:
@@ -49,10 +55,10 @@ jobs:
           fi
           echo "languages=${languages}" >> "$GITHUB_OUTPUT"
         env:
-          INPUTS_LANGUAGE: ${{ inputs.language }}
+          INPUTS_LANGUAGE: ${{ inputs.language || 'all' }}
 
   build-collector:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -73,7 +79,7 @@ jobs:
   build-layer:
     needs: prepare-languages
     if: ${{ !inputs.use-existing-layer-artifact }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
@@ -95,6 +101,7 @@ jobs:
     needs: [prepare-languages, build-collector, build-layer]
     if: |
       !cancelled() &&
+      github.event.pull_request.head.repo.fork == false &&
       needs.build-collector.result == 'success' &&
       (needs.build-layer.result == 'success' || needs.build-layer.result == 'skipped')
     strategy:
@@ -102,7 +109,7 @@ jobs:
       matrix:
         language: ${{ fromJson(needs.prepare-languages.outputs.languages) }}
         architecture: [amd64, arm64]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       id-token: write
@@ -111,7 +118,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: 'integration-tests/.nvmrc'
 
@@ -125,21 +132,21 @@ jobs:
           name: opentelemetry-${{ matrix.language }}-layer.zip
           path: artifacts/
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
           role-duration-seconds: 1200
           aws-region: us-east-1
 
       - if: ${{ startsWith(matrix.language, 'java') }}
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: corretto
           java-version: 17
 
       - name: Setup Gradle
         if: ${{ startsWith(matrix.language, 'java') }}
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-provider: basic # MIT licensed (see https://github.com/gradle/actions/releases/tag/v6.1.0)
 
