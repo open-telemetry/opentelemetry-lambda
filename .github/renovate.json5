@@ -308,7 +308,7 @@
     enabled: true,
     commitMessageAction: 'Lock file maintenance {{categories}}',
     branchTopic: 'lock-file-maintenance-{{categories}}',
-    minimumReleaseAge": "0",
+    minimumReleaseAge: "0",
     schedule: [
       'before 8am on Wednesday',
     ],
