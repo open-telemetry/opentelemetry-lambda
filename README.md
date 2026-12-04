@@ -126,6 +126,7 @@ See the [Contributing Guide](CONTRIBUTING.md) for details.
 
 ### Maintainers
 
+- [James Thompson](https://github.com/thompson-tomo)
 - [Serkan Özal](https://github.com/serkan-ozal), Catchpoint
 - [Tyler Benson](https://github.com/tylerbenson), Mainwave
 - [Warre Pessers](https://github.com/wpessers), Dash0
@@ -134,7 +135,6 @@ For more information about the maintainer role, see the [community repository](h
 
 ### Approvers
 
-- [James Thompson](https://github.com/thompson-tomo)
 - [Lukas Hering](https://github.com/herin049)
 - [Raphael Manke](https://github.com/raphaelmanke), Dash0
 
