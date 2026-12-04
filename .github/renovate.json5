@@ -22,6 +22,19 @@
     '**/node_modules/**',
     '**/.cache/**',
   ],
+  customManagers: [
+    {
+      customType: 'jsonata',
+      fileFormat: 'yaml',
+      managerFilePatterns: [
+        '/^ruby\\/src\\/dist\\.yml$/',
+      ],
+      matchStrings: [
+        'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
+      ],
+      versioningTemplate: 'ruby',
+    },
+  ],
   packageRules: [
     {
       matchDepTypes: [
@@ -127,6 +140,16 @@
         'before 8am on Monday',
       ],
       semanticCommitType: 'build',
+    },
+    {
+      groupName: 'Ruby layer SDK',
+      matchPackageNames: [
+        'opentelemetry-sdk',
+      ],
+      matchFileNames: [
+        'ruby/src/dist.yml',
+        'ruby/src/otel/layer/Gemfile',
+      ],
     },
     {
       matchPackageNames: [

@@ -1,0 +1,5 @@
+dist:
+  package: opentelemetry-sdk
+  datasource: rubygems
+  name: opentelemetry-ruby-layer
+  version: '1.13.1'

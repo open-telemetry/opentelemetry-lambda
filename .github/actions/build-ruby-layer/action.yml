@@ -17,7 +17,18 @@ runs:
       shell: bash
       working-directory: ruby/src
       run: |
-        SDK_VERSION=$(sed -n 's/^    opentelemetry-sdk (\([^)]*\))$/\1/p' otel/layer/Gemfile.lock)
+        SDK_VERSION=$(yq -r '.dist.version // ""' dist.yml)
+        if [[ -z "$SDK_VERSION" ]]; then
+          echo "Missing dist.version in ruby/src/dist.yml" >&2
+          exit 1
+        fi
+
+        LOCKED_SDK_VERSION=$(sed -n 's/^    opentelemetry-sdk (\([^)]*\))$/\1/p' otel/layer/Gemfile.lock)
+        if [[ "$SDK_VERSION" != "$LOCKED_SDK_VERSION" ]]; then
+          echo "dist.version ($SDK_VERSION) must match opentelemetry-sdk (${LOCKED_SDK_VERSION:-missing}) in otel/layer/Gemfile.lock" >&2
+          exit 1
+        fi
+
         echo "component-version=$SDK_VERSION" >> "$GITHUB_OUTPUT"
 
     - name: Set up QEMU
