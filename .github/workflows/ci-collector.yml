@@ -41,7 +41,7 @@ jobs:
         working-directory: collector
       - name: Check for known vulnerabilities
         run: make govulncheck
-        work-directory: collector 
+        working-directory: collector
   build:
     runs-on: ubuntu-26.04
     needs: [test]
