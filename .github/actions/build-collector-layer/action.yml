@@ -23,10 +23,11 @@ runs:
         go-version-file: collector/go.mod
 
     - name: Check for known vulnerabilities
-      shell: bash
-      run: make -C collector govulncheck GOARCH="${INPUTS_ARCHITECTURE}"
-      env:
-        INPUTS_ARCHITECTURE: ${{ inputs.architecture }}
+      uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+      with:
+        repo-checkout: false
+        go-version-file: collector/go.mod
+        work-dir: collector 
 
     - name: Build collector layer
       shell: bash
