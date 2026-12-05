@@ -40,8 +40,11 @@ jobs:
         run: make gotest
         working-directory: collector
       - name: Check for known vulnerabilities
-        run: make govulncheck
-        working-directory: collector
+        uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-file: go.mod
+          work-dir: collector 
   build:
     runs-on: ubuntu-26.04
     needs: [test]
