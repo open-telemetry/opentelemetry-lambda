@@ -27,7 +27,7 @@
       customType: 'jsonata',
       fileFormat: 'yaml',
       managerFilePatterns: [
-        '/^ruby\\/src\\/dist\\.yml$/',
+        '/^ruby\\/src\\/manifest\\.yaml$/',
       ],
       matchStrings: [
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
@@ -142,14 +142,14 @@
       semanticCommitType: 'build',
     },
     {
-      groupName: 'Ruby layer SDK',
-      matchPackageNames: [
-        'opentelemetry-sdk',
-      ],
+      description: 'Group the Ruby manifest with Bundler updates',
       matchFileNames: [
-        'ruby/src/dist.yml',
-        'ruby/src/otel/layer/Gemfile',
+        'ruby/src/manifest.yaml',
       ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-ruby',
     },
     {
       matchPackageNames: [

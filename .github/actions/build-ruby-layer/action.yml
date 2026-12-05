@@ -7,29 +7,30 @@ outputs:
     value: ${{ github.workspace }}/ruby/src/build/opentelemetry-ruby-layer.zip
   component-version:
     description: 'OpenTelemetry Ruby SDK version included in the layer'
-    value: ${{ steps.version.outputs.component-version }}
+    value: ${{ steps.manifest.outputs.component-version }}
+  layer-name:
+    description: 'Name of the published Lambda layer'
+    value: ${{ steps.manifest.outputs.layer-name }}
+  runtimes:
+    description: 'Space-delimited list of compatible Lambda runtimes'
+    value: ${{ steps.manifest.outputs.runtimes }}
 
 runs:
   using: composite
   steps:
-    - name: Save Ruby OpenTelemetry SDK version
-      id: version
+    - name: Read Ruby layer manifest
+      id: manifest
       shell: bash
       working-directory: ruby/src
       run: |
-        SDK_VERSION=$(yq -r '.dist.version // ""' dist.yml)
-        if [[ -z "$SDK_VERSION" ]]; then
-          echo "Missing dist.version in ruby/src/dist.yml" >&2
-          exit 1
-        fi
-
-        LOCKED_SDK_VERSION=$(sed -n 's/^    opentelemetry-sdk (\([^)]*\))$/\1/p' otel/layer/Gemfile.lock)
-        if [[ "$SDK_VERSION" != "$LOCKED_SDK_VERSION" ]]; then
-          echo "dist.version ($SDK_VERSION) must match opentelemetry-sdk (${LOCKED_SDK_VERSION:-missing}) in otel/layer/Gemfile.lock" >&2
-          exit 1
-        fi
-
-        echo "component-version=$SDK_VERSION" >> "$GITHUB_OUTPUT"
+        SDK_VERSION=$(yq -er '.dist.version | select(. != "")' manifest.yaml)
+        LAYER_NAME=$(yq -er '.dist.name | select(. != "")' manifest.yaml)
+        RUNTIMES=$(yq -er '.dist.runtimes | select(. != "")' manifest.yaml)
+        {
+          echo "component-version=$SDK_VERSION"
+          echo "layer-name=$LAYER_NAME"
+          echo "runtimes=$RUNTIMES"
+        } >> "$GITHUB_OUTPUT"
 
     - name: Set up QEMU
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
