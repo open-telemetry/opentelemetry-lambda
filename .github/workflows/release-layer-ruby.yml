@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-26.04
     outputs:
       component-version: ${{ steps.build.outputs.component-version }}
+      layer-name: ${{ steps.build.outputs.layer-name }}
+      runtimes: ${{ steps.build.outputs.runtimes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -110,9 +112,9 @@ jobs:
           - us-west-2
     with:
       artifact-name: opentelemetry-ruby-layer.zip
-      layer-name: opentelemetry-ruby
+      layer-name: ${{ needs.build-layer.outputs.layer-name }}
       component-version: ${{ needs.build-layer.outputs.component-version }}
-      runtimes: ruby3.3 ruby3.4 ruby4.0
+      runtimes: ${{ needs.build-layer.outputs.runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:

@@ -22,6 +22,19 @@
     '**/node_modules/**',
     '**/.cache/**',
   ],
+  customManagers: [
+    {
+      customType: 'jsonata',
+      fileFormat: 'yaml',
+      managerFilePatterns: [
+        '/^ruby\\/src\\/manifest\\.yaml$/',
+      ],
+      matchStrings: [
+        'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
+      ],
+      versioningTemplate: 'ruby',
+    },
+  ],
   packageRules: [
     {
       matchDepTypes: [
@@ -127,6 +140,31 @@
         'before 8am on Monday',
       ],
       semanticCommitType: 'build',
+    },
+    {
+      description: 'Group the Ruby manifest with Bundler updates',
+      matchFileNames: [
+        'ruby/src/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-ruby',
+    },
+    {
+      description: 'Keep Ruby layer SDK updates paired with the manifest',
+      matchManagers: [
+        'bundler',
+      ],
+      matchFileNames: [
+        'ruby/src/otel/layer/Gemfile',
+      ],
+      lockFileMaintenance: {
+        enabled: false,
+      },
+      postUpdateOptions: [
+        'bundlerConservative',
+      ],
     },
     {
       matchPackageNames: [
