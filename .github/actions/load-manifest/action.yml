@@ -1,0 +1,35 @@
+name: 'Load Lambda Layer Manifest'
+description: 'Reads release metadata from a Lambda layer manifest'
+
+inputs:
+  manifest-path:
+    description: 'Path to the manifest YAML file'
+    required: true
+
+outputs:
+  component-version:
+    description: 'Version of the component included in the layer'
+    value: ${{ steps.manifest.outputs.component-version }}
+  layer-name:
+    description: 'Name of the published Lambda layer'
+    value: ${{ steps.manifest.outputs.layer-name }}
+  runtimes:
+    description: 'Space-delimited list of compatible Lambda runtimes'
+    value: ${{ steps.manifest.outputs.runtimes }}
+
+runs:
+  using: composite
+  steps:
+    - id: manifest
+      shell: bash
+      env:
+        MANIFEST_PATH: ${{ inputs.manifest-path }}
+      run: |
+        COMPONENT_VERSION=$(yq -er '.dist.version | select(. != null and . != "")' "$MANIFEST_PATH")
+        LAYER_NAME=$(yq -er '.dist.name | select(. != null and . != "")' "$MANIFEST_PATH")
+        RUNTIMES=$(yq -er '.dist.runtimes | select(. != null and . != "")' "$MANIFEST_PATH")
+        {
+          echo "component-version=$COMPONENT_VERSION"
+          echo "layer-name=$LAYER_NAME"
+          echo "runtimes=$RUNTIMES"
+        } >> "$GITHUB_OUTPUT"
