@@ -9,7 +9,7 @@ For other instrumentations, such as http, you'll need to include the correspondi
 
 ## Provided Layer
 
-[OpenTelemetry Lambda Layer for Collector](https://aws-otel.github.io/docs/getting-started/lambda/lambda-go#lambda-layer) includes OpenTelemetry Collector for Lambda components. Follow [user guide](https://aws-otel.github.io/docs/getting-started/lambda/lambda-go#enable-tracing) to apply this layer to your Lambda handler that's already been instrumented with OpenTelemetry Lambda .NET SDK to enable end-to-end tracing.
+[OpenTelemetry Lambda Layer for Collector](https://aws-otel.github.io/docs/getting-started/lambda/lambda-go#collector-layer-arns) includes OpenTelemetry Collector for Lambda components. Follow [user guide](https://aws-otel.github.io/docs/getting-started/lambda/lambda-go#3-build-and-deploy) to apply this layer to your Lambda handler that's already been instrumented with OpenTelemetry Lambda Go SDK to enable end-to-end tracing.
 
 ## Sample application
 
