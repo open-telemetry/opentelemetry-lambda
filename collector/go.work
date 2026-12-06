@@ -1,8 +1,7 @@
-go 1.26
+go 1.26.10
 
 use (
 	.
-	./internal/tools
 	./lambdacomponents
 	./lambdalifecycle
 	./processor/coldstartprocessor
