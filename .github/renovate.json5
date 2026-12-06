@@ -32,7 +32,6 @@
       matchStrings: [
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
       ],
-      versioningTemplate: 'ruby',
     },
   ],
   packageRules: [
