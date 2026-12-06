@@ -13,6 +13,9 @@ outputs:
   layer-name:
     description: 'Name of the published Lambda layer'
     value: ${{ steps.manifest.outputs.layer-name }}
+  artifact-name:
+    description: 'Name of the layer zip file and its workflow artifact'
+    value: ${{ steps.manifest.outputs.artifact-name }}
   runtimes:
     description: 'Space-delimited list of compatible Lambda runtimes'
     value: ${{ steps.manifest.outputs.runtimes }}
@@ -31,5 +34,6 @@ runs:
         {
           echo "component-version=$COMPONENT_VERSION"
           echo "layer-name=$LAYER_NAME"
+          echo "artifact-name=${LAYER_NAME}-layer.zip"
           echo "runtimes=$RUNTIMES"
         } >> "$GITHUB_OUTPUT"

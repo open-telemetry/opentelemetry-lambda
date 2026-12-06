@@ -5,24 +5,10 @@ outputs:
   artifact-path:
     description: 'Absolute path to the layer zip artifact'
     value: ${{ github.workspace }}/ruby/src/build/opentelemetry-ruby-layer.zip
-  component-version:
-    description: 'OpenTelemetry Ruby SDK version included in the layer'
-    value: ${{ steps.manifest.outputs.component-version }}
-  layer-name:
-    description: 'Name of the published Lambda layer'
-    value: ${{ steps.manifest.outputs.layer-name }}
-  runtimes:
-    description: 'Space-delimited list of compatible Lambda runtimes'
-    value: ${{ steps.manifest.outputs.runtimes }}
 
 runs:
   using: composite
   steps:
-    - id: manifest
-      uses: $/.github/actions/load-manifest
-      with:
-        manifest-path: ruby/src/manifest.yaml
-
     - name: Set up QEMU
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       with:
