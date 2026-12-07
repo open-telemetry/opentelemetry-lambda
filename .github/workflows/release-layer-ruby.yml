@@ -13,11 +13,19 @@ jobs:
   build-layer:
     runs-on: ubuntu-26.04
     outputs:
-      component-version: ${{ steps.build.outputs.component-version }}
+      component-version: ${{ steps.manifest.outputs.component-version }}
+      layer-name: ${{ steps.manifest.outputs.layer-name }}
+      artifact-name: ${{ steps.manifest.outputs.artifact-name }}
+      runtimes: ${{ steps.manifest.outputs.runtimes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: $/.github/actions/load-manifest
+        id: manifest
+        with:
+          manifest-path: ruby/src/manifest.yaml
 
       - uses: $/.github/actions/build-ruby-layer
         id: build
@@ -25,7 +33,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save assembled layer to build
         with:
-          name: opentelemetry-ruby-layer.zip
+          name: ${{ steps.manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.artifact-path }}
 
   integration-test:
@@ -57,11 +65,12 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: opentelemetry-ruby-layer.zip
+          name: ${{ needs.build-layer.outputs.artifact-name }}
 
       - name: Add Binary to Release
-        run: gh release upload "$GITHUB_REF_NAME" opentelemetry-ruby-layer.zip
+        run: gh release upload "$GITHUB_REF_NAME" "$ARTIFACT_NAME"
         env:
+          ARTIFACT_NAME: ${{ needs.build-layer.outputs.artifact-name }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   publish-layer:
@@ -109,10 +118,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: opentelemetry-ruby-layer.zip
-      layer-name: opentelemetry-ruby
+      artifact-name: ${{ needs.build-layer.outputs.artifact-name }}
+      layer-name: ${{ needs.build-layer.outputs.layer-name }}
       component-version: ${{ needs.build-layer.outputs.component-version }}
-      runtimes: ruby3.3 ruby3.4 ruby4.0
+      runtimes: ${{ needs.build-layer.outputs.runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:
