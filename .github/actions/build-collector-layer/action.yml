@@ -18,13 +18,22 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: collector/go.mod
 
+    - name: Check for known vulnerabilities
+      if: ${{ inputs.architecture == 'amd64' }}
+      shell: bash
+      run: make -C collector govulncheck GOARCH="${INPUTS_ARCHITECTURE}"
+      env:
+        INPUTS_ARCHITECTURE: ${{ inputs.architecture }}
+
     - name: Build collector layer
       shell: bash
-      run: make -C collector package GOARCH=${{ inputs.architecture }}
+      run: make -C collector package GOARCH="${INPUTS_ARCHITECTURE}"
+      env:
+        INPUTS_ARCHITECTURE: ${{ inputs.architecture }}
 
     - name: Save collector version
       if: ${{ inputs.architecture == 'amd64' }}

@@ -6,34 +6,78 @@
     ':separateMultipleMajorReleases',
   ],
   gitIgnoredAuthors: [
-    "107717825+opentelemetrybot@users.noreply.github.com",
-    "107717825+opentelemetrybot[bot]@users.noreply.github.com",
-    "197425009+otelbot@users.noreply.github.com",
-    "197425009+otelbot[bot]@users.noreply.github.com",
-    "github-actions[bot]@users.noreply.github.com"
+    '107717825+opentelemetrybot@users.noreply.github.com',
+    '107717825+opentelemetrybot[bot]@users.noreply.github.com',
+    '197425009+otelbot@users.noreply.github.com',
+    '197425009+otelbot[bot]@users.noreply.github.com',
+    'github-actions[bot]@users.noreply.github.com',
   ],
   prHourlyLimit: 15,
   prConcurrentLimit: 15,
   ignorePaths: [
-    // re‑declare everything best-practices ignores
-    "**/vendor/**",
-    "**/dist/**",
-    "**/build/**",
-    "**/coverage/**",
-    "**/node_modules/**",
-    "**/.cache/**",
+    '**/vendor/**',
+    '**/dist/**',
+    '**/build/**',
+    '**/coverage/**',
+    '**/node_modules/**',
+    '**/.cache/**',
+  ],
+  customManagers: [
+    {
+      customType: 'jsonata',
+      fileFormat: 'yaml',
+      managerFilePatterns: [
+        '/^ruby\\/src\\/manifest\\.yaml$/',
+      ],
+      matchStrings: [
+        'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
+      ],
+    },
   ],
   packageRules: [
     {
+      matchDepTypes: [
+        'indirect',
+        'replace',
+      ],
+      matchCategories: [
+        'golang',
+      ],
+      enabled: true,
+      abandonmentThreshold: '50 years',
+    },
+    {
+      description: 'Disable the following digest updates as constraints are not applied',
+      matchDepTypes: [
+        'indirect',
+        'replace',
+      ],
+      matchCategories: [
+        'golang',
+      ],
+      matchUpdateTypes: [
+        'digest',
+      ],
+      matchPackageNames: [
+        'k8s.io/kube-openapi',
+      ],
+      enabled: false,
+    },
+    {
       groupName: 'collector-other',
       matchUpdateTypes: [
-        '!major'
+        '!major',
+      ],
+      matchDepTypes: [
+        'require',
       ],
       matchCategories: [
         'golang',
       ],
       postUpdateOptions: [
-        'gomodTidy',
+        'gomodTidyAll',
+        'gomodTidyE',
+        'gomodUpdateImportPaths',
       ],
       semanticCommitType: 'build',
       schedule: [
@@ -43,17 +87,19 @@
     {
       groupName: 'opentelemetry-deps-collector',
       matchUpdateTypes: [
-        '!major'
+        '!major',
       ],
       matchPackageNames: [
         'go.opentelemetry.io{/,}**',
-        'github.com/open-telemetry{/,}**'
+        'github.com/open-telemetry{/,}**',
       ],
       matchCategories: [
         'golang',
       ],
       postUpdateOptions: [
-        'gomodTidy',
+        'gomodTidyAll',
+        'gomodTidyE',
+        'gomodUpdateImportPaths',
       ],
       semanticCommitType: 'build',
       schedule: [
@@ -71,7 +117,7 @@
       ],
       semanticCommitType: 'build',
       schedule: [
-        'before 8am on Monday'
+        'before 8am on Monday',
       ],
     },
     {
@@ -90,9 +136,19 @@
         'opentelemetry-**',
       ],
       schedule: [
-        'before 8am on Monday'
+        'before 8am on Monday',
       ],
       semanticCommitType: 'build',
+    },
+    {
+      description: 'Group the Ruby manifest with Bundler updates',
+      matchFileNames: [
+        'ruby/src/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-ruby',
     },
     {
       matchPackageNames: [
@@ -100,17 +156,13 @@
         'io.opentelemetry.contrib:opentelemetry-aws-resources',
         'opentelemetry-*',
       ],
-      // Renovate's default behavior is only to update from unstable -> unstable if it's for the
-      // major.minor.patch, under the assumption that you would want to update to the stable version
-      // of that release instead of the unstable version for a future release (but there's never any
-      // stable version of opentelemetry-instrumentation-bom-alpha so this logic doesn't apply
       ignoreUnstable: false,
-      allowedVersions: '!/\\-SNAPSHOT$/'
+      allowedVersions: '!/\\-SNAPSHOT$/',
     },
     {
       groupName: 'actions',
       matchUpdateTypes: [
-        '!major'
+        '!major',
       ],
       matchManagers: [
         'github-actions',
@@ -125,7 +177,7 @@
     },
     {
       matchUpdateTypes: [
-        'major'
+        'major',
       ],
       matchManagers: [
         'github-actions',
@@ -154,52 +206,139 @@
     },
     {
       matchUpdateTypes: [
-        'major'
+        'major',
       ],
       matchManagers: [
         '!github-actions',
       ],
+      semanticCommitType: 'build',
+      dependencyDashboardApproval: true,
+    },
+    {
+      matchUpdateTypes: [
+        'major',
+      ],
+      matchDepNames: [
+        'node',
+      ],
+      semanticCommitType: 'build',
       dependencyDashboardApproval: true,
     },
     {
       matchManagers: [
-        "gomod"
+        'gomod',
       ],
       matchUpdateTypes: [
-        "major"
+        'major',
       ],
       dependencyDashboardApproval: false,
       prBodyNotes: [
-        ":warning: MAJOR VERSION UPDATE :warning: - if diff is empty, revert last commit, manually update the imports within this project to the new version and re-run go mod tidy."
+        ':warning: MAJOR VERSION UPDATE :warning: - if diff is empty, revert last commit, manually update the imports within this project to the new version and re-run go mod tidy.',
       ],
+      semanticCommitType: 'build',
     },
     {
-      groupName: "Lock file maintenance golang",
-      matchDepTypes: ["indirect", "replace"],
+      groupName: 'Lock file maintenance golang',
+      matchDepTypes: [
+        'indirect',
+        'replace',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
       matchCategories: [
         'golang',
       ],
-      enabled: true,
-      separateMajorMinor: false,
-      separateMultipleMajor: false,
+      matchPackageNames: [
+        '!go.opentelemetry.io{/,}**',
+        '!github.com/open-telemetry{/,}**',
+      ],
+      prBodyTemplate: '{{{header}}}{{{warnings}}}🔧 This Pull Request updates lock files to use the latest dependency versions.\n\n{{{notes}}}{{{configDescription}}}{{{controls}}}{{{footer}}}',
       schedule: [
         'before 8am on Wednesday',
       ],
       postUpdateOptions: [
-        'gomodTidy',
+        'gomodTidyAll',
+        'gomodTidyE',
+        'gomodUpdateImportPaths',
       ],
-    }
+    },
+    {
+      description: 'Ensure source compatibility with Go version used by this project',
+      matchManagers: [
+        'gomod',
+      ],
+      constraintsFiltering: 'strict',
+    },
+    {
+      matchDepTypes: ["indirect", "replace"],
+      matchUpdateTypes: [
+        'major'
+      ],
+      matchCategories: [
+        'golang',
+      ],
+      enabled: false,
+    },
+    {
+      matchManagers: [
+        'gomod',
+      ],
+      matchDepNames: [
+        'go',
+      ],
+      matchDepTypes: [
+        'golang',
+      ],
+      separateMultipleMinor: true,
+      separateMinorPatch: true,
+      rangeStrategy: 'bump',
+      allowedVersions: '/^[0-9]+\\.[0-9]+\\.0$/',
+      dependencyDashboardApproval: true,
+      semanticCommitType: 'build',
+    },
+    {
+      matchManagers: [
+        'gomod',
+      ],
+      matchDepNames: [
+        'go',
+      ],
+      matchDepTypes: [
+        'toolchain',
+      ],
+      separateMinorPatch: true,
+      semanticCommitType: 'build',
+    },
+    {
+      matchManagers: [
+        'gomod',
+      ],
+      matchDepNames: [
+        'go',
+      ],
+      matchDepTypes: [
+        'toolchain',
+      ],
+      matchUpdateTypes: [
+        'minor',
+      ],
+      dependencyDashboardApproval: true,
+    },
   ],
   lockFileMaintenance: {
     enabled: true,
-    commitMessageAction: "Lock file maintenance {{categories}}",
-    branchTopic: "lock-file-maintenance-{{categories}}",
+    commitMessageAction: 'Lock file maintenance {{categories}}',
+    branchTopic: 'lock-file-maintenance-{{categories}}',
+    minimumReleaseAge: "0",
     schedule: [
       'before 8am on Wednesday',
     ],
   },
   postUpdateOptions: [
-    'gomodTidy',
+    'gomodTidyAll',
+    'gomodTidyE',
+    'gomodUpdateImportPaths',
   ],
   semanticCommits: 'enabled',
   semanticCommitType: 'build',
