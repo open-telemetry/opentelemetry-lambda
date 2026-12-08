@@ -3,6 +3,7 @@ import { init, wrap, unwrap } from '../src/wrapper';
 import {
   context,
   createContextKey,
+  diag,
   logs,
   metrics,
   propagation,
@@ -27,7 +28,6 @@ import {
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace';
 import { resourceFromAttributes } from '@opentelemetry/resources';
-import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import {
   AggregationTemporality,
   InMemoryMetricExporter,
@@ -202,19 +202,25 @@ describe('wrapper', async () => {
       assert.deepEqual(propagation.fields(), ['x-amzn-trace-id']);
     });
 
-    it('leave the context manager unset when configureSdkRegistration returns null', async () => {
-      global.configureSdkRegistration = config => ({
-        ...config,
-        contextManager: null,
-      });
-      await wrap();
+    it('warn and ignore contextManager from configureSdkRegistration', async () => {
+      const warnStub = stub(diag, 'warn');
+      try {
+        global.configureSdkRegistration = config => ({
+          ...config,
+          contextManager: null,
+        });
+        await wrap();
 
-      const key = createContextKey('test');
-      const ctx = ROOT_CONTEXT.setValue(key, 'value');
-      assert.strictEqual(
-        context.with(ctx, () => context.active()),
-        ROOT_CONTEXT,
-      );
+        assert.strictEqual(warnStub.calledOnce, true);
+        const key = createContextKey('test');
+        const ctx = ROOT_CONTEXT.setValue(key, 'value');
+        assert.strictEqual(
+          context.with(ctx, () => context.active()),
+          ctx,
+        );
+      } finally {
+        warnStub.restore();
+      }
     });
 
     it('merge the resource from configureTracer with the detected one', async () => {
@@ -238,7 +244,7 @@ describe('wrapper', async () => {
       assert.strictEqual(span.resource.attributes['process.pid'], process.pid);
     });
 
-    it('pass readers to NodeSDK when configureMeter adds them', async () => {
+    it('pass readers to startNodeSdk when configureMeter adds them', async () => {
       const reader = new PeriodicExportingMetricReader({
         exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE),
       });
@@ -250,7 +256,7 @@ describe('wrapper', async () => {
       delete (global as any).configureLogger;
       await wrap();
 
-      // collect() throws if NodeSDK did not register the reader.
+      // collect() throws if startNodeSdk did not register the reader.
       await reader.collect();
       await reader.shutdown();
     });
@@ -313,7 +319,7 @@ describe('wrapper', async () => {
       });
     });
 
-    it('create NodeSDK with the options from configureSdk', async () => {
+    it('start the SDK with the options from configureSdk', async () => {
       const exporter = new InMemorySpanExporter();
       delete (global as any).configureTracer;
       delete (global as any).configureMeter;
@@ -321,17 +327,17 @@ describe('wrapper', async () => {
       delete (global as any).configureSdkRegistration;
       global.configureSdk = config => ({
         ...config,
-        idGenerator: {
-          generateTraceId: () => 'f'.repeat(32),
-          generateSpanId: () => 'e'.repeat(16),
-        },
+        resourceAttributes: { 'test.sdk': 'from-configure-sdk' },
         spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
       await wrap();
 
       trace.getTracer('test').startSpan('span').end();
       const [span] = exporter.getFinishedSpans();
-      assert.strictEqual(span.spanContext().traceId, 'f'.repeat(32));
+      assert.strictEqual(
+        span.resource.attributes['test.sdk'],
+        'from-configure-sdk',
+      );
       // The layer's resource detectors are still in the config.
       assert.strictEqual(span.resource.attributes['process.pid'], process.pid);
     });
@@ -351,7 +357,7 @@ describe('wrapper', async () => {
       process.env.OTEL_PROPAGATORS = 'tracecontext';
       global.configureSdk = config => ({
         ...config,
-        textMapPropagator: new AWSXRayPropagator(),
+        propagators: [new AWSXRayPropagator()],
       });
       global.configureSdkRegistration = config => {
         assert.deepEqual(config.propagator?.fields(), ['x-amzn-trace-id']);
@@ -362,15 +368,27 @@ describe('wrapper', async () => {
       assert.deepEqual(propagation.fields(), ['traceparent', 'tracestate']);
     });
 
+    it('keep multiple propagators from configureSdk when configureSdkRegistration leaves them unchanged', async () => {
+      global.configureSdk = config => ({
+        ...config,
+        propagators: [new AWSXRayPropagator(), new W3CTraceContextPropagator()],
+      });
+      global.configureSdkRegistration = config => config;
+      await wrap();
+
+      assert.deepEqual(propagation.fields(), [
+        'x-amzn-trace-id',
+        'traceparent',
+        'tracestate',
+      ]);
+    });
+
     it('let configureTracer extend the options from configureSdk', async () => {
       const exporter = new InMemorySpanExporter();
       global.configureSdk = config => ({
         ...config,
-        resource: resourceFromAttributes({ 'test.sdk': 'kept' }),
-        idGenerator: {
-          generateTraceId: () => 'f'.repeat(32),
-          generateSpanId: () => 'e'.repeat(16),
-        },
+        baseResource: resourceFromAttributes({ 'test.sdk': 'kept' }),
+        spanLimits: { attributeCountLimit: 1 },
         spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
       global.configureTracer = config => ({
@@ -381,11 +399,40 @@ describe('wrapper', async () => {
       });
       await wrap();
 
-      trace.getTracer('test').startSpan('span').end();
-      const [span] = exporter.getFinishedSpans();
-      assert.strictEqual(span.resource.attributes['test.sdk'], 'kept');
-      assert.strictEqual(span.resource.attributes['test.tracer'], 'added');
-      assert.strictEqual(span.spanContext().traceId, 'f'.repeat(32));
+      const span = trace.getTracer('test').startSpan('span');
+      span.setAttribute('first', 'kept');
+      span.setAttribute('second', 'dropped');
+      span.end();
+      const [finishedSpan] = exporter.getFinishedSpans();
+      assert.strictEqual(finishedSpan.resource.attributes['test.sdk'], 'kept');
+      assert.strictEqual(
+        finishedSpan.resource.attributes['test.tracer'],
+        'added',
+      );
+      assert.deepEqual(finishedSpan.attributes, { first: 'kept' });
+    });
+
+    it('warn and ignore idGenerator from configureTracer', async () => {
+      const warnStub = stub(diag, 'warn');
+      try {
+        const exporter = new InMemorySpanExporter();
+        global.configureTracer = config => ({
+          ...config,
+          idGenerator: {
+            generateTraceId: () => 'f'.repeat(32),
+            generateSpanId: () => 'e'.repeat(16),
+          },
+          spanProcessors: [new SimpleSpanProcessor({ exporter })],
+        });
+        await wrap();
+
+        assert.strictEqual(warnStub.calledOnce, true);
+        trace.getTracer('test').startSpan('span').end();
+        const [span] = exporter.getFinishedSpans();
+        assert.notStrictEqual(span.spanContext().traceId, 'f'.repeat(32));
+      } finally {
+        warnStub.restore();
+      }
     });
 
     it('let configureMeter add to readers from configureSdk', async () => {
@@ -408,7 +455,7 @@ describe('wrapper', async () => {
       try {
         await wrap();
         for (const reader of readers) {
-          // collect() throws if the reader was not registered with NodeSDK.
+          // collect() throws if the reader was not registered with startNodeSdk.
           await reader.collect();
         }
       } finally {
@@ -464,15 +511,11 @@ describe('wrapper', async () => {
       assert.deepEqual(exporter.getFinishedSpans(), []);
     });
 
-    it('keep the resource, ID generator and span limits configureTracer leaves out', async () => {
+    it('keep the baseResource and spanLimits configureTracer leaves out', async () => {
       const exporter = new InMemorySpanExporter();
       global.configureSdk = config => ({
         ...config,
-        resource: resourceFromAttributes({ 'test.sdk': 'kept' }),
-        idGenerator: {
-          generateTraceId: () => 'f'.repeat(32),
-          generateSpanId: () => 'e'.repeat(16),
-        },
+        baseResource: resourceFromAttributes({ 'test.sdk': 'kept' }),
         spanLimits: { attributeCountLimit: 1 },
       });
       global.configureTracer = () => ({
@@ -486,8 +529,6 @@ describe('wrapper', async () => {
       span.end();
       const [finishedSpan] = exporter.getFinishedSpans();
       assert.strictEqual(finishedSpan.resource.attributes['test.sdk'], 'kept');
-      assert.strictEqual(finishedSpan.spanContext().traceId, 'f'.repeat(32));
-      assert.strictEqual(finishedSpan.spanContext().spanId, 'e'.repeat(16));
       assert.deepEqual(finishedSpan.attributes, { first: 'kept' });
     });
 
@@ -499,7 +540,7 @@ describe('wrapper', async () => {
       global.configureMeter = () => null;
       try {
         await wrap();
-        // collect() throws if NodeSDK did not register the reader.
+        // collect() throws if startNodeSdk did not register the reader.
         await reader.collect();
       } finally {
         await reader.shutdown();
@@ -527,32 +568,13 @@ describe('wrapper', async () => {
       }
     });
 
-    it('keep the SDK context manager when configureSdkRegistration returns only a propagator', async () => {
-      const contextManager = new AsyncLocalStorageContextManager().enable();
-      global.configureSdk = config => ({ ...config, contextManager });
-      global.configureSdkRegistration = () => ({
-        propagator: new AWSXRayPropagator(),
-      });
-      try {
-        await wrap();
-        const key = createContextKey('test');
-        const ctx = ROOT_CONTEXT.setValue(key, 'value');
-        assert.strictEqual(
-          contextManager.with(ctx, () => context.active()),
-          ctx,
-        );
-        assert.deepEqual(propagation.fields(), ['x-amzn-trace-id']);
-      } finally {
-        contextManager.disable();
-      }
-    });
-
-    it('use NodeSDK options the other hooks do not offer', async () => {
+    it('use startNodeSdk options the other hooks do not offer', async () => {
       const exporter = new InMemorySpanExporter();
       delete (global as any).configureSdkRegistration;
       global.configureSdk = config => ({
         ...config,
-        serviceName: 'from-configure-sdk',
+        resourceAttributes: { 'service.name': 'from-configure-sdk' },
+        resourceDetectors: [],
         spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
       await wrap();
@@ -563,6 +585,37 @@ describe('wrapper', async () => {
         span.resource.attributes['service.name'],
         'from-configure-sdk',
       );
+      assert.strictEqual(span.resource.attributes['process.pid'], undefined);
+    });
+
+    it('let OTEL_SERVICE_NAME take precedence over OTEL_RESOURCE_ATTRIBUTES', async () => {
+      const exporter = new InMemorySpanExporter();
+      process.env.OTEL_SERVICE_NAME = 'from-service-name';
+      process.env.OTEL_RESOURCE_ATTRIBUTES =
+        'service.name=from-resource-attributes,custom.attr=kept';
+      global.configureSdk = config => ({
+        ...config,
+        spanProcessors: [new SimpleSpanProcessor({ exporter })],
+      });
+      await wrap();
+
+      trace.getTracer('test').startSpan('span').end();
+      const [span] = exporter.getFinishedSpans();
+      assert.strictEqual(
+        span.resource.attributes['service.name'],
+        'from-service-name',
+      );
+      assert.strictEqual(span.resource.attributes['custom.attr'], 'kept');
+    });
+
+    it('do not register providers when OTEL_SDK_DISABLED is true', async () => {
+      process.env.OTEL_SDK_DISABLED = 'true';
+      process.env.OTEL_TRACES_EXPORTER = 'console';
+      await wrap();
+
+      const span = trace.getTracer('test').startSpan('disabled');
+      assert.strictEqual(span.isRecording(), false);
+      span.end();
     });
   });
 
@@ -573,7 +626,7 @@ describe('wrapper', async () => {
     });
 
     beforeEach(() => {
-      // NodeSDK defaults to http/protobuf. Ask for the http/json exporter the layer depends on.
+      // startNodeSdk defaults to http/protobuf. Ask for the http/json exporter the layer depends on.
       process.env.OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = 'http/json';
     });
 
