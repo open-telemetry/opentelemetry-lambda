@@ -29,6 +29,7 @@
       managerFilePatterns: [
         '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
         '/^ruby\\/src\\/manifest\\.yaml$/',
+        '/^python\\/src\\/manifest\\.yaml$/',
       ],
       matchStrings: [
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
@@ -160,6 +161,16 @@
         '!major',
       ],
       groupName: 'opentelemetry-deps-ruby',
+    },
+    {
+      description: 'Group the Python manifest with pip updates',
+      matchFileNames: [
+        'python/src/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-python',
     },
     {
       matchPackageNames: [
