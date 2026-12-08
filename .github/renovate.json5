@@ -27,6 +27,7 @@
       customType: 'jsonata',
       fileFormat: 'yaml',
       managerFilePatterns: [
+        '/^java\\/layer-(javaagent|wrapper)\\/manifest\\.yaml$/',
         '/^ruby\\/src\\/manifest\\.yaml$/',
       ],
       matchStrings: [
@@ -158,6 +159,17 @@
       ],
       ignoreUnstable: false,
       allowedVersions: '!/\\-SNAPSHOT$/',
+    },
+    {
+      description: 'Group the Java manifests with Gradle updates',
+      matchFileNames: [
+        'java/layer-javaagent/manifest.yaml',
+        'java/layer-wrapper/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-java',
     },
     {
       groupName: 'actions',
