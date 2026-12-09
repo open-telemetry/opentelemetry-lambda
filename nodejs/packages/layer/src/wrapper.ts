@@ -361,16 +361,6 @@ async function initializeSdk() {
     }
   }
 
-  // startNodeSdk installs its own diag logger when the SDK is enabled or
-  // configured via OTEL_CONFIG_FILE. Drop ours first so it does not warn
-  // about the override.
-  if (
-    getStringFromEnv('OTEL_CONFIG_FILE') != null ||
-    !getBooleanFromEnv('OTEL_SDK_DISABLED')
-  ) {
-    diag.disable();
-  }
-
   let legacySdkConfig: Partial<NodeSDKConfiguration> = {};
   if (typeof configureSdkRegistration === 'function') {
     let currentPropagator = toSinglePropagator(sdkConfig.propagators);
@@ -383,27 +373,39 @@ async function initializeSdk() {
     if (Object.hasOwn(sdkRegistrationConfig, 'contextManager')) {
       // NodeSDK treats null as "leave the context manager unset", as register() did.
       legacySdkConfig = {
-        resourceDetectors: sdkConfig.resourceDetectors ?? [],
+        resource: sdkConfig.baseResource,
+        resourceDetectors: sdkConfig.resourceDetectors ?? undefined,
         autoDetectResources: true,
         sampler: sdkConfig.sampler,
         spanLimits: sdkConfig.spanLimits,
-        spanProcessors: sdkConfig.spanProcessors ?? [],
-        metricReaders: sdkConfig.metricReaders ?? [],
-        logRecordProcessors: sdkConfig.logRecordProcessors ?? [],
+        spanProcessors: sdkConfig.spanProcessors,
+        metricReaders: sdkConfig.metricReaders,
+        logRecordProcessors: sdkConfig.logRecordProcessors,
         views: sdkConfig.views,
         contextManager: sdkRegistrationConfig.contextManager as ContextManager,
         textMapPropagator: currentPropagator,
       };
-    }
-    else {
+    } else {
       sdkConfig.propagators = currentPropagator ? [currentPropagator] : [];
     }
   }
 
   if (Object.keys(legacySdkConfig).length > 0) {
+    if (getStringFromEnv('OTEL_LOG_LEVEL') != null) {
+      diag.disable();
+    }
     const sdk = new NodeSDK(legacySdkConfig);
     sdk.start();
   } else {
+    // startNodeSdk installs its own diag logger when the SDK is enabled or
+    // configured via OTEL_CONFIG_FILE. Drop ours first so it does not warn
+    // about the override.
+    if (
+      getStringFromEnv('OTEL_CONFIG_FILE') != null ||
+      !getBooleanFromEnv('OTEL_SDK_DISABLED')
+    ) {
+      diag.disable();
+    }
     startNodeSdk(sdkConfig);
   }
 

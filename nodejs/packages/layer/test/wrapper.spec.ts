@@ -219,6 +219,34 @@ describe('wrapper', async () => {
       );
     });
 
+    it('keep env exporters and baseResource when configureSdkRegistration sets contextManager', async () => {
+      process.env.OTEL_TRACES_EXPORTER = 'console';
+      process.env.OTEL_METRICS_EXPORTER = 'none';
+      process.env.OTEL_LOGS_EXPORTER = 'none';
+      const exporter = new InMemorySpanExporter();
+      global.configureSdkRegistration = config => ({
+        ...config,
+        contextManager: null,
+      });
+      await wrap();
+
+      const envSpan = trace.getTracer('test').startSpan('env-span');
+      assert.strictEqual(envSpan.isRecording(), true);
+      envSpan.end();
+
+      await unwrap();
+      global.configureTracer = config => ({
+        ...config,
+        resource: resourceFromAttributes({ 'test.legacy': 'kept' }),
+        spanProcessors: [new SimpleSpanProcessor({ exporter })],
+      });
+      await wrap();
+
+      trace.getTracer('test').startSpan('resource-span').end();
+      const [span] = exporter.getFinishedSpans();
+      assert.strictEqual(span.resource.attributes['test.legacy'], 'kept');
+    });
+
     it('merge the resource from configureTracer with the detected one', async () => {
       const exporter = new InMemorySpanExporter();
       global.configureTracer = config => ({
