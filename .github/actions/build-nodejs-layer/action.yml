@@ -5,9 +5,6 @@ outputs:
   artifact-path:
     description: 'Absolute path to the built layer zip'
     value: ${{ github.workspace }}/nodejs/packages/layer/build/opentelemetry-nodejs-layer.zip
-  component-version:
-    description: 'OpenTelemetry Node.js SDK version included in the layer'
-    value: ${{ steps.version.outputs.component-version }}
 
 runs:
   using: composite
@@ -22,14 +19,6 @@ runs:
       run: |
         npm ci
         npm run build
-
-    - name: Save Node.js SDK version
-      id: version
-      shell: bash
-      working-directory: nodejs/packages/layer/scripts
-      run: |
-        SDK_VERSION=$(npm list @opentelemetry/core --depth=0 | grep @opentelemetry/core | sed 's/^.*@//')
-        echo "component-version=$SDK_VERSION" >> "$GITHUB_OUTPUT"
 
     - name: Rename layer zip
       shell: bash

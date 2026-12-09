@@ -1,0 +1,7 @@
+dist:
+  package: opentelemetry-sdk
+  datasource: pypi
+  name: opentelemetry-python
+  version: '1.46.1'
+  # The Python layer is published without a compatible runtime filter.
+  runtimes: ''

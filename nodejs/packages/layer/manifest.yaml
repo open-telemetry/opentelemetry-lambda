@@ -1,0 +1,7 @@
+dist:
+  package: '@opentelemetry/core'
+  datasource: npm
+  name: opentelemetry-nodejs
+  version: '3.1.2'
+  # Keep the collector/Makefile publish and publish-layer targets in sync.
+  runtimes: nodejs22.x nodejs24.x nodejs26.x

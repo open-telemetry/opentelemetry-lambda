@@ -23,6 +23,7 @@ runs:
         go-version-file: collector/go.mod
 
     - name: Check for known vulnerabilities
+      if: ${{ inputs.architecture == 'amd64' }}
       shell: bash
       run: make -C collector govulncheck GOARCH="${INPUTS_ARCHITECTURE}"
       env:
