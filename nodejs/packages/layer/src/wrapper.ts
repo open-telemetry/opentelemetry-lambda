@@ -6,6 +6,7 @@ import {
   logs,
   metrics,
   propagation,
+  TextMapPropagator,
   trace,
 } from '@opentelemetry/api';
 import {
@@ -44,6 +45,7 @@ import {
 const defaultInstrumentationList = ['dns', 'http', 'net'];
 
 export interface SDKRegistrationConfig {
+  propagator: TextMapPropagator | null;
   contextManager?: ContextManager | null;
 }
 
