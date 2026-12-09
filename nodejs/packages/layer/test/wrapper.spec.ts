@@ -28,6 +28,7 @@ import {
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace';
 import { resourceFromAttributes } from '@opentelemetry/resources';
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 import {
   AggregationTemporality,
   InMemoryMetricExporter,
@@ -202,25 +203,20 @@ describe('wrapper', async () => {
       assert.deepEqual(propagation.fields(), ['x-amzn-trace-id']);
     });
 
-    it('warn and ignore contextManager from configureSdkRegistration', async () => {
-      const warnStub = stub(diag, 'warn');
-      try {
-        global.configureSdkRegistration = config => ({
-          ...config,
-          contextManager: null,
-        });
-        await wrap();
+    it('leave the context manager unset when configureSdkRegistration returns null', async () => {
+      global.configureSdkRegistration = config => ({
+        ...config,
+        contextManager: null,
+      });
+      await wrap();
 
-        assert.strictEqual(warnStub.calledOnce, true);
-        const key = createContextKey('test');
-        const ctx = ROOT_CONTEXT.setValue(key, 'value');
-        assert.strictEqual(
-          context.with(ctx, () => context.active()),
-          ctx,
-        );
-      } finally {
-        warnStub.restore();
-      }
+      const key = createContextKey('test');
+      const ctx = ROOT_CONTEXT.setValue(key, 'value');
+      assert.equal(ctx.getValue(key), 'value');
+      assert.strictEqual(
+        context.with(ctx, () => context.active()),
+        ROOT_CONTEXT,
+      );
     });
 
     it('merge the resource from configureTracer with the detected one', async () => {
@@ -565,6 +561,23 @@ describe('wrapper', async () => {
         );
       } finally {
         await processor.shutdown();
+      }
+    });
+
+    it('keep the SDK context manager when configureSdkRegistration returns only a propagator', async () => {
+      const contextManager = new AsyncLocalStorageContextManager().enable();
+      global.configureSdk = config => ({ ...config, contextManager });
+      global.configureSdkRegistration = () => ({
+        propagator: new AWSXRayPropagator(),
+      });
+      try {
+        await wrap();
+        const key = createContextKey('test');
+        const ctx = ROOT_CONTEXT.setValue(key, 'value');
+        assert.equal(ctx.getValue(key), 'value');
+        assert.deepEqual(propagation.fields(), ['x-amzn-trace-id']);
+      } finally {
+        contextManager.disable();
       }
     });
 

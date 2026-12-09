@@ -17,13 +17,16 @@ import {
 } from '@opentelemetry/core';
 import { getPropagator } from '@opentelemetry/auto-configuration-propagators';
 import {
+  NodeSDK,
   startNodeSdk,
+  type NodeSDKConfiguration,
   type StartSdkFromConfigOptions,
   type StartSdkFromEnvOptions,
 } from '@opentelemetry/sdk-node';
 import type { TracerProviderOptions } from '@opentelemetry/sdk-trace';
 import {
   processDetector,
+  resourceAttributesEnvDetector,
   serviceNameEnvDetector,
 } from '@opentelemetry/resources';
 import { awsLambdaDetector } from '@opentelemetry/resource-detector-aws';
@@ -283,6 +286,7 @@ async function initializeSdk() {
   let sdkConfig: SdkConfig = {
     resourceDetectors: [
       awsLambdaDetector,
+      resourceAttributesEnvDetector,
       serviceNameEnvDetector,
       processDetector,
     ],
@@ -357,25 +361,6 @@ async function initializeSdk() {
     }
   }
 
-  if (typeof configureSdkRegistration === 'function') {
-    const currentPropagator = toSinglePropagator(sdkConfig.propagators);
-    const sdkRegistrationConfig = configureSdkRegistration({
-      propagator: currentPropagator,
-    });
-    if (
-      Object.hasOwn(sdkRegistrationConfig, 'propagator') &&
-      sdkRegistrationConfig.propagator !== currentPropagator &&
-      sdkRegistrationConfig.propagator != null
-    ) {
-      sdkConfig.propagators = [sdkRegistrationConfig.propagator];
-    }
-    if (sdkRegistrationConfig.contextManager !== undefined) {
-      diag.warn(
-        'configureSdkRegistration "contextManager" option is not supported by startNodeSdk and will be ignored.',
-      );
-    }
-  }
-
   // startNodeSdk installs its own diag logger when the SDK is enabled or
   // configured via OTEL_CONFIG_FILE. Drop ours first so it does not warn
   // about the override.
@@ -386,7 +371,41 @@ async function initializeSdk() {
     diag.disable();
   }
 
-  startNodeSdk(sdkConfig);
+  let legacySdkConfig: Partial<NodeSDKConfiguration> = {};
+  if (typeof configureSdkRegistration === 'function') {
+    let currentPropagator = toSinglePropagator(sdkConfig.propagators);
+    const sdkRegistrationConfig = configureSdkRegistration({
+      propagator: currentPropagator,
+    });
+    if (Object.hasOwn(sdkRegistrationConfig, 'propagator')) {
+      currentPropagator = sdkRegistrationConfig.propagator ?? currentPropagator;
+    }
+    if (Object.hasOwn(sdkRegistrationConfig, 'contextManager')) {
+      // NodeSDK treats null as "leave the context manager unset", as register() did.
+      legacySdkConfig = {
+        resourceDetectors: sdkConfig.resourceDetectors ?? [],
+        autoDetectResources: true,
+        sampler: sdkConfig.sampler,
+        spanLimits: sdkConfig.spanLimits,
+        spanProcessors: sdkConfig.spanProcessors ?? [],
+        metricReaders: sdkConfig.metricReaders ?? [],
+        logRecordProcessors: sdkConfig.logRecordProcessors ?? [],
+        views: sdkConfig.views,
+        contextManager: sdkRegistrationConfig.contextManager as ContextManager,
+        textMapPropagator: currentPropagator,
+      };
+    }
+    else {
+      sdkConfig.propagators = currentPropagator ? [currentPropagator] : [];
+    }
+  }
+
+  if (Object.keys(legacySdkConfig).length > 0) {
+    const sdk = new NodeSDK(legacySdkConfig);
+    sdk.start();
+  } else {
+    startNodeSdk(sdkConfig);
+  }
 
   // Create instrumentations if they have not been created before
   // to prevent additional coldstart overhead
