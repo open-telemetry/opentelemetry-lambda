@@ -212,7 +212,7 @@ require (
 	github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver v0.98.0 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
-	github.com/openshift/api v0.0.0-20261208144227-8e0d3dc061fb // indirect
+	github.com/openshift/api v0.0.0-20261209011803-933acd433154 // indirect
 	github.com/openshift/client-go v0.0.0-20261117110410-e591d492769c // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
 	github.com/pierrec/lz4/v4 v4.1.35 // indirect
