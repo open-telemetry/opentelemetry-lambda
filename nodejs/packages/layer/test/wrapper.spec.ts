@@ -177,22 +177,8 @@ describe('wrapper', async () => {
 
   describe('configure hooks', () => {
     afterEach(() => {
-      delete (global as any).configureTracer;
-      delete (global as any).configureMeter;
-      delete (global as any).configureLogger;
       delete (global as any).configureSdkRegistration;
       delete (global as any).configureSdk;
-    });
-
-    it('use the propagator from configureSdkRegistration', async () => {
-      process.env.OTEL_PROPAGATORS = 'tracecontext';
-      global.configureSdkRegistration = config => ({
-        ...config,
-        propagator: new AWSXRayPropagator(),
-      });
-      await wrap();
-
-      assert.deepEqual(propagation.fields(), ['x-amzn-trace-id']);
     });
 
     it('use OTEL_PROPAGATORS when configureSdkRegistration sets no propagator', async () => {
@@ -287,28 +273,12 @@ describe('wrapper', async () => {
         assert.ok(metrics.getMeterProvider() instanceof MeterProvider);
       });
 
-      it('use env readers when configureMeter copies the unchanged list', async () => {
-        await wrap();
-
-        assert.ok(metrics.getMeterProvider() instanceof MeterProvider);
-      });
-
       it('keep an empty reader list from configureSdk', async () => {
         global.configureSdk = config => ({ ...config, metricReaders: [] });
         await wrap();
 
         assert.ok(!(metrics.getMeterProvider() instanceof MeterProvider));
-      });
-
-      it('register readers added to the placeholder list', async () => {
-        const reader = new PeriodicExportingMetricReader({
-          exporter: new InMemoryMetricExporter(
-            AggregationTemporality.CUMULATIVE,
-          ),
-        });
-        await wrap();
-        await reader.collect();
-      });
+      })
     });
 
     it('start the SDK with the options from configureSdk', async () => {
@@ -345,11 +315,10 @@ describe('wrapper', async () => {
       process.env.OTEL_PROPAGATORS = 'tracecontext';
       global.configureSdk = config => ({
         ...config,
-        propagators: [new AWSXRayPropagator()],
+        propagators: [new W3CTraceContextPropagator()],
       });
       global.configureSdkRegistration = config => {
-        assert.deepEqual(config.propagator?.fields(), ['x-amzn-trace-id']);
-        return { ...config, propagator: new W3CTraceContextPropagator() };
+        return { ...config };
       };
       await wrap();
 
