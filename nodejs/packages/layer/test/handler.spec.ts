@@ -36,16 +36,6 @@ describe('when loading ESM module', async () => {
     process.env._HANDLER = handler;
     process.env.OTEL_METRICS_EXPORTER = 'none';
     process.env.OTEL_LOGS_EXPORTER = 'none';
-
-    global.configureTracer = _ => {
-      return {
-        spanProcessors: [new BatchSpanProcessor({ exporter: memoryExporter })],
-      };
-    };
-    global.configureMeter = _ => {
-      return {} as any;
-    };
-
     await wrap();
   };
 
