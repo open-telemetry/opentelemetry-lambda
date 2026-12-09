@@ -278,7 +278,7 @@ describe('wrapper', async () => {
         await wrap();
 
         assert.ok(!(metrics.getMeterProvider() instanceof MeterProvider));
-      })
+      });
     });
 
     it('start the SDK with the options from configureSdk', async () => {
