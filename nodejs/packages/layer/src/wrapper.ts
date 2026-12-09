@@ -9,11 +9,26 @@ import {
   TextMapPropagator,
   trace,
 } from '@opentelemetry/api';
-import { diagLogLevelFromString, getStringFromEnv } from '@opentelemetry/core';
+import {
+  CompositePropagator,
+  diagLogLevelFromString,
+  getBooleanFromEnv,
+  getStringFromEnv,
+} from '@opentelemetry/core';
 import { getPropagator } from '@opentelemetry/auto-configuration-propagators';
-import { NodeSDK, type NodeSDKConfiguration } from '@opentelemetry/sdk-node';
+import {
+  NodeSDK,
+  startNodeSdk,
+  type NodeSDKConfiguration,
+  type StartSdkFromConfigOptions,
+  type StartSdkFromEnvOptions,
+} from '@opentelemetry/sdk-node';
 import type { TracerProviderOptions } from '@opentelemetry/sdk-trace';
-import { envDetector, processDetector } from '@opentelemetry/resources';
+import {
+  processDetector,
+  resourceAttributesEnvDetector,
+  serviceNameEnvDetector,
+} from '@opentelemetry/resources';
 import { awsLambdaDetector } from '@opentelemetry/resource-detector-aws';
 import {
   Instrumentation,
@@ -35,9 +50,10 @@ export interface SDKRegistrationConfig {
   contextManager?: ContextManager | null;
 }
 
-// Instrumentations are left out: NodeSDK registers them before it sets up the
-// providers, so the layer registers its own after start() instead.
-export type SdkConfig = Partial<Omit<NodeSDKConfiguration, 'instrumentations'>>;
+// Instrumentations are left out: startNodeSdk registers them before it sets up
+// the providers, so the layer registers its own after startNodeSdk() instead.
+export type SdkConfig = Omit<StartSdkFromEnvOptions, 'instrumentations'> &
+  Omit<StartSdkFromConfigOptions, 'configFile' | 'instrumentations'>;
 
 declare global {
   // In case of downstream configuring span processors etc
@@ -268,9 +284,13 @@ async function createInstrumentations() {
 async function initializeSdk() {
   // Read while the layer logger is active so invalid propagator warnings show.
   let sdkConfig: SdkConfig = {
-    autoDetectResources: true,
-    resourceDetectors: [awsLambdaDetector, envDetector, processDetector],
-    textMapPropagator: getPropagator(),
+    resourceDetectors: [
+      awsLambdaDetector,
+      resourceAttributesEnvDetector,
+      serviceNameEnvDetector,
+      processDetector,
+    ],
+    propagators: [getPropagator()],
   };
   if (typeof configureSdk === 'function') {
     sdkConfig = configureSdk(sdkConfig);
@@ -279,14 +299,13 @@ async function initializeSdk() {
   // Deprecated hooks update the SDK options only when defined.
   if (typeof configureTracer === 'function') {
     const tracerConfig = configureTracer({
-      resource: sdkConfig.resource,
+      resource: sdkConfig.baseResource,
       sampler: sdkConfig.sampler,
       spanLimits: sdkConfig.spanLimits,
-      idGenerator: sdkConfig.idGenerator,
       spanProcessors: sdkConfig.spanProcessors ?? [],
     });
     if (Object.hasOwn(tracerConfig, 'resource')) {
-      sdkConfig.resource = tracerConfig.resource;
+      sdkConfig.baseResource = tracerConfig.resource;
     }
     if (Object.hasOwn(tracerConfig, 'sampler')) {
       sdkConfig.sampler = tracerConfig.sampler;
@@ -294,8 +313,10 @@ async function initializeSdk() {
     if (Object.hasOwn(tracerConfig, 'spanLimits')) {
       sdkConfig.spanLimits = tracerConfig.spanLimits;
     }
-    if (Object.hasOwn(tracerConfig, 'idGenerator')) {
-      sdkConfig.idGenerator = tracerConfig.idGenerator;
+    if (tracerConfig.idGenerator !== undefined) {
+      diag.warn(
+        'configureTracer "idGenerator" option is not supported by startNodeSdk and will be ignored.',
+      );
     }
     if (Object.hasOwn(tracerConfig, 'spanProcessors')) {
       sdkConfig.spanProcessors =
@@ -340,30 +361,53 @@ async function initializeSdk() {
     }
   }
 
+  let legacySdkConfig: Partial<NodeSDKConfiguration> = {};
   if (typeof configureSdkRegistration === 'function') {
+    let currentPropagator = toSinglePropagator(sdkConfig.propagators);
     const sdkRegistrationConfig = configureSdkRegistration({
-      propagator: sdkConfig.textMapPropagator,
-      contextManager: sdkConfig.contextManager,
+      propagator: currentPropagator,
     });
     if (Object.hasOwn(sdkRegistrationConfig, 'propagator')) {
-      sdkConfig.textMapPropagator =
-        sdkRegistrationConfig.propagator ?? sdkConfig.textMapPropagator;
+      currentPropagator = sdkRegistrationConfig.propagator ?? currentPropagator;
     }
     if (Object.hasOwn(sdkRegistrationConfig, 'contextManager')) {
       // NodeSDK treats null as "leave the context manager unset", as register() did.
-      sdkConfig.contextManager =
-        sdkRegistrationConfig.contextManager as ContextManager;
+      legacySdkConfig = {
+        resource: sdkConfig.baseResource,
+        resourceDetectors: sdkConfig.resourceDetectors ?? undefined,
+        autoDetectResources: true,
+        sampler: sdkConfig.sampler,
+        spanLimits: sdkConfig.spanLimits,
+        spanProcessors: sdkConfig.spanProcessors,
+        metricReaders: sdkConfig.metricReaders,
+        logRecordProcessors: sdkConfig.logRecordProcessors,
+        views: sdkConfig.views,
+        contextManager: sdkRegistrationConfig.contextManager as ContextManager,
+        textMapPropagator: currentPropagator,
+      };
+    } else {
+      sdkConfig.propagators = currentPropagator ? [currentPropagator] : [];
     }
   }
 
-  // NodeSDK installs its own diag logger when OTEL_LOG_LEVEL is set.
-  // Drop ours first so it does not warn about the override.
-  if (getStringFromEnv('OTEL_LOG_LEVEL') != null) {
-    diag.disable();
+  if (Object.keys(legacySdkConfig).length > 0) {
+    if (getStringFromEnv('OTEL_LOG_LEVEL') != null) {
+      diag.disable();
+    }
+    const sdk = new NodeSDK(legacySdkConfig);
+    sdk.start();
+  } else {
+    // startNodeSdk installs its own diag logger when the SDK is enabled or
+    // configured via OTEL_CONFIG_FILE. Drop ours first so it does not warn
+    // about the override.
+    if (
+      getStringFromEnv('OTEL_CONFIG_FILE') != null ||
+      !getBooleanFromEnv('OTEL_SDK_DISABLED')
+    ) {
+      diag.disable();
+    }
+    startNodeSdk(sdkConfig);
   }
-
-  const sdk = new NodeSDK(sdkConfig);
-  sdk.start();
 
   // Create instrumentations if they have not been created before
   // to prevent additional coldstart overhead
@@ -372,11 +416,24 @@ async function initializeSdk() {
     instrumentations = await createInstrumentations();
   }
 
-  // Register the instrumentations again now that NodeSDK has set the global
-  // providers. They are not passed to NodeSDK: start() registers them before
-  // it creates the providers, so the Lambda instrumentation would bind the
-  // no-op tracer provider and never flush at the end of an invocation.
+  // Register the instrumentations again now that startNodeSdk has set the
+  // global providers. They are not passed to startNodeSdk: startNodeSdkFromEnv
+  // registers them before it creates the providers, so the Lambda
+  // instrumentation would bind the no-op tracer provider and never flush at
+  // the end of an invocation.
   disableInstrumentations = registerInstrumentations({ instrumentations });
+}
+
+function toSinglePropagator(
+  propagators: TextMapPropagator[] | undefined,
+): TextMapPropagator | undefined {
+  if (!propagators || propagators.length === 0) {
+    return undefined;
+  }
+  if (propagators.length === 1) {
+    return propagators[0];
+  }
+  return new CompositePropagator({ propagators });
 }
 
 function nonEmpty<T>(list: T[] | undefined): T[] | undefined {
