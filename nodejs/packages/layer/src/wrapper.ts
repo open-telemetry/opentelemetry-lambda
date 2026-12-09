@@ -281,8 +281,8 @@ async function initializeSdk() {
 
   let legacySdkConfig: Partial<NodeSDKConfiguration> = {};
   if (typeof configureSdkRegistration === 'function') {
-    let currentPropagator = toSinglePropagator(sdkConfig.propagators);
-    const sdkRegistrationConfig = configureSdkRegistration({ });
+    const currentPropagator = toSinglePropagator(sdkConfig.propagators);
+    const sdkRegistrationConfig = configureSdkRegistration();
     if (Object.hasOwn(sdkRegistrationConfig, 'contextManager')) {
       // NodeSDK treats null as "leave the context manager unset", as register() did.
       legacySdkConfig = {
@@ -345,10 +345,6 @@ function toSinglePropagator(
     return propagators[0];
   }
   return new CompositePropagator({ propagators });
-}
-
-function nonEmpty<T>(list: T[] | undefined): T[] | undefined {
-  return list && list.length ? list : undefined;
 }
 
 export async function wrap() {
