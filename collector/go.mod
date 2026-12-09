@@ -2,7 +2,7 @@ module github.com/open-telemetry/opentelemetry-lambda/collector
 
 go 1.26.10
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ./lambdacomponents
 
