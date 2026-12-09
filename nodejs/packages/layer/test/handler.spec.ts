@@ -4,7 +4,6 @@ import assert from 'assert';
 
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
 import {
-  BatchSpanProcessor,
   InMemorySpanExporter,
   ReadableSpan,
 } from '@opentelemetry/sdk-trace';
