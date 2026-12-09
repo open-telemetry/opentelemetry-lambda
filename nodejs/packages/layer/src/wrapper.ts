@@ -45,7 +45,7 @@ import {
 const defaultInstrumentationList = ['dns', 'http', 'net'];
 
 export interface SDKRegistrationConfig {
-  propagator: TextMapPropagator | null;
+  propagator?: TextMapPropagator | null;
   contextManager?: ContextManager | null;
 }
 
@@ -284,7 +284,7 @@ async function initializeSdk() {
   let legacySdkConfig: Partial<NodeSDKConfiguration> = {};
   if (typeof configureSdkRegistration === 'function') {
     const currentPropagator = toSinglePropagator(sdkConfig.propagators);
-    const sdkRegistrationConfig = configureSdkRegistration();
+    const sdkRegistrationConfig = configureSdkRegistration({});
     if (Object.hasOwn(sdkRegistrationConfig, 'contextManager')) {
       // NodeSDK treats null as "leave the context manager unset", as register() did.
       legacySdkConfig = {
