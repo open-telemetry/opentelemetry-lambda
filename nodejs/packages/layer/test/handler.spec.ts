@@ -3,10 +3,7 @@ import path from 'path';
 import assert from 'assert';
 
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
-import {
-  InMemorySpanExporter,
-  ReadableSpan,
-} from '@opentelemetry/sdk-trace';
+import { InMemorySpanExporter, ReadableSpan } from '@opentelemetry/sdk-trace';
 import { Context } from 'aws-lambda';
 
 import { init, wrap, unwrap } from '../src/wrapper';
