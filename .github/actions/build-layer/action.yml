@@ -10,9 +10,6 @@ outputs:
   artifact-path:
     description: 'Absolute path to the built layer zip'
     value: ${{ steps.nodejs.outputs.artifact-path || steps.python.outputs.artifact-path || steps.ruby.outputs.artifact-path || (inputs.language == 'javaagent' && steps.java.outputs.javaagent-artifact-path || steps.java.outputs.javawrapper-artifact-path) }}
-  component-version:
-    description: 'SDK version included in the layer'
-    value: ${{ steps.nodejs.outputs.component-version || steps.python.outputs.component-version || steps.ruby.outputs.component-version || (inputs.language == 'javaagent' && steps.java.outputs.javaagent-version || steps.java.outputs.javawrapper-version) }}
 
 runs:
   using: composite

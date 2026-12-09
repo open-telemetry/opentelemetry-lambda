@@ -27,6 +27,7 @@
       customType: 'jsonata',
       fileFormat: 'yaml',
       managerFilePatterns: [
+        '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
         '/^ruby\\/src\\/manifest\\.yaml$/',
       ],
       matchStrings: [
@@ -139,6 +140,16 @@
         'before 8am on Monday',
       ],
       semanticCommitType: 'build',
+    },
+    {
+      description: 'Group the Node.js manifest with npm updates',
+      matchFileNames: [
+        'nodejs/packages/layer/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-js',
     },
     {
       description: 'Group the Ruby manifest with Bundler updates',
