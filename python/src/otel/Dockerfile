@@ -1,4 +1,4 @@
-FROM public.ecr.aws/sam/build-python3.14:latest@sha256:c1979e487cdfc03dc27901b5a6b2c0d105ee63e7ed15fc4450d3b3c4248fadd6
+FROM public.ecr.aws/sam/build-python3.14:latest@sha256:7bea6507698aae530f4dafdf8cd990741f0c0f88925d1daed6800b7ad5a4b31c
 
 ADD . /workspace
 
@@ -6,11 +6,6 @@ WORKDIR /workspace
 
 RUN mkdir -p /build && \
   python3 -m pip install -r otel_sdk/requirements.txt -t /build/python && \
-  python3 -m pip install -r otel_sdk/nodeps-requirements.txt -t /build/tmp --no-deps && \
-  # We need to use a `/build/tmp/` folder otherwise the instrumentation packages
-  # do not get fully downloaded to the `opentelemetry/instrumentation/` path.
-  cp -r /build/tmp/* /build/python/ && \
-  rm -rf /build/tmp && \
   mv otel_sdk/otel_wrapper.py /build/python && \
   mv otel_sdk/otel-instrument /build && \
   mv otel_sdk/otel-handler /build && \

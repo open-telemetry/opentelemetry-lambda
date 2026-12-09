@@ -28,11 +28,19 @@ jobs:
     runs-on: ubuntu-26.04
     needs: create-release
     outputs:
-      component-version: ${{ steps.build.outputs.component-version }}
+      component-version: ${{ steps.manifest.outputs.component-version }}
+      layer-name: ${{ steps.manifest.outputs.layer-name }}
+      artifact-name: ${{ steps.manifest.outputs.artifact-name }}
+      runtimes: ${{ steps.manifest.outputs.runtimes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: $/.github/actions/load-manifest
+        id: manifest
+        with:
+          manifest-path: nodejs/packages/layer/manifest.yaml
 
       - uses: $/.github/actions/build-nodejs-layer
         id: build
@@ -40,7 +48,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save assembled layer to build
         with:
-          name: opentelemetry-nodejs-layer.zip
+          name: ${{ steps.manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.artifact-path }}
 
       - name: Add Binary to Release
@@ -68,6 +76,7 @@ jobs:
     uses: $/.github/workflows/layer-publish.yml
     needs: [build-layer, integration-test]
     strategy:
+      fail-fast: false
       matrix:
         aws_region:
           - af-south-1
@@ -105,13 +114,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: opentelemetry-nodejs-layer.zip
-      layer-name: opentelemetry-nodejs
+      artifact-name: ${{ needs.build-layer.outputs.artifact-name }}
+      layer-name: ${{ needs.build-layer.outputs.layer-name }}
       component-version: ${{ needs.build-layer.outputs.component-version }}
-      # architecture:
-      # If you add a nodejs runtime here, please make sure that the collector/Makefile publish and publish-layer targets
-      # get updated as well
-      runtimes: nodejs22.x nodejs24.x
+      runtimes: ${{ needs.build-layer.outputs.runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:
