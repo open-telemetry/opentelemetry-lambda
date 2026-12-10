@@ -435,8 +435,8 @@ github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceproc
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.167.0/go.mod h1:8hJkJUWVCy4Nb47BkIXfA9wRg9/kkRWALMrPkamF3TU=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/spanprocessor v0.167.0 h1:ewODsSmN1tut56+NAho3LL7uMDecY/i9+AbBnS2ziXk=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/spanprocessor v0.167.0/go.mod h1:r68vnCo4Gyo2BjXSDb8hy2fAqKh7kuQqKun2Qi2HW68=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.166.0 h1:iIDfdNp6qkhkpdJO2cPOmdzPGc2fasqooSzqUw1rRB0=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v0.166.0/go.mod h1:F+gGcJgbpWjY1L+vE4MlGElE8FjifsBY2cZfwgaEB5A=
+github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0 h1:qpCyup2dUVgrzy9+p4z5nqOtg0sNPCvmH1OkgDLzfaI=
+github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0/go.mod h1:nOvqI+BTHbYktYjKGlAMD+4UIVmalvxq2Cag9Md68Xs=
 github.com/opencontainers/go-digest v1.0.0 h1:apOUWs51W5PlhuyGyz9FCeeBIOUDA/6nW8Oi/yOhh5U=
 github.com/opencontainers/go-digest v1.0.0/go.mod h1:0JzlMkj0TRzQZfJkVvzbP0HBR3IKzErnv2BNG4W4MAM=
 github.com/opencontainers/image-spec v1.1.1 h1:y0fUlFfIZhPF1W537XOLg0/fcx6zcHCJwooC2xJA040=
