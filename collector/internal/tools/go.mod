@@ -6,13 +6,7 @@ require (
 	github.com/golangci/golangci-lint/v2 v2.16.0
 	github.com/google/addlicense v1.2.0
 	github.com/jcchavezs/porto v0.7.0
-	github.com/pavius/impi v0.0.3
-	github.com/tcnksm/ghr v0.18.6
-	github.com/wadey/gocovmerge v0.0.0-20160331181800-b5bfa59ec0ad
-	go.opentelemetry.io/build-tools/chloggen v0.31.0
-	go.opentelemetry.io/build-tools/crosslink v0.31.0
 	go.opentelemetry.io/build-tools/multimod v0.31.0
-	go.opentelemetry.io/build-tools/semconvgen v0.24.0
 	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf
 	golang.org/x/tools v0.54.0
 	golang.org/x/vuln v1.10.0
