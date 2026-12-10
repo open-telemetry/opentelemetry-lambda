@@ -1,0 +1,9 @@
+type: coldstart
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: processor
+  stability:
+    development: [traces]
+  distributions: [extension]

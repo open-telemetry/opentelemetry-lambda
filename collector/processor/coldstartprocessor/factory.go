@@ -22,15 +22,12 @@ import (
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/processorhelper"
-)
 
-const (
-	typeStr   = "coldstart"
-	stability = component.StabilityLevelDevelopment
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 )
 
 var (
-	Type                  = component.MustNewType(typeStr)
+	Type                  = metadata.Type
 	errConfigNotColdstart = errors.New("config was not a Coldstart processor config")
 	processorCapabilities = consumer.Capabilities{MutatesData: true}
 )
@@ -39,7 +36,7 @@ func NewFactory() processor.Factory {
 	return processor.NewFactory(
 		Type,
 		createDefaultConfig,
-		processor.WithTraces(createTracesProcessor, stability),
+		processor.WithTraces(createTracesProcessor, metadata.TracesStability),
 	)
 }
 
