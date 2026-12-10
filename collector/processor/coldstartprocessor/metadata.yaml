@@ -6,4 +6,4 @@ status:
   class: processor
   stability:
     development: [traces]
-  distributions: [extension]
+  distributions: [lambda]
