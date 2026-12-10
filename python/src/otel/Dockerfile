@@ -1,4 +1,4 @@
-FROM public.ecr.aws/sam/build-python3.14:latest@sha256:7bea6507698aae530f4dafdf8cd990741f0c0f88925d1daed6800b7ad5a4b31c
+FROM public.ecr.aws/sam/build-python3.14:latest@sha256:4822df7bf319010106a2989ef47cd7f7cb659260b6b3faf5c0897ecbe1e265c9
 
 ADD . /workspace
 
