@@ -77,10 +77,6 @@ goporto: install-tools
 golint: install-tools
 	@$(MAKE) for-all-target TARGET="lint"
 
-.PHONY: goimpi
-goimpi: install-tools
-	@$(MAKE) for-all-target TARGET="impi"
-
 .PHONY: gofmt
 gofmt:
 	@$(MAKE) for-all-target TARGET="fmt"
