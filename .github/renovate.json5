@@ -41,6 +41,18 @@
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
       ],
     },
+    {
+      customType: 'jsonata',
+      description: 'Update the collector version in the ocb manifest',
+      fileFormat: 'yaml',
+      managerFilePatterns: [
+        '/^collector\\/ocb-manifest\\.yaml$/',
+      ],
+      matchStrings: [
+        'dist.{"depName": "go.opentelemetry.io/collector", "datasource": "go", "currentValue": version}',
+      ],
+      extractVersionTemplate: '^v(?<version>\\S+)',
+    },
   ],
   packageRules: [
     {
@@ -370,12 +382,7 @@
         'collector/ocb-manifest.yaml',
       ],
       ignoreUnstable: false,
-      groupName: 'collector-ocb-manifest',
-      postUpdateOptions: [
-        'gomodTidyAll',
-        'gomodTidyE',
-        'gomodUpdateImportPaths',
-      ],
+      groupName: 'opentelemetry-deps-collector',
       semanticCommitType: 'build',
       schedule: [
         'before 8am on Monday',
