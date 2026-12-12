@@ -99,6 +99,8 @@ jobs:
           # The tag is movable until the release is published: re-running this
           # workflow (or commenting /regenerate-release-notes on the PR) moves
           # it to the current head of the release branch.
+      - name: Move the release tag to the merge commit (with GITHUB_TOKEN)
+        run: |
           git tag --force "$TAG" "$BRANCH"
           git push --force origin "refs/tags/$TAG"
 
@@ -145,6 +147,27 @@ jobs:
           fi
           echo "pr-url=$PR_URL" >> "$GITHUB_OUTPUT"
           echo "Release PR: $PR_URL"
+
+  - name: Summarize release PR
+    shell: bash
+    env:
+      COMPONENT: ${{ steps.resolve.outputs.component }}
+      VERSION: ${{ steps.resolve.outputs.version }}
+      TAG: ${{ steps.resolve.outputs.tag }}
+      LABEL: ${{ steps.resolve.outputs.label }}
+      LAYERS: ${{ steps.resolve.outputs.layers }}
+      PR_URL: ${{ steps.create-pr.outputs.pr-url }}
+    run: |
+      {
+        echo "### Release PR prepared"
+        echo ""
+        echo "- Component: \`$COMPONENT\`"
+        echo "- Version (from the release tracker bump): \`$VERSION\`"
+        echo "- Tag: \`$TAG\`"
+        echo "- Layers: \`$LAYERS\`"
+        echo "- Draft release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+        echo "- Release PR: $PR_URL"
+      } >> "$GITHUB_STEP_SUMMARY"
 
   build-collector:
     if: ${{ needs.prepare.outputs.component == 'layer-collector' }}
@@ -225,7 +248,6 @@ jobs:
     if: |
       !cancelled() &&
       (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') &&
-      (needs.build-java.result == 'success' || needs.build-java.result == 'skipped') &&
       (needs.build-language.result == 'success' || needs.build-language.result == 'skipped')
     permissions:
       contents: write # create the draft release and upload artifacts
@@ -312,18 +334,4 @@ jobs:
           files: ${{ env.RELEASE_FILES }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Summarize
-        shell: bash
-        env:
-          PR_URL: ${{ needs.prepare.outputs.pr_url }}
-        run: |
-          {
-            echo "### Release PR prepared"
-            echo ""
-            echo "- Component: \`$COMPONENT\`"
-            echo "- Version (from the release tracker bump): \`$VERSION\`"
-            echo "- Tag: \`$TAG\`"
-            echo "- Layers: \`$LAYERS\`"
-            echo "- Draft release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
-            echo "- Release PR: $PR_URL"
-          } >> "$GITHUB_STEP_SUMMARY"
+

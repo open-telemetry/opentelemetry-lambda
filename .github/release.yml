@@ -31,7 +31,3 @@ changelog:
     - title: Other Dependencies
       labels:
         - dependencies
-
-    - title: Other
-      labels:
-        - '*'

@@ -2,7 +2,10 @@ ci:
   - changed-files:
       - any-glob-to-any-file:
           - ".github/**"
-          - "integration-tests/**"
+collector:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "collector/**"
 docker:
   - changed-files:
       - any-glob-to-any-file:
@@ -20,7 +23,6 @@ java:
   - changed-files:
       - any-glob-to-any-file:
           - "java/**"
-          - "integration-tests/**/java/**"
 layer-collector:
   - changed-files:
       - any-glob-to-any-file:
@@ -29,22 +31,18 @@ layer-javaagent:
   - changed-files:
       - any-glob-to-any-file:
           - "java/**"
-          - "integration-tests/**/java/**"
 layer-nodejs:
   - changed-files:
       - any-glob-to-any-file:
           - "nodejs/**"
-          - "integration-tests/**/nodejs/**"
 layer-python:
   - changed-files:
       - any-glob-to-any-file:
           - "python/**"
-          - "integration-tests/**/python/**"
 layer-ruby:
   - changed-files:
       - any-glob-to-any-file:
           - "ruby/**"
-          - "integration-tests/**/ruby/**"
 release:
   - changed-files:
       - any-glob-to-any-file:
@@ -54,7 +52,6 @@ javascript:
   - changed-files:
       - any-glob-to-any-file:
           - "nodejs/**"
-          - "integration-tests/**/nodejs/**"
 .NET:
   - changed-files:
       - any-glob-to-any-file:
@@ -63,12 +60,10 @@ python:
   - changed-files:
       - any-glob-to-any-file:
           - "python/**"
-          - "integration-tests/**/python/**"
 ruby:
   - changed-files:
       - any-glob-to-any-file:
           - "ruby/**"
-          - "integration-tests/**/ruby/**"
 terraform:
   - changed-files:
       - any-glob-to-any-file:
