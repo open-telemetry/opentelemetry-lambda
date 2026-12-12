@@ -1,0 +1,284 @@
+name: "Prepare release PR"
+
+# Manual entry point for a release. A maintainer selects a component and this
+# workflow:
+#   1. minor-bumps that component in .github/release-tracker.yaml,
+#   2. opens a draft PR that only changes the tracker (via
+#      peter-evans/create-pull-request) on a
+#      `release/{{component}}-{{version}}` branch, and points the git tag
+#      `{{component}}/{{version}}` at that PR branch's head,
+#   3. builds the layer artifact(s) and attaches them to a draft GitHub
+#      release (created with softprops/action-gh-release) whose notes are
+#      filtered to the component being released.
+# Merging the PR triggers publish-release.yml, which publishes the layer to
+# AWS, publishes the GitHub release, and comments a summary on the PR.
+# Re-running this workflow for a component whose release PR is still open
+# recreates the branch/tag and reuses the open PR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: 'Component to release'
+        required: true
+        type: choice
+        options:
+          - layer-collector
+          - layer-python
+          - layer-nodejs
+          - layer-javaagent
+          - layer-ruby
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release-${{ inputs.component }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    permissions:
+      contents: write # push the release branch and tag
+      pull-requests: write # open the release PR
+      issues: write # create labels if they do not exist yet
+    runs-on: ubuntu-26.04
+    outputs:
+      component: ${{ steps.resolve.outputs.component }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      branch: ${{ steps.resolve.outputs.branch }}
+      label: ${{ steps.resolve.outputs.label }}
+      pr_url: ${{ steps.create-pr.outputs.pull-request-url }}
+    steps:
+      # Use an otelbot app token (like renovate-go.yml) instead of
+      # GITHUB_TOKEN: events triggered by GITHUB_TOKEN (the release PR, the
+      # tag push) would not trigger downstream workflows.
+      - name: Create otelbot app token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.OTELBOT_LAMBDA_CLIENT_ID }}
+          private-key: ${{ secrets.OTELBOT_LAMBDA_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      # Credentials must persist in this job only: it pushes the release
+      # tag (the release branch/PR are pushed by create-pull-request with
+      # the app token below). No artifacts are uploaded from this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: true
+
+      - name: Resolve component and next version from the release tracker
+        id: resolve
+        shell: bash
+        env:
+          INPUT_COMPONENT: ${{ inputs.component }}
+        run: |
+          python3 .github/scripts/release_tracker.py show \
+            --component "$INPUT_COMPONENT" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      # Bump only; the commit/branch/PR are created by
+      # peter-evans/create-pull-request below. The release PR must only
+      # ever change the tracker (enforced with its `add-paths` input).
+      - name: Bump the tracker version
+        shell: bash
+        env:
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+        run: |
+          python3 .github/scripts/release_tracker.py bump --component "$COMPONENT"
+          git diff --stat
+
+      - name: Write the release PR body
+        shell: bash
+        env:
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          LAYERS: ${{ steps.resolve.outputs.layers }}
+          WORKFLOW: ${{ steps.resolve.outputs.workflow }}
+        run: |
+          {
+            echo "Release PR for $COMPONENT $VERSION."
+            echo ""
+            echo "- Tag: \`$TAG\`"
+            echo "- Layers: \`$LAYERS\`"
+            echo "- This PR only bumps $COMPONENT in \`.github/release-tracker.yaml\` (minor version bump)."
+            echo "- A draft GitHub release for this tag, with the built layer artifact(s) attached and notes filtered to this component, is created by the preparing workflow run."
+            echo ""
+            echo "Merging this PR publishes the layer to AWS (via \`$WORKFLOW\`), publishes the GitHub release, and comments a summary here."
+            echo ""
+            echo "Comment \`/regenerate-release-notes\` (maintainers) to regenerate the draft release notes and move the tag to the latest head of this branch."
+          } > pr-body.md
+
+      # Creates (or updates, on re-run) the draft release PR on the
+      # `release/...` branch from the tracker bump above. Using the
+      # otelbot app token means events from this PR trigger downstream
+      # workflows (unlike GITHUB_TOKEN).
+      - name: Open the release PR (or update the existing one)
+        id: create-pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: ${{ steps.resolve.outputs.branch }}
+          add-paths: |
+            .github/release-tracker.yaml
+          commit-message: "chore(release): ${{ steps.resolve.outputs.component }} ${{ steps.resolve.outputs.version }}"
+          title: "chore(release): ${{ steps.resolve.outputs.component }} ${{ steps.resolve.outputs.version }}"
+          body-path: pr-body.md
+          labels: |
+            release
+            ${{ steps.resolve.outputs.label }}
+          draft: true
+
+      # The tag is movable until the release is published: re-running this
+      # workflow (or commenting /regenerate-release-notes on the PR) moves
+      # it to the current head of the release branch.
+      - name: Move the release tag to the release PR head (with otelbot app token)
+        if: ${{ steps.create-pr.outputs.pull-request-url != '' }}
+        shell: bash
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          BRANCH: ${{ steps.resolve.outputs.branch }}
+          HEAD_SHA: ${{ steps.create-pr.outputs.pull-request-head-sha }}
+          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
+        run: |
+          git fetch --force origin "$BRANCH"
+          if [ -z "$HEAD_SHA" ]; then
+            # Re-run with no changes to push: fall back to the branch tip.
+            HEAD_SHA=$(git rev-parse FETCH_HEAD)
+          fi
+          git tag --force "$TAG" "$HEAD_SHA"
+          git push --force origin "refs/tags/$TAG"
+          echo "Tag $TAG moved to $HEAD_SHA (release PR: $PR_URL)"
+
+      - uses: $/.github/actions/load-manifest
+        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
+        id: manifest
+        with:
+          manifest-path: ${{ steps.resolve.outputs.manifest }}
+
+      - uses: $/.github/actions/build-layer
+        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
+        id: build
+        with:
+          language: ${{ steps.resolve.outputs.build_language }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
+        with:
+          name: ${{ steps.manifest.outputs.artifact-name }}
+          path: ${{ steps.build.outputs.artifact-path }}
+
+      - name: Stage artifacts and find the previous tag of this component
+        id: stage
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find . -maxdepth 1 -type f -name 'opentelemetry-*' -exec mv -t release-assets/ {} +
+          ls -l release-assets
+          {
+            echo 'RELEASE_FILES<<RELEASE_FILES_EOF'
+            find release-assets -type f | sort
+            echo 'RELEASE_FILES_EOF'
+          } >> "$GITHUB_ENV"
+
+          PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
+            | grep -v -x "$TAG" | head -n 1)
+          echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
+
+      # Generate the release notes with Release Drafter (dry-run: no release
+      # is created here) using this component's dedicated config in its
+      # folder (leading `/` = repo root); its `body` output is filtered to
+      # this component in the next step and used for the draft release.
+      - name: Generate release notes with Release Drafter
+        id: release-notes
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: /${{ steps.resolve.outputs.release_drafter_config }}
+          tag: ${{ steps.resolve.outputs.tag }}
+          name: ${{ steps.resolve.outputs.tag }}
+          commitish: ${{ steps.resolve.outputs.branch }}
+          from: ${{ steps.stage.outputs.prev-tag }}
+          dry-run: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Filter the generated release notes to this component
+        shell: bash
+        env:
+          RELEASE_NOTES_BODY: ${{ steps.release-notes.outputs.body }}
+        run: |
+          printf '%s\n' "$RELEASE_NOTES_BODY" > release-notes.raw.md
+          python3 .github/scripts/release_tracker.py filter-notes \
+            --component "$COMPONENT" \
+            --input release-notes.raw.md \
+            --output release-notes.filtered.md
+          {
+            echo "Release $TAG of the OpenTelemetry Lambda layer(s): $LAYERS"
+            echo ""
+            cat release-notes.filtered.md
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create draft GitHub release with the built artifacts attached
+        # zizmor: ignore[superfluous-actions] softprops/action-gh-release is the requested way to create the draft release.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ steps.resolve.outputs.tag }}
+          target_commitish: ${{ steps.resolve.outputs.branch }}
+          name: ${{ steps.resolve.outputs.tag }}
+          body_path: release-notes.md
+          draft: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: ${{ env.RELEASE_FILES }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Summarize release PR
+        shell: bash
+        env:
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          LABEL: ${{ steps.resolve.outputs.label }}
+          LAYERS: ${{ steps.resolve.outputs.layers }}
+          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
+        run: |
+          {
+            echo "### Release PR prepared"
+            echo ""
+            echo "- Component: \`$COMPONENT\`"
+            echo "- Version (from the release tracker bump): \`$VERSION\`"
+            echo "- Tag: \`$TAG\`"
+            echo "- Layers: \`$LAYERS\`"
+            echo "- Draft release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+            echo "- Release PR: $PR_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build-collector:
+    if: ${{ needs.prepare.outputs.component == 'layer-collector' }}
+    needs: prepare
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.branch }}
+      - uses: $/.github/actions/build-collector-layer
+        id: build
+        with:
+          architecture: ${{ matrix.architecture }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opentelemetry-collector-layer-${{ matrix.architecture }}.zip
+          path: ${{ steps.build.outputs.artifact-path }}

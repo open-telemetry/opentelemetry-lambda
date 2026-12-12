@@ -1,0 +1,34 @@
+# Release Drafter configuration for the Ruby layer.
+#
+# Dedicated per-component config (split out of the former single
+# .github/release-drafter.yml at maintainer request) so each component can
+# have a custom template. prepare-release.yml and
+# regenerate-release-notes.yml select this file with
+# `config-name: /ruby/release-drafter.yml` (leading slash = repo root).
+#
+# The category title must match `notes_title` for layer-ruby in
+# .github/release-tracker.yaml so that release_tracker.py filter-notes can
+# keep only this component's section. There is no name-template/tag-template
+# (tags are `{{component}}/{{version}}`): the workflows pass the exact tag,
+# name, commitish, and previous-tag (`from`) inputs and use the action's
+# `body` output (dry-run) when creating the draft release.
+
+categories:
+  - title: Ruby
+    when:
+      labels:
+        - layer-ruby
+
+  - title: Other Dependencies
+    when:
+      labels:
+        - dependencies
+
+  - title: Other
+
+template: |
+  ## What's Changed
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

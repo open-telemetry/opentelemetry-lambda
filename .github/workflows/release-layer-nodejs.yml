@@ -5,6 +5,9 @@ on:
   push:
     tags:
       - layer-nodejs/**
+  # Also dispatchable on an existing tag by publish-release.yml after
+  # a release PR merges; GITHUB_REF_NAME is then the tag name.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,7 +22,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Create Release
-        run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME"
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists (draft from prepare-release); reusing it"
+          else
+            gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build-layer:
@@ -52,7 +60,7 @@ jobs:
           path: ${{ steps.build.outputs.artifact-path }}
 
       - name: Add Binary to Release
-        run: gh release upload "$GITHUB_REF_NAME" "$STEPS_BUILD_OUTPUTS_ARTIFACT_PATH"
+        run: gh release upload "$GITHUB_REF_NAME" "$STEPS_BUILD_OUTPUTS_ARTIFACT_PATH" --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           STEPS_BUILD_OUTPUTS_ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}

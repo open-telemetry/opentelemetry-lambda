@@ -1,0 +1,150 @@
+name: "Publish release on PR merge"
+
+# Runs when a release PR prepared by prepare-release.yml is merged:
+#   1. moves the `{{component}}/{{version}}` tag to the merge commit,
+#   2. dispatches the component's existing tag-triggered release workflow on
+#      that tag (workflow_dispatch is not suppressed for GITHUB_TOKEN, unlike
+#      a tag push, and the existing workflows remain the single place that
+#      builds the layer and publishes it to AWS in every region),
+#   3. waits for that workflow, then publishes the draft GitHub release,
+#   4. comments a summary of the result on the merged PR.
+# If the AWS publish fails the GitHub release stays a draft.
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-release-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: ${{ github.event.pull_request.merged && contains(github.event.pull_request.labels.*.name, 'release') }}
+    permissions:
+      contents: read
+      pull-requests: read # verify the PR only changed the release tracker
+    runs-on: ubuntu-26.04
+    outputs:
+      component: ${{ steps.resolve.outputs.component }}
+      version: ${{ steps.resolve.outputs.current_version }}
+      tag: ${{ steps.resolve.outputs.current_tag }}
+      workflow: ${{ steps.resolve.outputs.workflow }}
+      layers: ${{ steps.resolve.outputs.layers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Resolve the released component and version from the tracker
+        id: resolve
+        shell: bash
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          python3 .github/scripts/release_tracker.py from-labels \
+            --labels "$PR_LABELS" >> "$GITHUB_OUTPUT"
+          COMPONENT=$(grep '^component=' "$GITHUB_OUTPUT" | tail -n 1 | cut -d= -f2)
+          python3 .github/scripts/release_tracker.py show \
+            --component "$COMPONENT" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+
+  publish-aws:
+    needs: resolve
+    permissions:
+      contents: write # move the tag to the merge commit
+      actions: write # dispatch and watch the component release workflow
+    runs-on: ubuntu-26.04
+    timeout-minutes: 240
+    outputs:
+      run-url: ${{ steps.dispatch.outputs.run-url }}
+    env:
+      WORKFLOW: ${{ needs.resolve.outputs.workflow }}
+      TAG: ${{ needs.resolve.outputs.tag }}
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+    steps:
+      # Credentials must persist in this job only: it pushes the tag. No
+      # artifacts are uploaded from this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Move the release tag to the merge commit
+        shell: bash
+        run: |
+          git tag --force "$TAG" "$MERGE_SHA"
+          git push --force origin "refs/tags/$TAG"
+
+      - name: Dispatch the component release workflow on the tag and wait for it
+        id: dispatch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          BEFORE_ID=$(gh run list --workflow "$WORKFLOW" --event workflow_dispatch \
+            --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          echo "Latest dispatch run before this one: $BEFORE_ID"
+          gh workflow run "$WORKFLOW" --ref "$TAG"
+
+          RUN_ID=""
+          for _ in $(seq 1 60); do
+            CANDIDATE=$(gh run list --workflow "$WORKFLOW" --event workflow_dispatch \
+              --branch "$TAG" --limit 5 --json databaseId \
+              --jq '[.[].databaseId | select(. > '$BEFORE_ID')][0] // empty')
+            if [ -n "$CANDIDATE" ]; then
+              RUN_ID="$CANDIDATE"
+              break
+            fi
+            sleep 10
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::Timed out waiting for $WORKFLOW dispatched on $TAG to appear"
+            exit 1
+          fi
+          echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "run-url=https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" >> "$GITHUB_OUTPUT"
+          gh run watch "$RUN_ID" --exit-status --interval 30
+      - name: Publish the draft GitHub release
+        id: publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --draft=false
+          RELEASE_URL=$(gh release view "$TAG" --json url --jq .url)
+          echo "release-url=$RELEASE_URL" >> "$GITHUB_OUTPUT"
+          echo "Published $RELEASE_URL"
+
+      - name: Comment the release summary on the merged PR
+        if: ${{ always() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMPONENT: ${{ needs.resolve.outputs.component }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          TAG: ${{ needs.resolve.outputs.tag }}
+          LAYERS: ${{ needs.resolve.outputs.layers }}
+          AWS_RESULT: ${{ needs.publish-aws.result }}
+          AWS_RUN_URL: ${{ needs.publish-aws.outputs.run-url }}
+          RELEASE_RESULT: ${{ needs.publish-github-release.result }}
+          RELEASE_URL: ${{ needs.publish-github-release.outputs.release-url }}
+        run: |
+          {
+            echo "## Release $TAG"
+            echo ""
+            echo "- Component: $COMPONENT"
+            echo "- Version (from the release tracker): $VERSION"
+            echo "- Layers: $LAYERS"
+            echo "- Published to AWS: $AWS_RESULT ($AWS_RUN_URL)"
+            echo "- GitHub release published: $RELEASE_RESULT (${RELEASE_URL:-not published, still a draft})"
+          } > release-summary.md
+          cat release-summary.md >> "$GITHUB_STEP_SUMMARY"
+          gh pr comment "$PR_NUMBER" --body-file release-summary.md
