@@ -2,3 +2,4 @@
 opentelemetry-test-utils==0.67b1
 opentelemetry-instrumentation-aws-lambda==0.67b1
 opentelemetry-semantic-conventions ==0.67b1
+opentelemetry-sdk-extension-aws==2.1.0
