@@ -15,6 +15,14 @@ The `attributes`, `resource`, and `span` processors are considered **deprecated*
 2. **Build a custom layer that re-includes them via build tags.**
    See [Customized collector build](#experimental-customized-collector-build) below.
 
+The upstream `batch` processor is also deprecated (see the [collector batching migration announcement](https://opentelemetry.io/blog/2026/collector-batching-migration/)). Batching now lives in exporters (`sending_queue.batch`) and in the replacement `queue_batch` processor, and upstream plans to remove `batch` in collector `v0.177.0`. To avoid breaking existing configurations, `batch` remains in the default build for now and `queue_batch` has been added to the default build. If your configuration references `batch`, migrate before the removal release:
+
+1. **Migrate to the `queue_batch` processor** if you batch before another processor (such as `decouple`) or share batches across exporters. The configuration keys change: `timeout` becomes `batch.flush_timeout`, `send_batch_size` becomes `batch.min_size`, and `send_batch_max_size` becomes `batch.max_size`. With defaults, `queue_batch` batches at the same thresholds as `batch` (8192 items or 200ms), but it also has its own queue (`queue_size`, `num_consumers`, `block_on_overflow`, `wait_for_result`), so review those values for Lambda: the defaults are a queue of 10 requests, a single consumer, and blocking on overflow. In a custom build, include it with the `lambdacomponents.processor.queue_batch` build tag.
+
+2. **Or drop the processor and enable exporter-level batching** with `sending_queue.batch.enabled: true` on each exporter that supports it. Note that for the exporters covered by the layer's queued-retry handling (including `otlp` and `otlphttp` in the default build) the layer forces `sending_queue.enabled: false`, which also disables exporter-level batching because queueing and batching are a single mechanism there. The `queue_batch` processor is not affected by that handling, so for the default build it is the migration path that keeps batching before `decouple`. The collector also logs a deprecation warning at startup when a `batch` processor is configured.
+
+Either way, note the Lambda-specific caveat that this deprecation does not fix: neither `batch` nor `queue_batch` is aware of the Lambda lifecycle, and exporter-level batching runs downstream of `decouple`. Data still being held by a batcher when an invocation finishes is not flushed by `decouple` (which only drains its own queue at `FunctionFinished`); it is sent on the next thaw or at shutdown. Batching inside `decouple` itself, flushed when an invocation finishes, is not implemented yet.
+
 
 ## Build your OpenTelemetry Collector Lambda layer from scratch
 At the moment users have to build Collector Lambda layer by themselves, we will provide sharing Lambda layer in the future.
@@ -187,7 +195,7 @@ The following environment variables can be used to configure the OpenTelemetry C
 
 ## Auto-Configuration
 
-Configuring the Lambda Collector without the decouple processor and batch processor can lead to performance issues. So the OpenTelemetry Lambda Layer automatically adds the decouple processor to the end of the chain if the batch processor is used and the decouple processor is not.
+Configuring the Lambda Collector without the decouple processor and batch processor can lead to performance issues. So the OpenTelemetry Lambda Layer automatically adds the decouple processor to the end of the chain if the batch processor or its replacement, the queue_batch processor, is used and the decouple processor is not. Configurations that drop the processor entirely and use exporter-level batching (`sending_queue.batch`) are not auto-configured; add `decouple` explicitly if you want it.
 
 # Improving Lambda responses times
 At the end of a lambda function's execution, the OpenTelemetry client libraries will flush any pending spans/metrics/logs
@@ -203,8 +211,8 @@ See the section regarding auto-configuration above. You don't need to manually a
 
 ## Reducing Lambda runtime
 If your lambda function is invoked frequently it is also possible to pair the decouple processor with the batch
-processor to reduce total lambda execution time at the expense of delaying the export of OpenTelemetry data.
-When used with the batch processor the decouple processor must be the last processor in the pipeline to ensure that data
+processor (or with the queue_batch processor that replaces it, see the deprecation notice above) to reduce total lambda execution time at the expense of delaying the export of OpenTelemetry data.
+When used with either processor the decouple processor must be the last processor in the pipeline to ensure that data
 is successfully exported before the lambda environment is frozen.
 
-As stated previously in the auto-configuration section, the OpenTelemetry Lambda Layer will automatically add the decouple processor to the end of the processors if the batch is used and the decouple processor is not. The result will be the same whether you configure it manually or not.
+As stated previously in the auto-configuration section, the OpenTelemetry Lambda Layer will automatically add the decouple processor to the end of the processors if the batch or queue_batch processor is used and the decouple processor is not. The result will be the same whether you configure it manually or not.

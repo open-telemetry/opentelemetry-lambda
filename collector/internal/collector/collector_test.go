@@ -18,10 +18,15 @@ import (
 	"context"
 	"testing"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/exporter/exportertest"
 	"go.opentelemetry.io/collector/otelcol"
+	"go.opentelemetry.io/collector/processor"
+	"go.opentelemetry.io/collector/processor/batchprocessor"
+	"go.opentelemetry.io/collector/processor/queuebatchprocessor"
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	"go.opentelemetry.io/collector/service/telemetry/otelconftelemetry"
 	"go.uber.org/zap"
@@ -113,6 +118,67 @@ func TestStartReturnsConfigError(t *testing.T) {
 
 		err := collector.Start(context.Background())
 		require.ErrorContains(t, err, "'service.telemetry.metrics' decoding failed")
+	}
+}
+
+type fakeLifecycleNotifier struct {
+	listener lambdalifecycle.Listener
+}
+
+func (n *fakeLifecycleNotifier) AddListener(listener lambdalifecycle.Listener) {
+	n.listener = listener
+}
+
+// The decoupleafterbatchconverter must be registered with the collector so
+// that a pipeline using batch or queue_batch without an explicit decouple
+// processor gets one appended. The decouple processor registers itself as a
+// lifecycle listener when it is created, which is how the test observes the
+// conversion without inspecting the resolved config.
+func TestCollectorAppendsDecoupleAfterBatchAndQueueBatch(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		config string
+	}{
+		{name: "batch", config: "file:testdata/config-batch.yaml"},
+		{name: "queue_batch", config: "file:testdata/config-queuebatch.yaml"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", tc.config)
+
+			notifier := &fakeLifecycleNotifier{}
+			lambdalifecycle.SetNotifier(notifier)
+			t.Cleanup(func() { lambdalifecycle.SetNotifier(nil) })
+
+			collector := NewCollector(zap.NewNop(), testFactoriesWithBatchingProcessors(t), "test")
+
+			require.NoError(t, collector.Start(context.Background()))
+			defer func() {
+				require.NoError(t, collector.Stop())
+			}()
+
+			assert.NotNil(t, notifier.listener,
+				"expected decouple processor to be appended and registered as a lifecycle listener")
+		})
+	}
+}
+
+func testFactoriesWithBatchingProcessors(t *testing.T) otelcol.Factories {
+	receivers, err := otelcol.MakeFactoryMap(receivertest.NewNopFactory())
+	require.NoError(t, err)
+	exporters, err := otelcol.MakeFactoryMap(exportertest.NewNopFactory())
+	require.NoError(t, err)
+	processors, err := otelcol.MakeFactoryMap[processor.Factory](
+		batchprocessor.NewFactory(),
+		queuebatchprocessor.NewFactory(),
+		decoupleprocessor.NewFactory(),
+	)
+	require.NoError(t, err)
+
+	return otelcol.Factories{
+		Receivers:  receivers,
+		Processors: processors,
+		Exporters:  exporters,
+		Telemetry:  otelconftelemetry.NewFactory(),
 	}
 }
 

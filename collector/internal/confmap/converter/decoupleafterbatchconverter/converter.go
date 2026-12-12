@@ -17,6 +17,12 @@
 // This is logically implemented by appending the decouple processor to the end of
 // processor chains where a batch processor is found unless another decouple processor
 // was seen.
+//
+// The batch processor is deprecated upstream and replaced by the queue_batch
+// processor, which queues and batches requests in the same position in the
+// pipeline. queue_batch therefore triggers the same conversion as batch, so
+// configurations migrated from batch to queue_batch keep the automatic
+// decouple processor.
 package decoupleafterbatchconverter
 
 import (
@@ -29,11 +35,12 @@ import (
 )
 
 const (
-	serviceKey        = "service"
-	pipelinesKey      = "pipelines"
-	processorsKey     = "processors"
-	batchProcessor    = "batch"
-	decoupleProcessor = "decouple"
+	serviceKey          = "service"
+	pipelinesKey        = "pipelines"
+	processorsKey       = "processors"
+	batchProcessor      = "batch"
+	queueBatchProcessor = "queue_batch"
+	decoupleProcessor   = "decouple"
 )
 
 type converter struct{}
@@ -87,13 +94,20 @@ func (c converter) Convert(_ context.Context, conf *confmap.Conf) error {
 			continue
 		}
 
-		// accumulate config updates
+		// accumulate config updates for every pipeline that needs decouple
 		if shouldAppendDecouple(processors) {
 			processors = append(processors, decoupleProcessor)
 			updates[fmt.Sprintf("%s::%s::%s::%s", serviceKey, pipelinesKey, telemetryType, processorsKey)] = processors
-			break
 		}
 
+	}
+
+	// A pipeline referencing decouple is only valid if the processor is
+	// also configured, so make sure a default decouple processor
+	// configuration exists whenever one was appended. An existing
+	// default decouple configuration is left untouched.
+	if len(updates) > 0 && !hasDecoupleConfig(conf) {
+		updates[fmt.Sprintf("%s::%s", processorsKey, decoupleProcessor)] = map[string]interface{}{}
 	}
 
 	// apply all updates
@@ -106,9 +120,20 @@ func (c converter) Convert(_ context.Context, conf *confmap.Conf) error {
 	return nil
 }
 
+// hasDecoupleConfig reports whether the configuration already defines the
+// default decouple processor instance that Convert appends to pipelines.
+func hasDecoupleConfig(conf *confmap.Conf) bool {
+	processors, ok := conf.Get(processorsKey).(map[string]interface{})
+	if !ok {
+		return false
+	}
+	_, ok = processors[decoupleProcessor]
+	return ok
+}
+
 // The shouldAppendDecouple is the filter predicate for the Convert function action. It tells whether
 // (bool) there was a decouple processor after the last
-// batch processor, which Convert uses to decide whether to append the decouple processor.
+// batch or queue_batch processor, which Convert uses to decide whether to append the decouple processor.
 func shouldAppendDecouple(processors []interface{}) bool {
 	var shouldAppendDecouple bool
 	for _, processorVal := range processors {
@@ -117,7 +142,7 @@ func shouldAppendDecouple(processors []interface{}) bool {
 			continue
 		}
 		processorBaseName := strings.Split(processor, "/")[0]
-		if processorBaseName == batchProcessor {
+		if processorBaseName == batchProcessor || processorBaseName == queueBatchProcessor {
 			shouldAppendDecouple = true
 		} else if processorBaseName == decoupleProcessor {
 			shouldAppendDecouple = false

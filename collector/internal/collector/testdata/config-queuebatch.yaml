@@ -1,0 +1,15 @@
+receivers:
+  nop:
+
+processors:
+  queue_batch:
+
+exporters:
+  nop:
+
+service:
+  pipelines:
+    traces:
+      receivers: [nop]
+      processors: [queue_batch]
+      exporters: [nop]

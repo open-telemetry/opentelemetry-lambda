@@ -691,6 +691,8 @@ go.opentelemetry.io/collector/processor/processorhelper/xprocessorhelper v0.167.
 go.opentelemetry.io/collector/processor/processorhelper/xprocessorhelper v0.167.0/go.mod h1:JXe2lZ6nP1lth9UrqjrVLCqSCW9qnkcR2BVf5L0OlBw=
 go.opentelemetry.io/collector/processor/processortest v0.167.0 h1:bdswJ5xpwPUjaRfLBoxsRWnSxpcrXzuQwY4nbLad8LY=
 go.opentelemetry.io/collector/processor/processortest v0.167.0/go.mod h1:iVKPhCfggtbmrI2cUMXll+eQWTm4dgsvqGaErC2lg1M=
+go.opentelemetry.io/collector/processor/queuebatchprocessor v0.167.0 h1:yyH1uTw4nSGaumeH5nJ6HrKHiRSR3jJilD4ovMgaNjU=
+go.opentelemetry.io/collector/processor/queuebatchprocessor v0.167.0/go.mod h1:arSCU/Zb9+1ninziXYns+lb2hA+z+08631QhAx/190E=
 go.opentelemetry.io/collector/processor/xprocessor v0.167.0 h1:T07G6uFQMImHm+/7GlNCHKNmMUTCya9JXuEfudgLHWE=
 go.opentelemetry.io/collector/processor/xprocessor v0.167.0/go.mod h1:IsA1+Tsc8sqy+z2/61e1A6liQB0z6r9YAbOsCg1QKKA=
 go.opentelemetry.io/collector/receiver v1.73.0 h1:WFYD2UN18T5HHgh+XYVREBBj7XtKbpycJPXiqCMNHmA=

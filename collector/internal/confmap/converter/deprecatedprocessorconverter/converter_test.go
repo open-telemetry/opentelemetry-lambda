@@ -43,6 +43,11 @@ func TestConvert(t *testing.T) {
 			expected: nil,
 		},
 		{
+			name:     "queue_batch is not deprecated",
+			conf:     map[string]any{"processors": map[string]any{"queue_batch": map[string]any{}, "batch/custom": nil}},
+			expected: []string{"batch/custom"},
+		},
+		{
 			name: "deprecated processors with and without instance names",
 			conf: map[string]any{"processors": map[string]any{
 				"transform":       map[string]any{},
@@ -50,8 +55,9 @@ func TestConvert(t *testing.T) {
 				"resource/env":    map[string]any{},
 				"attributes/drop": map[string]any{},
 				"attributes":      map[string]any{},
+				"batch":           map[string]any{},
 			}},
-			expected: []string{"attributes", "attributes/drop", "resource/env", "span"},
+			expected: []string{"attributes", "attributes/drop", "batch", "resource/env", "span"},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

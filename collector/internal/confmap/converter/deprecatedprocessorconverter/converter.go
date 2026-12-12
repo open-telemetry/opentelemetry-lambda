@@ -25,11 +25,17 @@ import (
 const procKey = "processors"
 
 // deprecatedProcessors lists the processor types that are deprecated in the
-// default collector layer build and will be removed in the next release.
-var deprecatedProcessors = map[string]struct{}{
-	"attributes": {},
-	"resource":   {},
-	"span":       {},
+// default collector layer build and will be removed in an upcoming release,
+// along with the migration guidance logged for each of them.
+var deprecatedProcessors = map[string]string{
+	"attributes": "Migrate to the transform processor or build a custom layer that includes it. " +
+		"See https://github.com/open-telemetry/opentelemetry-lambda/blob/layer-collector/0.23.0/collector/README.md#deprecation-notice",
+	"resource": "Migrate to the transform processor or build a custom layer that includes it. " +
+		"See https://github.com/open-telemetry/opentelemetry-lambda/blob/layer-collector/0.23.0/collector/README.md#deprecation-notice",
+	"span": "Migrate to the transform processor or build a custom layer that includes it. " +
+		"See https://github.com/open-telemetry/opentelemetry-lambda/blob/layer-collector/0.23.0/collector/README.md#deprecation-notice",
+	"batch": "Migrate to exporter-level batching (sending_queue.batch) or the queue_batch processor. " +
+		"See https://opentelemetry.io/blog/2026/collector-batching-migration/ and the deprecation notice in the collector README.",
 }
 
 type converter struct {
@@ -61,9 +67,8 @@ func (c converter) Convert(_ context.Context, conf *confmap.Conf) error {
 	sort.Strings(found)
 
 	for _, name := range found {
-		c.logger.Warn("Processor is deprecated in the default collector layer build and will be removed in the next release. "+
-			"Migrate to the transform processor or build a custom layer that includes it. "+
-			"See https://github.com/open-telemetry/opentelemetry-lambda/blob/layer-collector/0.23.0/collector/README.md#deprecation-notice",
+		c.logger.Warn("Processor is deprecated in the default collector layer build and will be removed in an upcoming release. "+
+			deprecatedProcessors[strings.Split(name, "/")[0]],
 			zap.String("processor", name))
 	}
 	return nil

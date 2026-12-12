@@ -38,6 +38,20 @@ func TestConvert(t *testing.T) {
 		})
 	}
 
+	// baseConfWithDecoupleConfig is baseConf plus the default decouple processor
+	// configuration that Convert adds alongside appending decouple to a pipeline.
+	baseConfWithDecoupleConfig := func(input []interface{}) *confmap.Conf {
+		conf := baseConf(input)
+		if err := conf.Merge(confmap.NewFromStringMap(map[string]interface{}{
+			"processors": map[string]interface{}{
+				"decouple": map[string]interface{}{},
+			},
+		})); err != nil {
+			panic(err)
+		}
+		return conf
+	}
+
 	testCases := []struct {
 		name     string
 		input    *confmap.Conf
@@ -100,12 +114,12 @@ func TestConvert(t *testing.T) {
 		{
 			name:     "batch processor in singleton chain",
 			input:    baseConf([]interface{}{"batch"}),
-			expected: baseConf([]interface{}{"batch", "decouple"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"batch", "decouple"}),
 		},
 		{
 			name:     "batch processor present twice",
 			input:    baseConf([]interface{}{"batch", "processor1", "batch"}),
-			expected: baseConf([]interface{}{"batch", "processor1", "batch", "decouple"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"batch", "processor1", "batch", "decouple"}),
 		},
 
 		{
@@ -116,7 +130,7 @@ func TestConvert(t *testing.T) {
 		{
 			name:     "batch sandwiched between input no decouple",
 			input:    baseConf([]interface{}{"processor1", "batch", "processor2"}),
-			expected: baseConf([]interface{}{"processor1", "batch", "processor2", "decouple"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"processor1", "batch", "processor2", "decouple"}),
 		},
 
 		{
@@ -127,12 +141,42 @@ func TestConvert(t *testing.T) {
 		{
 			name:     "decouple and batch",
 			input:    baseConf([]interface{}{"decouple", "batch"}),
-			expected: baseConf([]interface{}{"decouple", "batch", "decouple"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"decouple", "batch", "decouple"}),
 		},
 		{
 			name:     "decouple then batch mixed with others in the pipelinefirst then batch somewhere",
 			input:    baseConf([]interface{}{"processor1", "decouple", "processor2", "batch", "processor3"}),
-			expected: baseConf([]interface{}{"processor1", "decouple", "processor2", "batch", "processor3", "decouple"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"processor1", "decouple", "processor2", "batch", "processor3", "decouple"}),
+		},
+		{
+			name:     "queue_batch processor in singleton chain",
+			input:    baseConf([]interface{}{"queue_batch"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"queue_batch", "decouple"}),
+		},
+		{
+			name:     "named queue_batch processor in chain",
+			input:    baseConf([]interface{}{"processor1", "queue_batch/custom", "processor2"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"processor1", "queue_batch/custom", "processor2", "decouple"}),
+		},
+		{
+			name:     "queue_batch and decouple input already present in correct position",
+			input:    baseConf([]interface{}{"processor1", "queue_batch", "processor2", "decouple"}),
+			expected: baseConf([]interface{}{"processor1", "queue_batch", "processor2", "decouple"}),
+		},
+		{
+			name:     "decouple before queue_batch",
+			input:    baseConf([]interface{}{"decouple", "queue_batch"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"decouple", "queue_batch", "decouple"}),
+		},
+		{
+			name:     "batch then queue_batch without decouple",
+			input:    baseConf([]interface{}{"batch", "queue_batch"}),
+			expected: baseConfWithDecoupleConfig([]interface{}{"batch", "queue_batch", "decouple"}),
+		},
+		{
+			name:     "similarly named processor is not queue_batch",
+			input:    baseConf([]interface{}{"processor1", "queue_batching", "processor2"}),
+			expected: baseConf([]interface{}{"processor1", "queue_batching", "processor2"}),
 		},
 	}
 
@@ -150,6 +194,42 @@ func TestConvert(t *testing.T) {
 				t.Errorf("Convert() mismatch: (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestConvert_ExistingDecoupleConfigPreserved(t *testing.T) {
+	input := confmap.NewFromStringMap(map[string]interface{}{
+		"processors": map[string]interface{}{
+			"decouple": map[string]interface{}{"max_queue_size": 42},
+		},
+		"service": map[string]interface{}{
+			"pipelines": map[string]interface{}{
+				"traces": map[string]interface{}{
+					"processors": []interface{}{"queue_batch"},
+				},
+			},
+		},
+	})
+
+	expected := confmap.NewFromStringMap(map[string]interface{}{
+		"processors": map[string]interface{}{
+			"decouple": map[string]interface{}{"max_queue_size": 42},
+		},
+		"service": map[string]interface{}{
+			"pipelines": map[string]interface{}{
+				"traces": map[string]interface{}{
+					"processors": []interface{}{"queue_batch", "decouple"},
+				},
+			},
+		},
+	})
+
+	c := New()
+	if err := c.Convert(context.Background(), input); err != nil {
+		t.Errorf("unexpected error converting: %v", err)
+	}
+	if diff := cmp.Diff(expected.ToStringMap(), input.ToStringMap()); diff != "" {
+		t.Errorf("Convert() mismatch: (-want +got):\n%s", diff)
 	}
 }
 
@@ -173,6 +253,87 @@ func TestConvert_LambdaManagedInstances(t *testing.T) {
 			"pipelines": map[string]interface{}{
 				"traces": map[string]interface{}{
 					"processors": []interface{}{"batch"},
+				},
+			},
+		},
+	})
+
+	c := New()
+	err := c.Convert(context.Background(), input)
+	if err != nil {
+		t.Errorf("unexpected error converting: %v", err)
+	}
+	if diff := cmp.Diff(expected.ToStringMap(), input.ToStringMap()); diff != "" {
+		t.Errorf("Convert() mismatch: (-want +got):\n%s", diff)
+	}
+}
+
+func TestConvert_LambdaManagedInstancesQueueBatch(t *testing.T) {
+	t.Setenv(lambdalifecycle.InitTypeEnvVar, lambdalifecycle.LambdaManagedInstances.String())
+
+	input := confmap.NewFromStringMap(map[string]interface{}{
+		"service": map[string]interface{}{
+			"pipelines": map[string]interface{}{
+				"traces": map[string]interface{}{
+					"processors": []interface{}{"queue_batch"},
+				},
+			},
+		},
+	})
+
+	expected := confmap.NewFromStringMap(map[string]interface{}{
+		"service": map[string]interface{}{
+			"pipelines": map[string]interface{}{
+				"traces": map[string]interface{}{
+					"processors": []interface{}{"queue_batch"},
+				},
+			},
+		},
+	})
+
+	c := New()
+	err := c.Convert(context.Background(), input)
+	if err != nil {
+		t.Errorf("unexpected error converting: %v", err)
+	}
+	if diff := cmp.Diff(expected.ToStringMap(), input.ToStringMap()); diff != "" {
+		t.Errorf("Convert() mismatch: (-want +got):\n%s", diff)
+	}
+}
+
+func TestConvert_MultiplePipelines(t *testing.T) {
+	// Every pipeline containing batch or queue_batch must get a decouple
+	// processor appended, not only the first one visited.
+	input := confmap.NewFromStringMap(map[string]interface{}{
+		"service": map[string]interface{}{
+			"pipelines": map[string]interface{}{
+				"traces": map[string]interface{}{
+					"processors": []interface{}{"batch"},
+				},
+				"metrics": map[string]interface{}{
+					"processors": []interface{}{"queue_batch"},
+				},
+				"logs": map[string]interface{}{
+					"processors": []interface{}{"processor1"},
+				},
+			},
+		},
+	})
+
+	expected := confmap.NewFromStringMap(map[string]interface{}{
+		"processors": map[string]interface{}{
+			"decouple": map[string]interface{}{},
+		},
+		"service": map[string]interface{}{
+			"pipelines": map[string]interface{}{
+				"traces": map[string]interface{}{
+					"processors": []interface{}{"batch", "decouple"},
+				},
+				"metrics": map[string]interface{}{
+					"processors": []interface{}{"queue_batch", "decouple"},
+				},
+				"logs": map[string]interface{}{
+					"processors": []interface{}{"processor1"},
 				},
 			},
 		},
