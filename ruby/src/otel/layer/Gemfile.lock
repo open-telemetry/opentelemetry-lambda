@@ -214,6 +214,8 @@ GEM
       opentelemetry-api (~> 1.0)
     opentelemetry-registry (0.6.3)
       opentelemetry-api (~> 1.1)
+    opentelemetry-resource-detector-aws (0.7.0)
+      opentelemetry-sdk (~> 1.10)
     opentelemetry-sdk (1.13.1)
       logger
       opentelemetry-api (~> 1.1)
@@ -238,6 +240,7 @@ PLATFORMS
 DEPENDENCIES
   opentelemetry-exporter-otlp (~> 0.37.0)
   opentelemetry-instrumentation-all (~> 0.102.0)
+  opentelemetry-resource-detector-aws (~> 0.7.0)
   opentelemetry-sdk (~> 1.13.0)
 
 CHECKSUMS
@@ -311,6 +314,7 @@ CHECKSUMS
   opentelemetry-logs-api (0.7.0) sha256=53ea80e36b830bf068d6e44ec3776da7bf42f62ccc1d5a5944cc221999febe5d
   opentelemetry-metrics-api (0.10.0) sha256=bbeeba7606886d7a918b3e4edeb96ac51eb8d3308630d610eee12be53836c755
   opentelemetry-registry (0.6.3) sha256=568fa8eaea94394f29f4fce3f0339ab10c3bf6d6c8beed6b3cfee6fd37fcc608
+  opentelemetry-resource-detector-aws (0.7.0) sha256=4ee5f27e1ed749259e96c7855d00f83b291b107ff12800f4ca3de99c9ec6549f
   opentelemetry-sdk (1.13.1) sha256=91c9cc315ac7ef30243549eeff8b27cd0d39bd02bdf9c9ae481ab96a1cec6754
   opentelemetry-semantic_conventions (1.45.0) sha256=f6a5b5187d3421e125576692be2a1cfd510d07a9abff81a1e71c67dc1a835cb5
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
