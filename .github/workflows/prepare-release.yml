@@ -1,0 +1,329 @@
+name: "Prepare release PR"
+
+# Manual entry point for a release. A maintainer selects a component and this
+# workflow:
+#   1. minor-bumps that component in .github/release-tracker.yaml,
+#   2. pushes a `release/{{component}}-{{version}}` branch and the git tag
+#      `{{component}}/{{version}}` pointing at it,
+#   3. opens a draft PR that only changes the tracker,
+#   4. builds the layer artifact(s) and attaches them to a draft GitHub
+#      release (created with softprops/action-gh-release) whose notes are
+#      filtered to the component being released.
+# Merging the PR triggers publish-release.yml, which publishes the layer to
+# AWS, publishes the GitHub release, and comments a summary on the PR.
+# Re-running this workflow for a component whose release PR is still open
+# recreates the branch/tag and reuses the open PR.
+
+on:
+  workflow_dispatch:
+    inputs:
+      component:
+        description: 'Component to release'
+        required: true
+        type: choice
+        options:
+          - layer-collector
+          - layer-python
+          - layer-nodejs
+          - layer-javaagent
+          - layer-ruby
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release-${{ inputs.component }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    permissions:
+      contents: write # push the release branch and tag
+      pull-requests: write # open the release PR
+      issues: write # create labels if they do not exist yet
+    runs-on: ubuntu-26.04
+    outputs:
+      component: ${{ steps.resolve.outputs.component }}
+      version: ${{ steps.resolve.outputs.version }}
+      tag: ${{ steps.resolve.outputs.tag }}
+      branch: ${{ steps.resolve.outputs.branch }}
+      label: ${{ steps.resolve.outputs.label }}
+      language_label: ${{ steps.resolve.outputs.language_label }}
+      build_language: ${{ steps.resolve.outputs.build_language }}
+      manifest: ${{ steps.resolve.outputs.manifest }}
+      workflow: ${{ steps.resolve.outputs.workflow }}
+      layers: ${{ steps.resolve.outputs.layers }}
+      pr_url: ${{ steps.create-pr.outputs.pr-url }}
+    steps:
+      # Credentials must persist in this job only: it pushes the release
+      # branch and tag. No artifacts are uploaded from this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Resolve component and next version from the release tracker
+        id: resolve
+        shell: bash
+        env:
+          INPUT_COMPONENT: ${{ inputs.component }}
+        run: |
+          python3 .github/scripts/release_tracker.py show \
+            --component "$INPUT_COMPONENT" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Bump the tracker version and push the release branch and tag
+        shell: bash
+        env:
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          BRANCH: ${{ steps.resolve.outputs.branch }}
+        run: |
+          python3 .github/scripts/release_tracker.py bump --component "$COMPONENT"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add .github/release-tracker.yaml
+          if git diff --cached --quiet; then
+            echo "Tracker already at $VERSION on $BRANCH; nothing to commit"
+          else
+            # The release PR must only ever change the tracker.
+            git diff --cached --name-only
+            git commit -m "chore(release): $COMPONENT $VERSION"
+          fi
+          if git ls-remote --exit-code origin "refs/heads/$BRANCH" >/dev/null 2>&1; then
+            git push --force-with-lease origin "$BRANCH"
+          else
+            git push origin "$BRANCH"
+          fi
+          # The tag is movable until the release is published: re-running this
+          # workflow (or commenting /regenerate-release-notes on the PR) moves
+          # it to the current head of the release branch.
+          git tag --force "$TAG" "$BRANCH"
+          git push --force origin "refs/tags/$TAG"
+
+      - name: Open the release PR (or reuse the existing one)
+        id: create-pr
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          BRANCH: ${{ steps.resolve.outputs.branch }}
+          LABEL: ${{ steps.resolve.outputs.label }}
+          LANGUAGE_LABEL: ${{ steps.resolve.outputs.language_label }}
+          LAYERS: ${{ steps.resolve.outputs.layers }}
+          WORKFLOW: ${{ steps.resolve.outputs.workflow }}
+        run: |
+          gh label create release --color BFD4F2 --description "PR-based release" --force
+          gh label create "$LABEL" --color 0E8A16 --description "Component $LABEL" --force
+          if [ -n "$LANGUAGE_LABEL" ] && [ "$LANGUAGE_LABEL" != "$LABEL" ]; then
+            gh label create "$LANGUAGE_LABEL" --color 0E8A16 --description "Language $LANGUAGE_LABEL" --force
+          fi
+          PR_URL=$(gh pr view "$BRANCH" --json url --jq .url 2>/dev/null || true)
+          if [ -z "$PR_URL" ]; then
+            {
+              echo "Release PR for $COMPONENT $VERSION."
+              echo ""
+              echo "- Tag: \`$TAG\`"
+              echo "- Layers: \`$LAYERS\`"
+              echo "- This PR only bumps $COMPONENT in \`.github/release-tracker.yaml\` (minor version bump)."
+              echo "- A draft GitHub release for this tag, with the built layer artifact(s) attached and notes filtered to this component, is created by the preparing workflow run."
+              echo ""
+              echo "Merging this PR publishes the layer to AWS (via \`$WORKFLOW\`), publishes the GitHub release, and comments a summary here."
+              echo ""
+              echo "Comment \`/regenerate-release-notes\` (maintainers) to regenerate the draft release notes and move the tag to the latest head of this branch."
+            } > pr-body.md
+            PR_URL=$(gh pr create \
+              --draft \
+              --title "chore(release): $COMPONENT $VERSION" \
+              --head "$BRANCH" \
+              --label release \
+              --label "$LABEL" \
+              --body-file pr-body.md)
+          fi
+          echo "pr-url=$PR_URL" >> "$GITHUB_OUTPUT"
+          echo "Release PR: $PR_URL"
+
+  build-collector:
+    if: ${{ needs.prepare.outputs.component == 'layer-collector' }}
+    needs: prepare
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.branch }}
+      - uses: $/.github/actions/build-collector-layer
+        id: build
+        with:
+          architecture: ${{ matrix.architecture }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opentelemetry-collector-layer-${{ matrix.architecture }}.zip
+          path: ${{ steps.build.outputs.artifact-path }}
+
+  build-java:
+    if: ${{ needs.prepare.outputs.component == 'layer-javaagent' }}
+    needs: prepare
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.branch }}
+      - uses: $/.github/actions/build-java-layer
+        id: build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opentelemetry-javaagent-layer.zip
+          path: ${{ steps.build.outputs.javaagent-artifact-path }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opentelemetry-javawrapper-layer.zip
+          path: ${{ steps.build.outputs.javawrapper-artifact-path }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opentelemetry-javawrapper-layer.tar.gz
+          path: ${{ steps.build.outputs.javawrapper-targz-artifact-path }}
+
+  build-language:
+    if: ${{ contains(fromJSON('["layer-python", "layer-nodejs", "layer-ruby"]'), needs.prepare.outputs.component) }}
+    needs: prepare
+    permissions:
+      contents: read
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.branch }}
+      - uses: $/.github/actions/load-manifest
+        id: manifest
+        with:
+          manifest-path: ${{ needs.prepare.outputs.manifest }}
+      - uses: $/.github/actions/build-layer
+        id: build
+        with:
+          language: ${{ needs.prepare.outputs.build_language }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.manifest.outputs.artifact-name }}
+          path: ${{ steps.build.outputs.artifact-path }}
+
+  draft-release:
+    needs: [prepare, build-collector, build-java, build-language]
+    if: |
+      !cancelled() &&
+      (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') &&
+      (needs.build-java.result == 'success' || needs.build-java.result == 'skipped') &&
+      (needs.build-language.result == 'success' || needs.build-language.result == 'skipped')
+    permissions:
+      contents: write # create the draft release and upload artifacts
+    runs-on: ubuntu-26.04
+    env:
+      COMPONENT: ${{ needs.prepare.outputs.component }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      BRANCH: ${{ needs.prepare.outputs.branch }}
+      LAYERS: ${{ needs.prepare.outputs.layers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.prepare.outputs.branch }}
+          fetch-depth: 0 # needed to find the previous tag of this component
+
+      - name: Download built layer artifacts
+        if: ${{ needs.prepare.outputs.component == 'layer-collector' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: opentelemetry-collector-layer-*.zip
+          merge-multiple: true
+
+      - name: Download built Java layer artifacts
+        if: ${{ needs.prepare.outputs.component == 'layer-javaagent' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: opentelemetry-java*
+          merge-multiple: true
+
+      - name: Download built language layer artifact
+        if: ${{ contains(fromJSON('["layer-python", "layer-nodejs", "layer-ruby"]'), needs.prepare.outputs.component) }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: opentelemetry-*-layer.zip
+          merge-multiple: true
+
+      - name: Stage artifacts and generate filtered release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p release-assets
+          find . -maxdepth 1 -type f -name 'opentelemetry-*' -exec mv -t release-assets/ {} +
+          ls -l release-assets
+          {
+            echo 'RELEASE_FILES<<RELEASE_FILES_EOF'
+            find release-assets -type f | sort
+            echo 'RELEASE_FILES_EOF'
+          } >> "$GITHUB_ENV"
+
+          PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
+            | grep -v -x "$TAG" | head -n 1)
+          NOTES_ARGS=(tag_name="$TAG" target_commitish="$BRANCH" configuration_path=".github/release.yml")
+          if [ -n "$PREV_TAG" ]; then
+            NOTES_ARGS+=(previous_tag_name="$PREV_TAG")
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            "${NOTES_ARGS[@]}" --jq .body > release-notes.raw.md
+
+          python3 .github/scripts/release_tracker.py filter-notes \
+            --component "$COMPONENT" \
+            --input release-notes.raw.md \
+            --output release-notes.filtered.md
+          {
+            echo "Release $TAG of the OpenTelemetry Lambda layer(s): $LAYERS"
+            echo ""
+            cat release-notes.filtered.md
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create draft GitHub release with the built artifacts attached
+        # zizmor: ignore[superfluous-actions] softprops/action-gh-release is the requested way to create the draft release.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ env.BRANCH }}
+          name: ${{ env.TAG }}
+          body_path: release-notes.md
+          draft: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: ${{ env.RELEASE_FILES }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Summarize
+        shell: bash
+        env:
+          PR_URL: ${{ needs.prepare.outputs.pr_url }}
+        run: |
+          {
+            echo "### Release PR prepared"
+            echo ""
+            echo "- Component: \`$COMPONENT\`"
+            echo "- Version (from the release tracker bump): \`$VERSION\`"
+            echo "- Tag: \`$TAG\`"
+            echo "- Layers: \`$LAYERS\`"
+            echo "- Draft release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+            echo "- Release PR: $PR_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

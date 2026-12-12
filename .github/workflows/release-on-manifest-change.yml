@@ -1,0 +1,52 @@
+name: "Prepare release on manifest change"
+
+# When a component manifest lands on main, dispatch prepare-release.yml for
+# that component so a release PR is opened automatically. Only components
+# with a manifest (python, nodejs, ruby) trigger this; the collector and
+# Java versions come from go.mod / Gradle dependencies instead.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'python/src/manifest.yaml'
+      - 'nodejs/packages/layer/manifest.yaml'
+      - 'ruby/src/manifest.yaml'
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-releases:
+    permissions:
+      actions: write # dispatch prepare-release.yml
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Dispatch a release preparation run per changed manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ -z "$BEFORE_SHA" ] || [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "No before SHA to diff against; skipping"
+            exit 0
+          fi
+          if ! git diff --name-only "$BEFORE_SHA" "$GITHUB_SHA" > changed-files.txt; then
+            echo "Could not diff $BEFORE_SHA..$GITHUB_SHA; skipping"
+            exit 0
+          fi
+          cat changed-files.txt
+          while IFS= read -r MANIFEST; do
+            COMPONENT=$(python3 .github/scripts/release_tracker.py from-manifest \
+              --path "$MANIFEST" | cut -d= -f2)
+            if [ -n "$COMPONENT" ]; then
+              echo "Dispatching prepare-release for $COMPONENT ($MANIFEST)"
+              gh workflow run prepare-release.yml -f component="$COMPONENT"
+            fi
+          done < changed-files.txt

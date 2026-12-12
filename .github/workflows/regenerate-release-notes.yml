@@ -1,0 +1,102 @@
+name: "Regenerate release notes"
+
+# A maintainer can comment `/regenerate-release-notes` on a release PR to
+# regenerate the draft release notes (filtered to the component) and move
+# the release tag to the PR's latest head commit. This workflow runs from
+# the base branch and never checks out the PR head.
+
+on:
+  # zizmor: ignore[dangerous-triggers] Runs from the base branch, requires a maintainer comment on a release PR, and never checks out PR head code.
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    if: |
+      github.event.issue.pull_request &&
+      contains(github.event.comment.body, '/regenerate-release-notes') &&
+      contains(github.event.issue.labels.*.name, 'release') &&
+      (github.event.comment.author_association == 'OWNER' ||
+       github.event.comment.author_association == 'MEMBER' ||
+       github.event.comment.author_association == 'COLLABORATOR')
+    permissions:
+      contents: write # move the tag and edit the draft release
+      pull-requests: write # read the PR and comment the result
+    runs-on: ubuntu-26.04
+    steps:
+      # Credentials must persist in this job only: it pushes the moved tag.
+      # No artifacts are uploaded from this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+          fetch-depth: 0
+
+      - name: Resolve the PR head and component
+        id: resolve
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          HEAD_SHA=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid)
+          HEAD_BRANCH=$(gh pr view "$PR_NUMBER" --json headRefName --jq .headRefName)
+          PR_LABELS=$(gh pr view "$PR_NUMBER" --json labels \
+            --jq '[.labels[].name] | join(",")')
+          # Read the tracker as of the PR head (it carries the bumped version)
+          # without checking out PR head code.
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/release-tracker.yaml?ref=$HEAD_BRANCH" \
+            --jq .content | base64 --decode > head-tracker.yaml
+          COMPONENT=$(python3 .github/scripts/release_tracker.py \
+            --tracker head-tracker.yaml from-labels --labels "$PR_LABELS" \
+            | cut -d= -f2)
+          python3 .github/scripts/release_tracker.py \
+            --tracker head-tracker.yaml show --component "$COMPONENT" \
+            >> "$GITHUB_OUTPUT"
+          {
+            echo "head-sha=$HEAD_SHA"
+            echo "head-branch=$HEAD_BRANCH"
+          } >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Move the tag to the PR head and regenerate the draft release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          TAG: ${{ steps.resolve.outputs.current_tag }}
+          HEAD_BRANCH: ${{ steps.resolve.outputs.head-branch }}
+          HEAD_SHA: ${{ steps.resolve.outputs.head-sha }}
+        run: |
+          git fetch --tags --force origin "$HEAD_BRANCH"
+          git tag --force "$TAG" "$HEAD_SHA"
+          git push --force origin "refs/tags/$TAG"
+
+          PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
+            | grep -v -x "$TAG" | head -n 1)
+          NOTES_ARGS=(tag_name="$TAG" target_commitish="$HEAD_SHA" configuration_path=".github/release.yml")
+          if [ -n "$PREV_TAG" ]; then
+            NOTES_ARGS+=(previous_tag_name="$PREV_TAG")
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            "${NOTES_ARGS[@]}" --jq .body > release-notes.raw.md
+
+          python3 .github/scripts/release_tracker.py \
+            --tracker head-tracker.yaml filter-notes \
+            --component "$COMPONENT" \
+            --input release-notes.raw.md \
+            --output release-notes.filtered.md
+          gh release edit "$TAG" --title "$TAG" --notes-file release-notes.filtered.md
+          echo "Tag $TAG moved to $HEAD_SHA and draft release notes regenerated"
+
+      - name: Comment the result on the PR
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          TAG: ${{ steps.resolve.outputs.current_tag }}
+          HEAD_SHA: ${{ steps.resolve.outputs.head-sha }}
+        run: |
+          gh pr comment "$PR_NUMBER" --body "Release notes for \`$TAG\` regenerated and tag moved to $HEAD_SHA."

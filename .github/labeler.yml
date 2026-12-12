@@ -21,6 +21,35 @@ java:
       - any-glob-to-any-file:
           - "java/**"
           - "integration-tests/**/java/**"
+layer-collector:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "collector/**"
+layer-javaagent:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "java/**"
+          - "integration-tests/**/java/**"
+layer-nodejs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "nodejs/**"
+          - "integration-tests/**/nodejs/**"
+layer-python:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "python/**"
+          - "integration-tests/**/python/**"
+layer-ruby:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "ruby/**"
+          - "integration-tests/**/ruby/**"
+release:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/release-tracker.yaml"
+          - ".github/scripts/**"
 javascript:
   - changed-files:
       - any-glob-to-any-file:
