@@ -1,12 +1,18 @@
 # Release Drafter configuration.
 #
-# This file is the single source of truth for classifying pull requests:
-# `autolabeler` applies the component labels (see
-# .github/workflows/release-drafter.yml) and `categories` groups merged PRs
-# into the per-component sections of the release notes. The category titles
-# must match `notes_title` in .github/release-tracker.yaml so that
-# release_tracker.py filter-notes can keep only the released component's
-# section.
+# `categories` groups merged PRs into the per-component sections of the
+# release notes. The category titles must match `notes_title` in
+# .github/release-tracker.yaml so that release_tracker.py filter-notes can
+# keep only the released component's section.
+#
+# Applying the component labels themselves (the Release Drafter
+# `autolabeler` rules and .github/workflows/release-drafter.yml) was
+# split out of this PR into a separate branch (`split/release-labels` on
+# the fork, based on `main`) at maintainer request, so the label changes
+# can be reviewed independently of this release-workflow PR. Until that
+# lands, ordinary PRs gain no layer-* label automatically, so their notes
+# fall into the `Other` category; release PRs still get the single
+# component label that prepare-release.yml applies.
 #
 # There is no single semver tag stream (tags are `{{component}}/{{version}}`),
 # so no name-template/tag-template is defined here: prepare-release.yml
@@ -47,43 +53,6 @@ categories:
         - dependencies
 
   - title: Other
-
-autolabeler:
-  - labels:
-      - layer-collector
-    files:
-      - collector/**
-
-  - labels:
-      - layer-python
-    files:
-      - python/src/otel/**
-
-  - labels:
-      - layer-nodejs
-    files:
-      - nodejs/packages/layer/**
-
-  - labels:
-      - layer-javaagent
-    files:
-      - java/layer-javaagent/**
-
-  - labels:
-      - layer-javawrapper
-    files:
-      - java/layer-wrapper/**
-
-  - labels:
-      - layer-ruby
-    files:
-      - ruby/src/otel/**
-
-  - labels:
-      - release
-    files:
-      - .github/release-tracker.yaml
-      - .github/scripts/**
 
 template: |
   ## What's Changed

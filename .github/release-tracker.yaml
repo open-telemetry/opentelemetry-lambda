@@ -7,8 +7,9 @@
 #
 # Fields:
 #   version:        last released layer version of the component
-#   label:          component label applied by the Release Drafter autolabeler
-#                   (.github/release-drafter.yml)
+#   label:          component label for the release PR, used to resolve the
+#                   component from the PR's labels (auto-applying layer-*
+#                   labels to ordinary PRs is split into a separate PR)
 #   language_label: legacy language label (kept for backward compatibility)
 #   notes_title:    heading in .github/release-drafter.yml used to filter
 #                   release notes

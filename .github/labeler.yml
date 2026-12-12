@@ -3,8 +3,6 @@ ci:
       - any-glob-to-any-file:
           - ".github/**"
           - "integration-tests/**"
-# Component labels (layer-*) and the release label are applied by the
-# Release Drafter autolabeler (.github/release-drafter.yml), not here.
 docker:
   - changed-files:
       - any-glob-to-any-file:
