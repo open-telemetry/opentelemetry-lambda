@@ -28,12 +28,28 @@ jobs:
     runs-on: ubuntu-26.04
     needs: create-release
     outputs:
-      JAVAAGENT_VERSION: ${{ steps.build.outputs.javaagent-version }}
-      JAVAWRAPPER_VERSION: ${{ steps.build.outputs.javawrapper-version }}
+      javaagent-component-version: ${{ steps.javaagent-manifest.outputs.component-version }}
+      javaagent-layer-name: ${{ steps.javaagent-manifest.outputs.layer-name }}
+      javaagent-artifact-name: ${{ steps.javaagent-manifest.outputs.artifact-name }}
+      javaagent-runtimes: ${{ steps.javaagent-manifest.outputs.runtimes }}
+      javawrapper-component-version: ${{ steps.javawrapper-manifest.outputs.component-version }}
+      javawrapper-layer-name: ${{ steps.javawrapper-manifest.outputs.layer-name }}
+      javawrapper-artifact-name: ${{ steps.javawrapper-manifest.outputs.artifact-name }}
+      javawrapper-runtimes: ${{ steps.javawrapper-manifest.outputs.runtimes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: $/.github/actions/load-manifest
+        id: javaagent-manifest
+        with:
+          manifest-path: java/layer-javaagent/manifest.yaml
+
+      - uses: $/.github/actions/load-manifest
+        id: javawrapper-manifest
+        with:
+          manifest-path: java/layer-wrapper/manifest.yaml
 
       - uses: $/.github/actions/build-java-layer
         id: build
@@ -41,13 +57,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save javaagent layer to build
         with:
-          name: opentelemetry-javaagent-layer.zip
+          name: ${{ steps.javaagent-manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.javaagent-artifact-path }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save javawrapper layer to build
         with:
-          name: opentelemetry-javawrapper-layer.zip
+          name: ${{ steps.javawrapper-manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.javawrapper-artifact-path }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -124,13 +140,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: opentelemetry-javaagent-layer.zip
-      layer-name: opentelemetry-javaagent
-      component-version: ${{needs.build-layer.outputs.JAVAAGENT_VERSION}}
-      # architecture:
-      # If you add a java runtime here, please make sure that the collector/Makefile publish and publish-layer targets
-      # get updated as well
-      runtimes: java8.al2 java11 java17 java21
+      artifact-name: ${{ needs.build-layer.outputs.javaagent-artifact-name }}
+      layer-name: ${{ needs.build-layer.outputs.javaagent-layer-name }}
+      component-version: ${{ needs.build-layer.outputs.javaagent-component-version }}
+      runtimes: ${{ needs.build-layer.outputs.javaagent-runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:
@@ -182,11 +195,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: opentelemetry-javawrapper-layer.zip
-      layer-name: opentelemetry-javawrapper
-      component-version: ${{needs.build-layer.outputs.JAVAWRAPPER_VERSION}}
-      # architecture:
-      runtimes: java8.al2 java11 java17
+      artifact-name: ${{ needs.build-layer.outputs.javawrapper-artifact-name }}
+      layer-name: ${{ needs.build-layer.outputs.javawrapper-layer-name }}
+      component-version: ${{ needs.build-layer.outputs.javawrapper-component-version }}
+      runtimes: ${{ needs.build-layer.outputs.javawrapper-runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:
