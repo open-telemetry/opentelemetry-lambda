@@ -48,9 +48,3 @@ tasks {
         dependsOn(createZipLayer, createTarLayer)
     }
 }
-
-tasks.register("printOtelJavaInstrumentationVersion") {
-    doLast {
-        println(configurations.named("runtimeClasspath").get().resolvedConfiguration.resolvedArtifacts.find {  it.name == "opentelemetry-aws-lambda-events-3.11" }?.moduleVersion?.id?.version)
-    }
-}
