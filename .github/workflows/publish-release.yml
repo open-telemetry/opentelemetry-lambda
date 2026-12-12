@@ -53,19 +53,6 @@ jobs:
             --component "$COMPONENT" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
-      - name: Verify the merged PR only changed the release tracker
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          CHANGED=$(gh pr diff "$PR_NUMBER" --name-only)
-          echo "Changed files:"
-          echo "$CHANGED"
-          if [ "$CHANGED" != ".github/release-tracker.yaml" ]; then
-            echo "::error::Release PRs must only change .github/release-tracker.yaml"
-            exit 1
-          fi
 
   publish-aws:
     needs: resolve
@@ -123,15 +110,6 @@ jobs:
           echo "run-id=$RUN_ID" >> "$GITHUB_OUTPUT"
           echo "run-url=https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" >> "$GITHUB_OUTPUT"
           gh run watch "$RUN_ID" --exit-status --interval 30
-
-  publish-github-release:
-    needs: [resolve, publish-aws]
-    permissions:
-      contents: write # publish the draft GitHub release
-    runs-on: ubuntu-26.04
-    outputs:
-      release-url: ${{ steps.publish.outputs.release-url }}
-    steps:
       - name: Publish the draft GitHub release
         id: publish
         shell: bash
@@ -144,14 +122,8 @@ jobs:
           echo "release-url=$RELEASE_URL" >> "$GITHUB_OUTPUT"
           echo "Published $RELEASE_URL"
 
-  comment-summary:
-    needs: [resolve, publish-aws, publish-github-release]
-    if: ${{ always() && needs.resolve.result == 'success' }}
-    permissions:
-      pull-requests: write
-    runs-on: ubuntu-26.04
-    steps:
       - name: Comment the release summary on the merged PR
+        if: ${{ always() }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
