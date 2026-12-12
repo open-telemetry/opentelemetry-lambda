@@ -1,0 +1,24 @@
+display_name: Decouple Processor
+type: decouple
+description: |
+  This processor decouples the receiver and exporter ends of the pipeline. This allows the Lambda function to finish
+  before traces/metrics/logs have been exported by the collector.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: processor
+  stability:
+    development: [traces, metrics, logs]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]
+
+tests:
+  # The processor queues data and forwards it from a background goroutine with a fresh context that carries
+  # only the client info, so other values on the caller's context do not reach the next consumer.
+  skip_context_propagation: true
+  goleak:
+    # newDecoupleProcessor requires a lambdalifecycle notifier, which the Lambda extension sets at runtime.
+    setup: setupLifecycleNotifier()

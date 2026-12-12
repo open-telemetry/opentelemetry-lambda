@@ -67,13 +67,13 @@ func TestLoadConfig(t *testing.T) {
 		expected component.Config
 	}{
 		{
-			id: component.NewIDWithName(component.MustNewType(typeStr), ""),
+			id: component.NewIDWithName(Type, ""),
 			expected: &Config{
 				MaxQueueSize: 100,
 			},
 		},
 		{
-			id:       component.NewIDWithName(component.MustNewType(typeStr), "empty"),
+			id:       component.NewIDWithName(Type, "empty"),
 			expected: createDefaultConfig(),
 		},
 	}
