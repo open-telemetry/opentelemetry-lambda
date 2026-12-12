@@ -37,7 +37,14 @@ from pathlib import Path
 
 DEFAULT_TRACKER = Path(__file__).resolve().parent.parent / "release-tracker.yaml"
 
-REQUIRED_KEYS = ("version", "label", "notes_title", "build_language", "workflow")
+REQUIRED_KEYS = (
+    "version",
+    "label",
+    "folder",
+    "notes_title",
+    "build_language",
+    "workflow",
+)
 
 _VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 _COMPONENT_RE = re.compile(r"^([A-Za-z0-9_-]+):\s*$")
@@ -160,6 +167,10 @@ def describe(tracker, component):
         "current_tag": tag_for(component, current),
         "branch": f"release/{component}-{nxt}",
         "label": entry["label"],
+        "folder": entry["folder"],
+        # Dedicated per-component Release Drafter config in the component
+        # folder; workflows pass it as `/<folder>/release-drafter.yml`.
+        "release_drafter_config": f"{entry['folder']}/release-drafter.yml",
         "language_label": entry.get("language_label", ""),
         "notes_title": entry["notes_title"],
         "build_language": entry["build_language"],
@@ -236,9 +247,9 @@ def filter_release_notes(notes, notes_title):
     """Keep only the ``notes_title`` section of generated release notes.
 
     Release Drafter's notes are grouped under ``## <title>`` headings (see
-    ``.github/release-drafter.yml``). Lines before the first heading and any
-    ``**Full Changelog**`` line are always kept so the filtered notes retain
-    their context.
+    the component's ``<folder>/release-drafter.yml``). Lines before the
+    first heading and any ``**Full Changelog**`` line are always kept so
+    the filtered notes retain their context.
     """
     kept = []
     title = notes_title.strip().lower()

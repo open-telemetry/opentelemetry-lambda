@@ -3,10 +3,11 @@ name: "Prepare release PR"
 # Manual entry point for a release. A maintainer selects a component and this
 # workflow:
 #   1. minor-bumps that component in .github/release-tracker.yaml,
-#   2. pushes a `release/{{component}}-{{version}}` branch and the git tag
-#      `{{component}}/{{version}}` pointing at it,
-#   3. opens a draft PR that only changes the tracker,
-#   4. builds the layer artifact(s) and attaches them to a draft GitHub
+#   2. opens a draft PR that only changes the tracker (via
+#      peter-evans/create-pull-request) on a
+#      `release/{{component}}-{{version}}` branch, and points the git tag
+#      `{{component}}/{{version}}` at that PR branch's head,
+#   3. builds the layer artifact(s) and attaches them to a draft GitHub
 #      release (created with softprops/action-gh-release) whose notes are
 #      filtered to the component being released.
 # Merging the PR triggers publish-release.yml, which publishes the layer to
@@ -48,11 +49,12 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       branch: ${{ steps.resolve.outputs.branch }}
       label: ${{ steps.resolve.outputs.label }}
+      release_drafter_config: ${{ steps.resolve.outputs.release_drafter_config }}
       build_language: ${{ steps.resolve.outputs.build_language }}
       manifest: ${{ steps.resolve.outputs.manifest }}
       workflow: ${{ steps.resolve.outputs.workflow }}
       layers: ${{ steps.resolve.outputs.layers }}
-      pr_url: ${{ steps.create-pr.outputs.pr-url }}
+      pr_url: ${{ steps.create-pr.outputs.pull-request-url }}
     steps:
       # Use an otelbot app token (like renovate-go.yml) instead of
       # GITHUB_TOKEN: events triggered by GITHUB_TOKEN (the release PR, the
@@ -68,7 +70,8 @@ jobs:
           permission-issues: write
 
       # Credentials must persist in this job only: it pushes the release
-      # branch and tag. No artifacts are uploaded from this job.
+      # tag (the release branch/PR are pushed by create-pull-request with
+      # the app token below). No artifacts are uploaded from this job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -84,80 +87,90 @@ jobs:
             --component "$INPUT_COMPONENT" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
-      - name: Bump the tracker version and push the release branch and tag
+      # Bump only; the commit/branch/PR are created by
+      # peter-evans/create-pull-request below. The release PR must only
+      # ever change the tracker (enforced with its `add-paths` input).
+      - name: Bump the tracker version
         shell: bash
         env:
           COMPONENT: ${{ steps.resolve.outputs.component }}
-          VERSION: ${{ steps.resolve.outputs.version }}
-          TAG: ${{ steps.resolve.outputs.tag }}
-          BRANCH: ${{ steps.resolve.outputs.branch }}
         run: |
           python3 .github/scripts/release_tracker.py bump --component "$COMPONENT"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BRANCH"
-          git add .github/release-tracker.yaml
-          if git diff --cached --quiet; then
-            echo "Tracker already at $VERSION on $BRANCH; nothing to commit"
-          else
-            # The release PR must only ever change the tracker.
-            git diff --cached --name-only
-            git commit -m "chore(release): $COMPONENT $VERSION"
-          fi
-          if git ls-remote --exit-code origin "refs/heads/$BRANCH" >/dev/null 2>&1; then
-            git push --force-with-lease origin "$BRANCH"
-          else
-            git push origin "$BRANCH"
-          fi
-          # The tag is movable until the release is published: re-running this
-          # workflow (or commenting /regenerate-release-notes on the PR) moves
-          # it to the current head of the release branch.
-      - name: Move the release tag to the merge commit (with otelbot app token)
-        run: |
-          git tag --force "$TAG" "$BRANCH"
-          git push --force origin "refs/tags/$TAG"
+          git diff --stat
 
-      - name: Open the release PR (or reuse the existing one)
-        id: create-pr
+      - name: Ensure the release labels exist
         shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          COMPONENT: ${{ steps.resolve.outputs.component }}
-          VERSION: ${{ steps.resolve.outputs.version }}
-          TAG: ${{ steps.resolve.outputs.tag }}
-          BRANCH: ${{ steps.resolve.outputs.branch }}
           LABEL: ${{ steps.resolve.outputs.label }}
-          LAYERS: ${{ steps.resolve.outputs.layers }}
-          WORKFLOW: ${{ steps.resolve.outputs.workflow }}
         run: |
           gh label create release --color BFD4F2 --description "PR-based release" --force
           # Exactly one component label per release PR; publish-release.yml
           # resolves the component from this single label.
           gh label create "$LABEL" --color 0E8A16 --description "Component $LABEL" --force
-          PR_URL=$(gh pr view "$BRANCH" --json url --jq .url 2>/dev/null || true)
-          if [ -z "$PR_URL" ]; then
-            {
-              echo "Release PR for $COMPONENT $VERSION."
-              echo ""
-              echo "- Tag: \`$TAG\`"
-              echo "- Layers: \`$LAYERS\`"
-              echo "- This PR only bumps $COMPONENT in \`.github/release-tracker.yaml\` (minor version bump)."
-              echo "- A draft GitHub release for this tag, with the built layer artifact(s) attached and notes filtered to this component, is created by the preparing workflow run."
-              echo ""
-              echo "Merging this PR publishes the layer to AWS (via \`$WORKFLOW\`), publishes the GitHub release, and comments a summary here."
-              echo ""
-              echo "Comment \`/regenerate-release-notes\` (maintainers) to regenerate the draft release notes and move the tag to the latest head of this branch."
-            } > pr-body.md
-            PR_URL=$(gh pr create \
-              --draft \
-              --title "chore(release): $COMPONENT $VERSION" \
-              --head "$BRANCH" \
-              --label release \
-              --label "$LABEL" \
-              --body-file pr-body.md)
+
+      - name: Write the release PR body
+        shell: bash
+        env:
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          LAYERS: ${{ steps.resolve.outputs.layers }}
+          WORKFLOW: ${{ steps.resolve.outputs.workflow }}
+        run: |
+          {
+            echo "Release PR for $COMPONENT $VERSION."
+            echo ""
+            echo "- Tag: \`$TAG\`"
+            echo "- Layers: \`$LAYERS\`"
+            echo "- This PR only bumps $COMPONENT in \`.github/release-tracker.yaml\` (minor version bump)."
+            echo "- A draft GitHub release for this tag, with the built layer artifact(s) attached and notes filtered to this component, is created by the preparing workflow run."
+            echo ""
+            echo "Merging this PR publishes the layer to AWS (via \`$WORKFLOW\`), publishes the GitHub release, and comments a summary here."
+            echo ""
+            echo "Comment \`/regenerate-release-notes\` (maintainers) to regenerate the draft release notes and move the tag to the latest head of this branch."
+          } > pr-body.md
+
+      # Creates (or updates, on re-run) the draft release PR on the
+      # `release/...` branch from the tracker bump above. Using the
+      # otelbot app token means events from this PR trigger downstream
+      # workflows (unlike GITHUB_TOKEN).
+      - name: Open the release PR (or update the existing one)
+        id: create-pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: ${{ steps.resolve.outputs.branch }}
+          add-paths: |
+            .github/release-tracker.yaml
+          commit-message: "chore(release): ${{ steps.resolve.outputs.component }} ${{ steps.resolve.outputs.version }}"
+          title: "chore(release): ${{ steps.resolve.outputs.component }} ${{ steps.resolve.outputs.version }}"
+          body-path: pr-body.md
+          labels: |
+            release
+            ${{ steps.resolve.outputs.label }}
+          draft: true
+
+      # The tag is movable until the release is published: re-running this
+      # workflow (or commenting /regenerate-release-notes on the PR) moves
+      # it to the current head of the release branch.
+      - name: Move the release tag to the release PR head (with otelbot app token)
+        if: ${{ steps.create-pr.outputs.pull-request-url != '' }}
+        shell: bash
+        env:
+          TAG: ${{ steps.resolve.outputs.tag }}
+          BRANCH: ${{ steps.resolve.outputs.branch }}
+          HEAD_SHA: ${{ steps.create-pr.outputs.pull-request-head-sha }}
+          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
+        run: |
+          git fetch --force origin "$BRANCH"
+          if [ -z "$HEAD_SHA" ]; then
+            # Re-run with no changes to push: fall back to the branch tip.
+            HEAD_SHA=$(git rev-parse FETCH_HEAD)
           fi
-          echo "pr-url=$PR_URL" >> "$GITHUB_OUTPUT"
-          echo "Release PR: $PR_URL"
+          git tag --force "$TAG" "$HEAD_SHA"
+          git push --force origin "refs/tags/$TAG"
+          echo "Tag $TAG moved to $HEAD_SHA (release PR: $PR_URL)"
 
       - name: Summarize release PR
         shell: bash
@@ -167,7 +180,7 @@ jobs:
           TAG: ${{ steps.resolve.outputs.tag }}
           LABEL: ${{ steps.resolve.outputs.label }}
           LAYERS: ${{ steps.resolve.outputs.layers }}
-          PR_URL: ${{ steps.create-pr.outputs.pr-url }}
+          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
         run: |
           {
             echo "### Release PR prepared"
@@ -319,13 +332,14 @@ jobs:
           echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
 
       # Generate the release notes with Release Drafter (dry-run: no release
-      # is created here); its `body` output is filtered to this component in
-      # the next step and used when creating the draft release below.
+      # is created here) using this component's dedicated config in its
+      # folder (leading `/` = repo root); its `body` output is filtered to
+      # this component in the next step and used for the draft release.
       - name: Generate release notes with Release Drafter
         id: release-notes
         uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         with:
-          config-name: release-drafter.yml
+          config-name: /${{ needs.prepare.outputs.release_drafter_config }}
           tag: ${{ env.TAG }}
           name: ${{ env.TAG }}
           commitish: ${{ env.BRANCH }}

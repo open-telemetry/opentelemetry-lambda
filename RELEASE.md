@@ -11,19 +11,22 @@ only thing a release PR changes.
    and selects the component to release (`layer-collector`, `layer-python`,
    `layer-nodejs`, `layer-javaagent`, or `layer-ruby`).
 2. The workflow minor-bumps the component's version in the release tracker,
-   pushes `release/{{component}}-{{version}}`, creates the git tag
-   `{{component}}/{{version}}`, and opens a draft PR that only changes the
-   tracker. (Components with a manifest in `python/nodejs/ruby` also trigger
+   opens a draft PR that only changes the tracker (via
+   [create-pull-request](https://github.com/marketplace/actions/create-pull-request))
+   on `release/{{component}}-{{version}}`, and points the git tag
+   `{{component}}/{{version}}` at that PR branch's head. (Components with a
+   manifest in `python/nodejs/ruby` also trigger
    this automatically when their manifest lands on `main`, via
    [release-on-manifest-change.yml](.github/workflows/release-on-manifest-change.yml).)
 3. The workflow builds the layer artifact(s) with the existing build actions,
    creates a draft GitHub release for the tag with
    [softprops/action-gh-release](https://github.com/softprops/action-gh-release),
    attaches the artifact(s), and fills in release notes generated with
-   [Release Drafter](https://github.com/release-drafter/release-drafter) from
-   the component labels in [.github/release-drafter.yml](.github/release-drafter.yml),
-   filtered to only that component. The release version is the version from the tracker
-   bump.
+   [Release Drafter](https://github.com/release-drafter/release-drafter) using
+   the component's dedicated config in its folder (`collector/`, `python/`,
+   `nodejs/`, `java/`, or `ruby/` `release-drafter.yml`, so templates can be
+   customized per component), from the component labels, filtered to only
+   that component. The release version is the version from the tracker bump.
 
 While the PR is open, a maintainer can comment `/regenerate-release-notes` to
 regenerate the draft release notes and move the tag to the latest head of the

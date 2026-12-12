@@ -36,6 +36,7 @@ components:
   layer-python:
     version: 0.23.4
     label: layer-python
+    folder: python
     language_label: python
     notes_title: Python
     build_language: python
@@ -45,6 +46,7 @@ components:
   layer-ruby:
     version: 1.2.3
     label: layer-ruby
+    folder: ruby
     language_label: ruby
     notes_title: Ruby
     build_language: ruby
@@ -90,6 +92,8 @@ class TrackerTest(unittest.TestCase):
         self.assertEqual(info["current_tag"], "layer-python/0.23.4")
         self.assertEqual(info["branch"], "release/layer-python-0.24.0")
         self.assertEqual(info["workflow"], "release-layer-python.yml")
+        self.assertEqual(info["folder"], "python")
+        self.assertEqual(info["release_drafter_config"], "python/release-drafter.yml")
 
     def test_unknown_component(self):
         tracker = rt.load_tracker(self.tracker_path)
@@ -199,6 +203,20 @@ class RepoTrackerTest(unittest.TestCase):
         }
         for component, version in expected.items():
             self.assertEqual(tracker[component]["version"], version, component)
+
+    def test_repo_has_per_component_release_drafter_configs(self):
+        # Dedicated config per component lives in the component folder
+        # (maintainer request); there is no single shared config any more.
+        repo_root = Path(__file__).resolve().parents[2]
+        self.assertFalse((repo_root / ".github/release-drafter.yml").exists())
+        tracker = rt.load_tracker(REPO_TRACKER)
+        for component, entry in tracker.items():
+            info = rt.describe(tracker, component)
+            config = repo_root / info["release_drafter_config"]
+            self.assertTrue(config.is_file(), config)
+            text = config.read_text(encoding="utf-8")
+            self.assertIn(f"title: {entry['notes_title']}", text, component)
+            self.assertIn(f"- {entry['label']}", text, component)
 
 
 if __name__ == "__main__":

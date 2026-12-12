@@ -80,13 +80,15 @@ jobs:
           echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
 
       # Regenerate the notes with Release Drafter (dry-run: no release is
-      # created here); the `body` output is filtered to this component in
-      # the next step and applied to the draft release.
+      # created here) using this component's dedicated config in its folder
+      # (leading `/` = repo root, resolved from the tracker `show` output
+      # above); the `body` output is filtered to this component in the
+      # next step and applied to the draft release.
       - name: Generate release notes with Release Drafter
         id: release-notes
         uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
         with:
-          config-name: release-drafter.yml
+          config-name: /${{ steps.resolve.outputs.release_drafter_config }}
           tag: ${{ steps.resolve.outputs.current_tag }}
           name: ${{ steps.resolve.outputs.current_tag }}
           commitish: ${{ steps.resolve.outputs.head-sha }}
