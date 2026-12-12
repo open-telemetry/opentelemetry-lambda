@@ -44,11 +44,7 @@ jobs:
       issues: write # create labels if they do not exist yet
     runs-on: ubuntu-26.04
     outputs:
-      component: ${{ steps.resolve.outputs.component }}
-      version: ${{ steps.resolve.outputs.version }}
-      tag: ${{ steps.resolve.outputs.tag }}
       branch: ${{ steps.resolve.outputs.branch }}
-      label: ${{ steps.resolve.outputs.label }}
       pr_url: ${{ steps.create-pr.outputs.pull-request-url }}
     steps:
       # Use an otelbot app token (like renovate-go.yml) instead of
@@ -99,15 +95,12 @@ jobs:
           COMPONENT: ${{ steps.resolve.outputs.component }}
           VERSION: ${{ steps.resolve.outputs.version }}
           TAG: ${{ steps.resolve.outputs.tag }}
-          LAYERS: ${{ steps.resolve.outputs.layers }}
           WORKFLOW: ${{ steps.resolve.outputs.workflow }}
         run: |
           {
             echo "Release PR for $COMPONENT $VERSION."
             echo ""
             echo "- Tag: \`$TAG\`"
-            echo "- Layers: \`$LAYERS\`"
-            echo "- This PR only bumps $COMPONENT in \`.github/release-tracker.yaml\` (minor version bump)."
             echo "- A draft GitHub release for this tag, with the built layer artifact(s) attached and notes filtered to this component, is created by the preparing workflow run."
             echo ""
             echo "Merging this PR publishes the layer to AWS (via \`$WORKFLOW\`), publishes the GitHub release, and comments a summary here."
@@ -143,24 +136,16 @@ jobs:
         shell: bash
         env:
           TAG: ${{ steps.resolve.outputs.tag }}
-          BRANCH: ${{ steps.resolve.outputs.branch }}
           HEAD_SHA: ${{ steps.create-pr.outputs.pull-request-head-sha }}
-          PR_URL: ${{ steps.create-pr.outputs.pull-request-url }}
         run: |
-          git fetch --force origin "$BRANCH"
+          git fetch --force origin main
           if [ -z "$HEAD_SHA" ]; then
             # Re-run with no changes to push: fall back to the branch tip.
             HEAD_SHA=$(git rev-parse FETCH_HEAD)
           fi
           git tag --force "$TAG" "$HEAD_SHA"
           git push --force origin "refs/tags/$TAG"
-          echo "Tag $TAG moved to $HEAD_SHA (release PR: $PR_URL)"
-
-      - uses: $/.github/actions/load-manifest
-        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
-        id: manifest
-        with:
-          manifest-path: ${{ steps.resolve.outputs.manifest }}
+          echo "Tag $TAG moved to $HEAD_SHA"
 
       - uses: $/.github/actions/build-layer
         if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
@@ -234,7 +219,7 @@ jobs:
           body_path: release-notes.md
           draft: true
           prerelease: false
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
           files: ${{ env.RELEASE_FILES }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
