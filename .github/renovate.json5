@@ -370,7 +370,12 @@
         'collector/ocb-manifest.yaml',
       ],
       ignoreUnstable: false,
-      groupName: 'opentelemetry-deps-collector',
+      groupName: 'collector-ocb-manifest',
+      postUpdateOptions: [
+        'gomodTidyAll',
+        'gomodTidyE',
+        'gomodUpdateImportPaths',
+      ],
       semanticCommitType: 'build',
       schedule: [
         'before 8am on Monday',
