@@ -5,6 +5,11 @@
     'helpers:pinGitHubActionDigestsToSemver',
     ':separateMultipleMajorReleases',
   ],
+  ocb: {
+    managerFilePatterns: [
+      '/^collector\\/ocb-manifest\\.yaml$/',
+    ],
+  },
   gitIgnoredAuthors: [
     '107717825+opentelemetrybot@users.noreply.github.com',
     '107717825+opentelemetrybot[bot]@users.noreply.github.com',
@@ -358,6 +363,23 @@
         'minor',
       ],
       dependencyDashboardApproval: true,
+    },
+    {
+      description: 'Allow unstable version updates for the collector ocb manifest',
+      matchFileNames: [
+        'collector/ocb-manifest.yaml',
+      ],
+      ignoreUnstable: false,
+      groupName: 'collector-ocb-manifest',
+      postUpdateOptions: [
+        'gomodTidyAll',
+        'gomodTidyE',
+        'gomodUpdateImportPaths',
+      ],
+      semanticCommitType: 'build',
+      schedule: [
+        'before 8am on Monday',
+      ],
     },
   ],
   lockFileMaintenance: {

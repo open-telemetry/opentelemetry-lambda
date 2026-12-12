@@ -1,0 +1,67 @@
+# Copyright The OpenTelemetry Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# OCB manifest for the OpenTelemetry Collector AWS Lambda distribution.
+#
+# The components listed here mirror the default collector build
+# (see collector/lambdacomponents/default.go) but are NOT used by the
+# Lambda layer build itself. They are kept here so Renovate can track
+# and update their versions. The version tracks the unstable otelcol
+# release line and is kept in sync with collector/go.mod.
+dist:
+  module: github.com/open-telemetry/opentelemetry-lambda/collector
+  name: otelcol-lambda
+  description: OpenTelemetry Collector AWS Lambda Extension distribution
+  version: 0.167.0
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver v0.98.0
+    path: ./receiver/telemetryapireceiver
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/attributesprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/filterprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/probabilisticsamplerprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/resourcedetectionprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/resourceprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/spanprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/transformprocessor v1.6.0
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor v0.98.0
+    path: ./processor/coldstartprocessor
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor v0.0.0-00010101000000-000000000000
+    path: ./processor/decoupleprocessor
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.167.0
+
+extensions:
+  - gomod: go.opentelemetry.io/collector/extension/sigv4authextension v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/httpprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/httpsprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.73.0
+
+telemetry:
+  gomod: go.opentelemetry.io/collector/service v0.167.0
+  import: go.opentelemetry.io/collector/service/telemetry/otelconftelemetry
