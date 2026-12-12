@@ -54,10 +54,24 @@ jobs:
       layers: ${{ steps.resolve.outputs.layers }}
       pr_url: ${{ steps.create-pr.outputs.pr-url }}
     steps:
+      # Use an otelbot app token (like renovate-go.yml) instead of
+      # GITHUB_TOKEN: events triggered by GITHUB_TOKEN (the release PR, the
+      # tag push) would not trigger downstream workflows.
+      - name: Create otelbot app token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.OTELBOT_LAMBDA_CLIENT_ID }}
+          private-key: ${{ secrets.OTELBOT_LAMBDA_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
       # Credentials must persist in this job only: it pushes the release
       # branch and tag. No artifacts are uploaded from this job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          token: ${{ steps.app-token.outputs.token }}
           persist-credentials: true
 
       - name: Resolve component and next version from the release tracker
@@ -98,7 +112,7 @@ jobs:
           # The tag is movable until the release is published: re-running this
           # workflow (or commenting /regenerate-release-notes on the PR) moves
           # it to the current head of the release branch.
-      - name: Move the release tag to the merge commit (with GITHUB_TOKEN)
+      - name: Move the release tag to the merge commit (with otelbot app token)
         run: |
           git tag --force "$TAG" "$BRANCH"
           git push --force origin "refs/tags/$TAG"
@@ -107,7 +121,7 @@ jobs:
         id: create-pr
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           COMPONENT: ${{ steps.resolve.outputs.component }}
           VERSION: ${{ steps.resolve.outputs.version }}
           TAG: ${{ steps.resolve.outputs.tag }}
