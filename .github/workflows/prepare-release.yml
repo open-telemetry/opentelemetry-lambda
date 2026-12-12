@@ -48,7 +48,6 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       branch: ${{ steps.resolve.outputs.branch }}
       label: ${{ steps.resolve.outputs.label }}
-      language_label: ${{ steps.resolve.outputs.language_label }}
       build_language: ${{ steps.resolve.outputs.build_language }}
       manifest: ${{ steps.resolve.outputs.manifest }}
       workflow: ${{ steps.resolve.outputs.workflow }}
@@ -114,15 +113,13 @@ jobs:
           TAG: ${{ steps.resolve.outputs.tag }}
           BRANCH: ${{ steps.resolve.outputs.branch }}
           LABEL: ${{ steps.resolve.outputs.label }}
-          LANGUAGE_LABEL: ${{ steps.resolve.outputs.language_label }}
           LAYERS: ${{ steps.resolve.outputs.layers }}
           WORKFLOW: ${{ steps.resolve.outputs.workflow }}
         run: |
           gh label create release --color BFD4F2 --description "PR-based release" --force
+          # Exactly one component label per release PR; publish-release.yml
+          # resolves the component from this single label.
           gh label create "$LABEL" --color 0E8A16 --description "Component $LABEL" --force
-          if [ -n "$LANGUAGE_LABEL" ] && [ "$LANGUAGE_LABEL" != "$LABEL" ]; then
-            gh label create "$LANGUAGE_LABEL" --color 0E8A16 --description "Language $LANGUAGE_LABEL" --force
-          fi
           PR_URL=$(gh pr view "$BRANCH" --json url --jq .url 2>/dev/null || true)
           if [ -z "$PR_URL" ]; then
             {
@@ -148,26 +145,26 @@ jobs:
           echo "pr-url=$PR_URL" >> "$GITHUB_OUTPUT"
           echo "Release PR: $PR_URL"
 
-  - name: Summarize release PR
-    shell: bash
-    env:
-      COMPONENT: ${{ steps.resolve.outputs.component }}
-      VERSION: ${{ steps.resolve.outputs.version }}
-      TAG: ${{ steps.resolve.outputs.tag }}
-      LABEL: ${{ steps.resolve.outputs.label }}
-      LAYERS: ${{ steps.resolve.outputs.layers }}
-      PR_URL: ${{ steps.create-pr.outputs.pr-url }}
-    run: |
-      {
-        echo "### Release PR prepared"
-        echo ""
-        echo "- Component: \`$COMPONENT\`"
-        echo "- Version (from the release tracker bump): \`$VERSION\`"
-        echo "- Tag: \`$TAG\`"
-        echo "- Layers: \`$LAYERS\`"
-        echo "- Draft release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
-        echo "- Release PR: $PR_URL"
-      } >> "$GITHUB_STEP_SUMMARY"
+      - name: Summarize release PR
+        shell: bash
+        env:
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+          TAG: ${{ steps.resolve.outputs.tag }}
+          LABEL: ${{ steps.resolve.outputs.label }}
+          LAYERS: ${{ steps.resolve.outputs.layers }}
+          PR_URL: ${{ steps.create-pr.outputs.pr-url }}
+        run: |
+          {
+            echo "### Release PR prepared"
+            echo ""
+            echo "- Component: \`$COMPONENT\`"
+            echo "- Version (from the release tracker bump): \`$VERSION\`"
+            echo "- Tag: \`$TAG\`"
+            echo "- Layers: \`$LAYERS\`"
+            echo "- Draft release: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"
+            echo "- Release PR: $PR_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   build-collector:
     if: ${{ needs.prepare.outputs.component == 'layer-collector' }}
@@ -204,8 +201,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.prepare.outputs.branch }}
-      - uses: $/.github/actions/build-java-layer
+      - uses: $/.github/actions/build-layer
         id: build
+        with:
+          language: javaagent
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: opentelemetry-javaagent-layer.zip
@@ -248,9 +247,11 @@ jobs:
     if: |
       !cancelled() &&
       (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') &&
+      (needs.build-java.result == 'success' || needs.build-java.result == 'skipped') &&
       (needs.build-language.result == 'success' || needs.build-language.result == 'skipped')
     permissions:
       contents: write # create the draft release and upload artifacts
+      pull-requests: read # release-drafter reads the merged PRs in the release range
     runs-on: ubuntu-26.04
     env:
       COMPONENT: ${{ needs.prepare.outputs.component }}
@@ -286,10 +287,9 @@ jobs:
           pattern: opentelemetry-*-layer.zip
           merge-multiple: true
 
-      - name: Stage artifacts and generate filtered release notes
+      - name: Stage artifacts and find the previous tag of this component
+        id: stage
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir -p release-assets
           find . -maxdepth 1 -type f -name 'opentelemetry-*' -exec mv -t release-assets/ {} +
@@ -302,13 +302,29 @@ jobs:
 
           PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
             | grep -v -x "$TAG" | head -n 1)
-          NOTES_ARGS=(tag_name="$TAG" target_commitish="$BRANCH" configuration_path=".github/release.yml")
-          if [ -n "$PREV_TAG" ]; then
-            NOTES_ARGS+=(previous_tag_name="$PREV_TAG")
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            "${NOTES_ARGS[@]}" --jq .body > release-notes.raw.md
+          echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
 
+      # Generate the release notes with Release Drafter (dry-run: no release
+      # is created here); its `body` output is filtered to this component in
+      # the next step and used when creating the draft release below.
+      - name: Generate release notes with Release Drafter
+        id: release-notes
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: release-drafter.yml
+          tag: ${{ env.TAG }}
+          name: ${{ env.TAG }}
+          commitish: ${{ env.BRANCH }}
+          from: ${{ steps.stage.outputs.prev-tag }}
+          dry-run: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Filter the generated release notes to this component
+        shell: bash
+        env:
+          RELEASE_NOTES_BODY: ${{ steps.release-notes.outputs.body }}
+        run: |
+          printf '%s\n' "$RELEASE_NOTES_BODY" > release-notes.raw.md
           python3 .github/scripts/release_tracker.py filter-notes \
             --component "$COMPONENT" \
             --input release-notes.raw.md \

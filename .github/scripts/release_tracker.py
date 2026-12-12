@@ -235,8 +235,8 @@ def component_from_manifest(tracker, manifest_path):
 def filter_release_notes(notes, notes_title):
     """Keep only the ``notes_title`` section of generated release notes.
 
-    GitHub's generated notes are grouped under ``## <title>`` headings (see
-    ``.github/release.yml``). Lines before the first heading and any
+    Release Drafter's notes are grouped under ``## <title>`` headings (see
+    ``.github/release-drafter.yml``). Lines before the first heading and any
     ``**Full Changelog**`` line are always kept so the filtered notes retain
     their context.
     """

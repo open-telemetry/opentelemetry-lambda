@@ -7,9 +7,11 @@
 #
 # Fields:
 #   version:        last released layer version of the component
-#   label:          component label applied by .github/labeler.yml
+#   label:          component label applied by the Release Drafter autolabeler
+#                   (.github/release-drafter.yml)
 #   language_label: legacy language label (kept for backward compatibility)
-#   notes_title:    heading in .github/release.yml used to filter release notes
+#   notes_title:    heading in .github/release-drafter.yml used to filter
+#                   release notes
 #   build_language: value understood by .github/actions/build-layer
 #                   (`collector` is built by build-collector-layer instead)
 #   manifest:       upstream component manifest, if the component has one

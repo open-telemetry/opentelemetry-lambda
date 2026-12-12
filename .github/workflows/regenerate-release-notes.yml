@@ -61,7 +61,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
-      - name: Move the tag to the PR head and regenerate the draft release notes
+      - name: Move the tag to the PR head and find the previous tag
+        id: move-tag
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -76,13 +77,33 @@ jobs:
 
           PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
             | grep -v -x "$TAG" | head -n 1)
-          NOTES_ARGS=(tag_name="$TAG" target_commitish="$HEAD_SHA" configuration_path=".github/release.yml")
-          if [ -n "$PREV_TAG" ]; then
-            NOTES_ARGS+=(previous_tag_name="$PREV_TAG")
-          fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            "${NOTES_ARGS[@]}" --jq .body > release-notes.raw.md
+          echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
 
+      # Regenerate the notes with Release Drafter (dry-run: no release is
+      # created here); the `body` output is filtered to this component in
+      # the next step and applied to the draft release.
+      - name: Generate release notes with Release Drafter
+        id: release-notes
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: release-drafter.yml
+          tag: ${{ steps.resolve.outputs.current_tag }}
+          name: ${{ steps.resolve.outputs.current_tag }}
+          commitish: ${{ steps.resolve.outputs.head-sha }}
+          from: ${{ steps.move-tag.outputs.prev-tag }}
+          dry-run: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Apply the regenerated notes to the draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMPONENT: ${{ steps.resolve.outputs.component }}
+          TAG: ${{ steps.resolve.outputs.current_tag }}
+          HEAD_SHA: ${{ steps.resolve.outputs.head-sha }}
+          RELEASE_NOTES_BODY: ${{ steps.release-notes.outputs.body }}
+        run: |
+          printf '%s\n' "$RELEASE_NOTES_BODY" > release-notes.raw.md
           python3 .github/scripts/release_tracker.py \
             --tracker head-tracker.yaml filter-notes \
             --component "$COMPONENT" \

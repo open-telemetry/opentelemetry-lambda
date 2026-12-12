@@ -10,6 +10,15 @@ outputs:
   artifact-path:
     description: 'Absolute path to the built layer zip'
     value: ${{ steps.nodejs.outputs.artifact-path || steps.python.outputs.artifact-path || steps.ruby.outputs.artifact-path || (inputs.language == 'javaagent' && steps.java.outputs.javaagent-artifact-path || steps.java.outputs.javawrapper-artifact-path) }}
+  javaagent-artifact-path:
+    description: 'Absolute path to the built javaagent layer zip (javaagent/javawrapper only)'
+    value: ${{ steps.java.outputs.javaagent-artifact-path }}
+  javawrapper-artifact-path:
+    description: 'Absolute path to the built javawrapper layer zip (javaagent/javawrapper only)'
+    value: ${{ steps.java.outputs.javawrapper-artifact-path }}
+  javawrapper-targz-artifact-path:
+    description: 'Absolute path to the built javawrapper layer tar.gz (javaagent/javawrapper only)'
+    value: ${{ steps.java.outputs.javawrapper-targz-artifact-path }}
 
 runs:
   using: composite

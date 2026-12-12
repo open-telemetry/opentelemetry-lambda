@@ -3,10 +3,8 @@ ci:
       - any-glob-to-any-file:
           - ".github/**"
           - "integration-tests/**"
-collector:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "collector/**"
+# Component labels (layer-*) and the release label are applied by the
+# Release Drafter autolabeler (.github/release-drafter.yml), not here.
 docker:
   - changed-files:
       - any-glob-to-any-file:
@@ -25,35 +23,6 @@ java:
       - any-glob-to-any-file:
           - "java/**"
           - "integration-tests/**/java/**"
-layer-collector:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "collector/**"
-layer-javaagent:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "java/layer-javaagent/**"
-layer-javawrapper:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "java/layer-wrapper/**"
-layer-nodejs:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "nodejs/packages/layer/**"
-layer-python:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "python/src/otel/**"
-layer-ruby:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "ruby/src/otel/**"
-release:
-  - changed-files:
-      - any-glob-to-any-file:
-          - ".github/release-tracker.yaml"
-          - ".github/scripts/**"
 javascript:
   - changed-files:
       - any-glob-to-any-file:

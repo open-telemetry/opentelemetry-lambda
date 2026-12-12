@@ -19,9 +19,10 @@ only thing a release PR changes.
 3. The workflow builds the layer artifact(s) with the existing build actions,
    creates a draft GitHub release for the tag with
    [softprops/action-gh-release](https://github.com/softprops/action-gh-release),
-   attaches the artifact(s), and fills in release notes generated with the
-   component labels from [.github/release.yml](.github/release.yml), filtered
-   to only that component. The release version is the version from the tracker
+   attaches the artifact(s), and fills in release notes generated with
+   [Release Drafter](https://github.com/release-drafter/release-drafter) from
+   the component labels in [.github/release-drafter.yml](.github/release-drafter.yml),
+   filtered to only that component. The release version is the version from the tracker
    bump.
 
 While the PR is open, a maintainer can comment `/regenerate-release-notes` to

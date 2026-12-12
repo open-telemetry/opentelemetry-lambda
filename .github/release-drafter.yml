@@ -1,0 +1,93 @@
+# Release Drafter configuration.
+#
+# This file is the single source of truth for classifying pull requests:
+# `autolabeler` applies the component labels (see
+# .github/workflows/release-drafter.yml) and `categories` groups merged PRs
+# into the per-component sections of the release notes. The category titles
+# must match `notes_title` in .github/release-tracker.yaml so that
+# release_tracker.py filter-notes can keep only the released component's
+# section.
+#
+# There is no single semver tag stream (tags are `{{component}}/{{version}}`),
+# so no name-template/tag-template is defined here: prepare-release.yml
+# passes the exact tag, name, commitish, and previous-tag (`from`) inputs
+# for the component being released and uses the action's `body` output
+# (dry-run) when creating the draft release.
+
+categories:
+  - title: Collector
+    when:
+      labels:
+        - layer-collector
+
+  - title: Python
+    when:
+      labels:
+        - layer-python
+
+  - title: Javascript
+    when:
+      labels:
+        - layer-nodejs
+
+  - title: Java
+    when:
+      labels:
+        - layer-javaagent
+        - layer-javawrapper
+
+  - title: Ruby
+    when:
+      labels:
+        - layer-ruby
+
+  - title: Other Dependencies
+    when:
+      labels:
+        - dependencies
+
+  - title: Other
+
+autolabeler:
+  - labels:
+      - layer-collector
+    files:
+      - collector/**
+
+  - labels:
+      - layer-python
+    files:
+      - python/src/otel/**
+
+  - labels:
+      - layer-nodejs
+    files:
+      - nodejs/packages/layer/**
+
+  - labels:
+      - layer-javaagent
+    files:
+      - java/layer-javaagent/**
+
+  - labels:
+      - layer-javawrapper
+    files:
+      - java/layer-wrapper/**
+
+  - labels:
+      - layer-ruby
+    files:
+      - ruby/src/otel/**
+
+  - labels:
+      - release
+    files:
+      - .github/release-tracker.yaml
+      - .github/scripts/**
+
+template: |
+  ## What's Changed
+
+  $CHANGES
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG
