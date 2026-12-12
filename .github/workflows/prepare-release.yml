@@ -49,11 +49,6 @@ jobs:
       tag: ${{ steps.resolve.outputs.tag }}
       branch: ${{ steps.resolve.outputs.branch }}
       label: ${{ steps.resolve.outputs.label }}
-      release_drafter_config: ${{ steps.resolve.outputs.release_drafter_config }}
-      build_language: ${{ steps.resolve.outputs.build_language }}
-      manifest: ${{ steps.resolve.outputs.manifest }}
-      workflow: ${{ steps.resolve.outputs.workflow }}
-      layers: ${{ steps.resolve.outputs.layers }}
       pr_url: ${{ steps.create-pr.outputs.pull-request-url }}
     steps:
       # Use an otelbot app token (like renovate-go.yml) instead of
@@ -161,6 +156,88 @@ jobs:
           git push --force origin "refs/tags/$TAG"
           echo "Tag $TAG moved to $HEAD_SHA (release PR: $PR_URL)"
 
+      - uses: $/.github/actions/load-manifest
+        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
+        id: manifest
+        with:
+          manifest-path: ${{ steps.resolve.outputs.manifest }}
+
+      - uses: $/.github/actions/build-layer
+        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
+        id: build
+        with:
+          language: ${{ steps.resolve.outputs.build_language }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.resolve.outputs.component != 'layer-collector' }}
+        with:
+          name: ${{ steps.manifest.outputs.artifact-name }}
+          path: ${{ steps.build.outputs.artifact-path }}
+
+      - name: Stage artifacts and find the previous tag of this component
+        id: stage
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find . -maxdepth 1 -type f -name 'opentelemetry-*' -exec mv -t release-assets/ {} +
+          ls -l release-assets
+          {
+            echo 'RELEASE_FILES<<RELEASE_FILES_EOF'
+            find release-assets -type f | sort
+            echo 'RELEASE_FILES_EOF'
+          } >> "$GITHUB_ENV"
+
+          PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
+            | grep -v -x "$TAG" | head -n 1)
+          echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
+
+      # Generate the release notes with Release Drafter (dry-run: no release
+      # is created here) using this component's dedicated config in its
+      # folder (leading `/` = repo root); its `body` output is filtered to
+      # this component in the next step and used for the draft release.
+      - name: Generate release notes with Release Drafter
+        id: release-notes
+        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        with:
+          config-name: /${{ steps.resolve.outputs.release_drafter_config }}
+          tag: ${{ steps.resolve.outputs.tag }}
+          name: ${{ steps.resolve.outputs.tag }}
+          commitish: ${{ steps.resolve.outputs.branch }}
+          from: ${{ steps.stage.outputs.prev-tag }}
+          dry-run: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Filter the generated release notes to this component
+        shell: bash
+        env:
+          RELEASE_NOTES_BODY: ${{ steps.release-notes.outputs.body }}
+        run: |
+          printf '%s\n' "$RELEASE_NOTES_BODY" > release-notes.raw.md
+          python3 .github/scripts/release_tracker.py filter-notes \
+            --component "$COMPONENT" \
+            --input release-notes.raw.md \
+            --output release-notes.filtered.md
+          {
+            echo "Release $TAG of the OpenTelemetry Lambda layer(s): $LAYERS"
+            echo ""
+            cat release-notes.filtered.md
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create draft GitHub release with the built artifacts attached
+        # zizmor: ignore[superfluous-actions] softprops/action-gh-release is the requested way to create the draft release.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ steps.resolve.outputs.tag }}
+          target_commitish: ${{ steps.resolve.outputs.branch }}
+          name: ${{ steps.resolve.outputs.tag }}
+          body_path: release-notes.md
+          draft: true
+          prerelease: false
+          fail_on_unmatched_files: true
+          files: ${{ env.RELEASE_FILES }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Summarize release PR
         shell: bash
         env:
@@ -205,164 +282,3 @@ jobs:
         with:
           name: opentelemetry-collector-layer-${{ matrix.architecture }}.zip
           path: ${{ steps.build.outputs.artifact-path }}
-
-  build-java:
-    if: ${{ needs.prepare.outputs.component == 'layer-javaagent' }}
-    needs: prepare
-    permissions:
-      contents: read
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.prepare.outputs.branch }}
-      - uses: $/.github/actions/build-layer
-        id: build
-        with:
-          language: javaagent
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: opentelemetry-javaagent-layer.zip
-          path: ${{ steps.build.outputs.javaagent-artifact-path }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: opentelemetry-javawrapper-layer.zip
-          path: ${{ steps.build.outputs.javawrapper-artifact-path }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: opentelemetry-javawrapper-layer.tar.gz
-          path: ${{ steps.build.outputs.javawrapper-targz-artifact-path }}
-
-  build-language:
-    if: ${{ contains(fromJSON('["layer-python", "layer-nodejs", "layer-ruby"]'), needs.prepare.outputs.component) }}
-    needs: prepare
-    permissions:
-      contents: read
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.prepare.outputs.branch }}
-      - uses: $/.github/actions/load-manifest
-        id: manifest
-        with:
-          manifest-path: ${{ needs.prepare.outputs.manifest }}
-      - uses: $/.github/actions/build-layer
-        id: build
-        with:
-          language: ${{ needs.prepare.outputs.build_language }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.manifest.outputs.artifact-name }}
-          path: ${{ steps.build.outputs.artifact-path }}
-
-  draft-release:
-    needs: [prepare, build-collector, build-java, build-language]
-    if: |
-      !cancelled() &&
-      (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') &&
-      (needs.build-java.result == 'success' || needs.build-java.result == 'skipped') &&
-      (needs.build-language.result == 'success' || needs.build-language.result == 'skipped')
-    permissions:
-      contents: write # create the draft release and upload artifacts
-      pull-requests: read # release-drafter reads the merged PRs in the release range
-    runs-on: ubuntu-26.04
-    env:
-      COMPONENT: ${{ needs.prepare.outputs.component }}
-      VERSION: ${{ needs.prepare.outputs.version }}
-      TAG: ${{ needs.prepare.outputs.tag }}
-      BRANCH: ${{ needs.prepare.outputs.branch }}
-      LAYERS: ${{ needs.prepare.outputs.layers }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ needs.prepare.outputs.branch }}
-          fetch-depth: 0 # needed to find the previous tag of this component
-
-      - name: Download built layer artifacts
-        if: ${{ needs.prepare.outputs.component == 'layer-collector' }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: opentelemetry-collector-layer-*.zip
-          merge-multiple: true
-
-      - name: Download built Java layer artifacts
-        if: ${{ needs.prepare.outputs.component == 'layer-javaagent' }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: opentelemetry-java*
-          merge-multiple: true
-
-      - name: Download built language layer artifact
-        if: ${{ contains(fromJSON('["layer-python", "layer-nodejs", "layer-ruby"]'), needs.prepare.outputs.component) }}
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: opentelemetry-*-layer.zip
-          merge-multiple: true
-
-      - name: Stage artifacts and find the previous tag of this component
-        id: stage
-        shell: bash
-        run: |
-          mkdir -p release-assets
-          find . -maxdepth 1 -type f -name 'opentelemetry-*' -exec mv -t release-assets/ {} +
-          ls -l release-assets
-          {
-            echo 'RELEASE_FILES<<RELEASE_FILES_EOF'
-            find release-assets -type f | sort
-            echo 'RELEASE_FILES_EOF'
-          } >> "$GITHUB_ENV"
-
-          PREV_TAG=$(git tag --list "$COMPONENT/*" --sort=-v:refname \
-            | grep -v -x "$TAG" | head -n 1)
-          echo "prev-tag=$PREV_TAG" >> "$GITHUB_OUTPUT"
-
-      # Generate the release notes with Release Drafter (dry-run: no release
-      # is created here) using this component's dedicated config in its
-      # folder (leading `/` = repo root); its `body` output is filtered to
-      # this component in the next step and used for the draft release.
-      - name: Generate release notes with Release Drafter
-        id: release-notes
-        uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
-        with:
-          config-name: /${{ needs.prepare.outputs.release_drafter_config }}
-          tag: ${{ env.TAG }}
-          name: ${{ env.TAG }}
-          commitish: ${{ env.BRANCH }}
-          from: ${{ steps.stage.outputs.prev-tag }}
-          dry-run: true
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Filter the generated release notes to this component
-        shell: bash
-        env:
-          RELEASE_NOTES_BODY: ${{ steps.release-notes.outputs.body }}
-        run: |
-          printf '%s\n' "$RELEASE_NOTES_BODY" > release-notes.raw.md
-          python3 .github/scripts/release_tracker.py filter-notes \
-            --component "$COMPONENT" \
-            --input release-notes.raw.md \
-            --output release-notes.filtered.md
-          {
-            echo "Release $TAG of the OpenTelemetry Lambda layer(s): $LAYERS"
-            echo ""
-            cat release-notes.filtered.md
-          } > release-notes.md
-          cat release-notes.md
-
-      - name: Create draft GitHub release with the built artifacts attached
-        # zizmor: ignore[superfluous-actions] softprops/action-gh-release is the requested way to create the draft release.
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with:
-          tag_name: ${{ env.TAG }}
-          target_commitish: ${{ env.BRANCH }}
-          name: ${{ env.TAG }}
-          body_path: release-notes.md
-          draft: true
-          prerelease: false
-          fail_on_unmatched_files: true
-          files: ${{ env.RELEASE_FILES }}
-          token: ${{ secrets.GITHUB_TOKEN }}
