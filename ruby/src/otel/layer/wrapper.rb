@@ -32,7 +32,8 @@ handler_file = preload_function_dependencies
 OpenTelemetry.logger.info { "Libraries in #{handler_file} have been preloaded." } if handler_file
 
 OpenTelemetry::SDK.configure do |c|
-  c.resource = OpenTelemetry::Resource::Detector::AWS.detect([:lambda])
+  lambda_resource = OpenTelemetry::Resource::Detector::AWS.detect([:lambda])
+  c.resource = lambda_resource.merge(OpenTelemetry::SDK::Resources::Resource.default)
   c.use_all()
 end
 
