@@ -98,17 +98,6 @@ jobs:
           python3 .github/scripts/release_tracker.py bump --component "$COMPONENT"
           git diff --stat
 
-      - name: Ensure the release labels exist
-        shell: bash
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          LABEL: ${{ steps.resolve.outputs.label }}
-        run: |
-          gh label create release --color BFD4F2 --description "PR-based release" --force
-          # Exactly one component label per release PR; publish-release.yml
-          # resolves the component from this single label.
-          gh label create "$LABEL" --color 0E8A16 --description "Component $LABEL" --force
-
       - name: Write the release PR body
         shell: bash
         env:
