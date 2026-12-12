@@ -1,6 +1,7 @@
 require 'opentelemetry-sdk'
 require 'opentelemetry-exporter-otlp'
 require 'opentelemetry-instrumentation-all'
+require 'opentelemetry/resource/detector'
 
 # We need to load the function code's dependencies, and _before_ any dependencies might
 # be initialized outside of the function handler, bootstrap instrumentation.
@@ -31,6 +32,7 @@ handler_file = preload_function_dependencies
 OpenTelemetry.logger.info { "Libraries in #{handler_file} have been preloaded." } if handler_file
 
 OpenTelemetry::SDK.configure do |c|
+  c.resource = OpenTelemetry::Resource::Detector::AWS.detect([:lambda])
   c.use_all()
 end
 
