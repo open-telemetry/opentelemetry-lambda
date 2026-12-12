@@ -18,6 +18,7 @@ successfully instruments OTel Python in a mock Lambda environment.
 """
 
 import fileinput
+import json
 import os
 import subprocess
 import sys
@@ -36,6 +37,10 @@ from opentelemetry.propagators.aws.aws_xray_propagator import (
     TRACE_ID_FIRST_PART_LENGTH,
     TRACE_ID_VERSION,
 )
+from opentelemetry.sdk.environment_variables import (
+    OTEL_EXPERIMENTAL_RESOURCE_DETECTORS,
+    OTEL_RESOURCE_ATTRIBUTES,
+)
 from opentelemetry.semconv._incubating.attributes.cloud_attributes import (
     CLOUD_PLATFORM,
     CLOUD_PROVIDER,
@@ -43,7 +48,9 @@ from opentelemetry.semconv._incubating.attributes.cloud_attributes import (
     CLOUD_RESOURCE_ID,
 )
 from opentelemetry.semconv._incubating.attributes.faas_attributes import (
+    FAAS_INSTANCE,
     FAAS_INVOCATION_ID,
+    FAAS_MAX_MEMORY,
     FAAS_NAME,
     FAAS_VERSION,
 )
@@ -55,10 +62,19 @@ from opentelemetry.trace.propagation.tracecontext import (
 
 AWS_LAMBDA_EXEC_WRAPPER = "AWS_LAMBDA_EXEC_WRAPPER"
 AWS_LAMBDA_FUNCTION_NAME = "AWS_LAMBDA_FUNCTION_NAME"
+AWS_LAMBDA_FUNCTION_VERSION = "AWS_LAMBDA_FUNCTION_VERSION"
+AWS_LAMBDA_LOG_STREAM_NAME = "AWS_LAMBDA_LOG_STREAM_NAME"
+AWS_LAMBDA_FUNCTION_MEMORY_SIZE = "AWS_LAMBDA_FUNCTION_MEMORY_SIZE"
+AWS_REGION = "AWS_REGION"
 INIT_OTEL_SCRIPTS_DIR = os.path.join(
     *(os.path.dirname(__file__), "..", "otel_sdk")
 )
 TOX_PYTHON_DIRECTORY = os.path.dirname(os.path.dirname(which("python3")))
+
+MOCK_AWS_REGION = "us-west-2"
+MOCK_AWS_LAMBDA_FUNCTION_VERSION = "$LATEST"
+MOCK_AWS_LAMBDA_LOG_STREAM_NAME = "2024/01/01/[$LATEST]abcdef0123456789"
+MOCK_AWS_LAMBDA_FUNCTION_MEMORY_SIZE = "128"
 
 
 class MockLambdaContext:
@@ -101,6 +117,37 @@ def replace_in_file(filename, old_text, new_text):
         for line in file_object:
             # This directs the output to the file, not the console
             print(line.replace(old_text, new_text), end="")
+
+
+OTEL_HANDLER_ENV_MARKER = "OTEL_HANDLER_ENV:"
+
+
+def get_otel_handler_env(*env_names):
+    """Runs `otel-handler` and returns the named environment variables it sets."""
+    print_env_program = (
+        "import json, os;"
+        f"print('{OTEL_HANDLER_ENV_MARKER}' + json.dumps("
+        f"{{name: os.environ.get(name) for name in {env_names!r}}}"
+        "))"
+    )
+
+    completed_subprocess = subprocess.run(
+        [
+            os.path.join(INIT_OTEL_SCRIPTS_DIR, "otel-handler"),
+            "python3",
+            "-c",
+            print_env_program,
+        ],
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+
+    for line in completed_subprocess.stdout.splitlines():
+        if line.startswith(OTEL_HANDLER_ENV_MARKER):
+            return json.loads(line[len(OTEL_HANDLER_ENV_MARKER) :])
+
+    raise AssertionError("otel-handler did not report its environment")
 
 
 def mock_aws_lambda_exec_wrapper():
@@ -195,16 +242,21 @@ class TestAwsLambdaInstrumentor(TestBase):
         )
 
     def setUp(self):
-        super().setUp()
         self.common_env_patch = mock.patch.dict(
             "os.environ",
             {
                 AWS_LAMBDA_EXEC_WRAPPER: "mock_aws_lambda_exec_wrapper",
                 AWS_LAMBDA_FUNCTION_NAME: "my-function",
+                AWS_LAMBDA_FUNCTION_VERSION: MOCK_AWS_LAMBDA_FUNCTION_VERSION,
+                AWS_LAMBDA_LOG_STREAM_NAME: MOCK_AWS_LAMBDA_LOG_STREAM_NAME,
+                AWS_LAMBDA_FUNCTION_MEMORY_SIZE: MOCK_AWS_LAMBDA_FUNCTION_MEMORY_SIZE,
+                AWS_REGION: MOCK_AWS_REGION,
+                OTEL_EXPERIMENTAL_RESOURCE_DETECTORS: "aws_lambda",
                 _HANDLER: "mocks.lambda_function.handler",
             },
         )
         self.common_env_patch.start()
+        super().setUp()
 
     def tearDown(self):
         super().tearDown()
@@ -224,6 +276,48 @@ class TestAwsLambdaInstrumentor(TestBase):
             os.path.join(INIT_OTEL_SCRIPTS_DIR, "otel-instrument"),
             f'export LAMBDA_LAYER_PKGS_DIR="{TOX_PYTHON_DIRECTORY}"',
             'export LAMBDA_LAYER_PKGS_DIR="/opt/python"',
+        )
+
+    def test_lambda_resource_detector_configured(self):
+        with mock.patch.dict(
+            "os.environ",
+            {
+                OTEL_EXPERIMENTAL_RESOURCE_DETECTORS: "",
+                OTEL_RESOURCE_ATTRIBUTES: "",
+            },
+        ):
+            env = get_otel_handler_env(
+                OTEL_EXPERIMENTAL_RESOURCE_DETECTORS,
+                OTEL_RESOURCE_ATTRIBUTES,
+            )
+
+        self.assertEqual(
+            env[OTEL_EXPERIMENTAL_RESOURCE_DETECTORS], "aws_lambda"
+        )
+        # Lambda attributes come from the resource detector now, not from
+        # OTEL_RESOURCE_ATTRIBUTES.
+        resource_attributes = env[OTEL_RESOURCE_ATTRIBUTES] or ""
+        for lambda_attribute in (
+            "cloud.platform=",
+            "cloud.provider=",
+            "cloud.region=",
+            "faas.instance=",
+            "faas.name=",
+            "faas.version=",
+        ):
+            self.assertNotIn(lambda_attribute, resource_attributes)
+
+    def test_lambda_resource_detector_preserves_user_detectors(self):
+        with mock.patch.dict(
+            "os.environ",
+            {
+                OTEL_EXPERIMENTAL_RESOURCE_DETECTORS: "aws_ec2",
+            },
+        ):
+            env = get_otel_handler_env(OTEL_EXPERIMENTAL_RESOURCE_DETECTORS)
+
+        self.assertEqual(
+            env[OTEL_EXPERIMENTAL_RESOURCE_DETECTORS], "aws_lambda,aws_ec2"
         )
 
     def test_active_tracing(self):
@@ -260,17 +354,25 @@ class TestAwsLambdaInstrumentor(TestBase):
             },
         )
 
-        # TODO: Waiting on OTel Python support for setting Resource Detectors
-        # using environment variables. Auto Instrumentation (used by this Lambda
-        # Instrumentation) sets up the global TracerProvider which is the only
-        # time Resource Detectors can be configured.
-        #
-        # resource_atts = span.resource.attributes
-        # self.assertEqual(resource_atts[CLOUD_PLATFORM], CloudPlatformValues.AWS_LAMBDA.value)
-        # self.assertEqual(resource_atts[CLOUD_PROVIDER], CloudProviderValues.AWS.value)
-        # self.assertEqual(resource_atts[CLOUD_REGION], os.environ["AWS_REGION"])
-        # self.assertEqual(resource_atts[FAAS_NAME], os.environ["AWS_LAMBDA_FUNCTION_NAME"])
-        # self.assertEqual(resource_atts[FAAS_VERSION], os.environ["AWS_LAMBDA_FUNCTION_VERSION"])
+        resource_atts = span.resource.attributes
+        self.assertEqual(resource_atts[CLOUD_PLATFORM], "aws_lambda")
+        self.assertEqual(resource_atts[CLOUD_PROVIDER], "aws")
+        self.assertEqual(resource_atts[CLOUD_REGION], MOCK_AWS_REGION)
+        self.assertEqual(
+            resource_atts[FAAS_NAME], os.environ[AWS_LAMBDA_FUNCTION_NAME]
+        )
+        self.assertEqual(
+            resource_atts[FAAS_VERSION],
+            os.environ[AWS_LAMBDA_FUNCTION_VERSION],
+        )
+        self.assertEqual(
+            resource_atts[FAAS_INSTANCE],
+            os.environ[AWS_LAMBDA_LOG_STREAM_NAME],
+        )
+        self.assertEqual(
+            resource_atts[FAAS_MAX_MEMORY],
+            int(os.environ[AWS_LAMBDA_FUNCTION_MEMORY_SIZE]),
+        )
 
         parent_context = span.parent
         self.assertEqual(

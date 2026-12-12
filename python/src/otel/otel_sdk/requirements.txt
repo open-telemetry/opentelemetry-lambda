@@ -2,6 +2,7 @@ opentelemetry-sdk==1.46.1
 opentelemetry-exporter-otlp-proto-http==1.46.1
 opentelemetry-distro==0.67b1
 opentelemetry-semantic-conventions==0.67b1
+opentelemetry-sdk-extension-aws==2.1.0
 
 # Instrumentation dependencies
 opentelemetry-instrumentation-aiohttp-client==0.67b1
