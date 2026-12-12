@@ -192,23 +192,6 @@ jobs:
           dry-run: true
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Filter the generated release notes to this component
-        shell: bash
-        env:
-          RELEASE_NOTES_BODY: ${{ steps.release-notes.outputs.body }}
-        run: |
-          printf '%s\n' "$RELEASE_NOTES_BODY" > release-notes.raw.md
-          python3 .github/scripts/release_tracker.py filter-notes \
-            --component "$COMPONENT" \
-            --input release-notes.raw.md \
-            --output release-notes.filtered.md
-          {
-            echo "Release $TAG of the OpenTelemetry Lambda layer(s): $LAYERS"
-            echo ""
-            cat release-notes.filtered.md
-          } > release-notes.md
-          cat release-notes.md
-
       - name: Create draft GitHub release with the built artifacts attached
         # zizmor: ignore[superfluous-actions] softprops/action-gh-release is the requested way to create the draft release.
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
