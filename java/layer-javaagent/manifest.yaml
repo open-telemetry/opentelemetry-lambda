@@ -1,0 +1,7 @@
+dist:
+  package: io.opentelemetry.javaagent:opentelemetry-javaagent
+  datasource: maven
+  name: opentelemetry-javaagent
+  version: '2.34.0'
+  # Keep the collector/Makefile publish and publish-layer targets in sync.
+  runtimes: java8.al2 java11 java17 java21
