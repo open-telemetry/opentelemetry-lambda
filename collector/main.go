@@ -26,6 +26,7 @@ import (
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/lifecycle"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 )
 
 var (
@@ -48,7 +49,14 @@ func main() {
 	startTime := time.Now()
 	logger.Info("Launching OpenTelemetry Lambda extension", zap.String("version", Version))
 
-	ctx, lm := lifecycle.NewManager(context.Background(), logger, Version, startTime)
+	ctx := context.Background()
+	initType := lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar)
+	extensionClient, res, err := telemetryapi.Register(ctx, logger, initType)
+	if err != nil {
+		logger.Fatal("Cannot register extension", zap.Error(err))
+	}
+
+	ctx, lm := lifecycle.NewManager(ctx, logger, Version, startTime, initType, extensionClient, res)
 
 	// Set the new lifecycle manager as the lifecycle notifier for all other components.
 	lambdalifecycle.SetNotifier(lm)
