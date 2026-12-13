@@ -17,14 +17,16 @@ Note that this processor only drains its own queue when an invocation finishes. 
 
 ## Auto-Configuration
 
-Due to the significant performance improvements with this approach, the OpenTelemetry Lambda Layer automatically configures the decouple processor when the batch processor or the queue_batch processor is used. This ensures the best performance by default.
+Due to the significant performance improvements with this approach, the OpenTelemetry Lambda Layer automatically configures the decouple processor when the batch processor is used. This ensures the best performance by default.
 
 When running the Collector for the Lambda Layer, the configuration is converted by automatically adding the decouple processor to all pipelines if the following conditions are met:
 
-1. The pipeline contains a batch or queue_batch processor.
-2. There is no decouple processor already defined after the batch or queue_batch processor.
+1. The pipeline contains a batch processor.
+2. There is no decouple processor already defined after the batch processor.
 
-This automatic configuration helps prevent the data loss scenarios that can occur when the Lambda environment is frozen as the batch or queue_batch processor continues aggregating data. The decouple processor allows the Lambda function invocation to complete while the collector continues exporting the data asynchronously.
+This automatic configuration helps prevent the data loss scenarios that can occur when the Lambda environment is frozen as the batch processor continues aggregating data. The decouple processor allows the Lambda function invocation to complete while the collector continues exporting the data asynchronously.
+
+When using `queue_batch`, configure `decouple` explicitly as the last processor in your pipeline.
 
 ## Processor Configuration
 

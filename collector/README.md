@@ -195,7 +195,7 @@ The following environment variables can be used to configure the OpenTelemetry C
 
 ## Auto-Configuration
 
-Configuring the Lambda Collector without the decouple processor and batch processor can lead to performance issues. So the OpenTelemetry Lambda Layer automatically adds the decouple processor to the end of the chain if the batch processor or its replacement, the queue_batch processor, is used and the decouple processor is not. Configurations that drop the processor entirely and use exporter-level batching (`sending_queue.batch`) are not auto-configured; add `decouple` explicitly if you want it.
+Configuring the Lambda Collector without the decouple processor and batch processor can lead to performance issues. So the OpenTelemetry Lambda Layer automatically adds the decouple processor to the end of the chain if the batch processor is used and the decouple processor is not. Configurations using `queue_batch` or exporter-level batching (`sending_queue.batch`) are not auto-configured; add `decouple` explicitly as the last processor if you want it.
 
 # Improving Lambda responses times
 At the end of a lambda function's execution, the OpenTelemetry client libraries will flush any pending spans/metrics/logs
@@ -211,8 +211,8 @@ See the section regarding auto-configuration above. You don't need to manually a
 
 ## Reducing Lambda runtime
 If your lambda function is invoked frequently it is also possible to pair the decouple processor with the batch
-processor (or with the queue_batch processor that replaces it, see the deprecation notice above) to reduce total lambda execution time at the expense of delaying the export of OpenTelemetry data.
+processor (or with the `queue_batch` processor that replaces it, see the deprecation notice above) to reduce total lambda execution time at the expense of delaying the export of OpenTelemetry data.
 When used with either processor the decouple processor must be the last processor in the pipeline to ensure that data
 is successfully exported before the lambda environment is frozen.
 
-As stated previously in the auto-configuration section, the OpenTelemetry Lambda Layer will automatically add the decouple processor to the end of the processors if the batch or queue_batch processor is used and the decouple processor is not. The result will be the same whether you configure it manually or not.
+As stated previously in the auto-configuration section, the OpenTelemetry Lambda Layer will automatically add the decouple processor to the end of the processors if the batch processor is used and the decouple processor is not. When migrating to `queue_batch`, configure `decouple` explicitly as the last processor in your pipeline.
