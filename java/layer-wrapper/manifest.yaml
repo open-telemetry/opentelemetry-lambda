@@ -1,0 +1,7 @@
+dist:
+  # This BOM sets the version of opentelemetry-aws-lambda-events-3.11.
+  package: io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha
+  datasource: maven
+  name: opentelemetry-javawrapper
+  version: '2.34.0-alpha'
+  runtimes: java8.al2 java11 java17
