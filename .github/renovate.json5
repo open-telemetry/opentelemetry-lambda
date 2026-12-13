@@ -30,6 +30,7 @@
         '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
         '/^ruby\\/src\\/manifest\\.yaml$/',
         '/^python\\/src\\/manifest\\.yaml$/',
+        '/^java\\/layer-(javaagent|wrapper)\\/manifest\\.yaml$/',
       ],
       matchStrings: [
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
@@ -180,6 +181,17 @@
       ],
       ignoreUnstable: false,
       allowedVersions: '!/\\-SNAPSHOT$/',
+    },
+    {
+      description: 'Group the Java manifests with Gradle updates',
+      matchFileNames: [
+        'java/layer-javaagent/manifest.yaml',
+        'java/layer-wrapper/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-java',
     },
     {
       groupName: 'actions',
