@@ -13,6 +13,7 @@ require (
 	go.opentelemetry.io/build-tools/crosslink v0.31.0
 	go.opentelemetry.io/build-tools/multimod v0.31.0
 	go.opentelemetry.io/build-tools/semconvgen v0.24.0
+	go.opentelemetry.io/collector/cmd/builder v0.167.0
 	go.opentelemetry.io/collector/cmd/mdatagen v0.167.0
 	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf
 	golang.org/x/tools v0.54.0
@@ -150,7 +151,11 @@ require (
 	github.com/kisielk/gotool v1.0.0 // indirect
 	github.com/kkHAIKE/contextcheck v1.1.6 // indirect
 	github.com/knadh/koanf/maps v0.1.3 // indirect
+	github.com/knadh/koanf/parsers/yaml v1.1.1 // indirect
 	github.com/knadh/koanf/providers/confmap v1.0.1 // indirect
+	github.com/knadh/koanf/providers/env/v2 v2.0.2 // indirect
+	github.com/knadh/koanf/providers/file v1.2.1 // indirect
+	github.com/knadh/koanf/providers/fs v1.0.1 // indirect
 	github.com/knadh/koanf/v2 v2.4.1 // indirect
 	github.com/kulti/thelper v0.7.1 // indirect
 	github.com/kunwardeep/paralleltest v1.0.16 // indirect

@@ -24,6 +24,8 @@ dist:
   name: otelcol-lambda
   description: OpenTelemetry Collector AWS Lambda Extension distribution
   version: 0.167.0
+  output_path: .
+  use_absolute_replace_paths: false
 
 receivers:
   - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
@@ -65,3 +67,11 @@ providers:
 telemetry:
   gomod: go.opentelemetry.io/collector/service v0.167.0
   import: go.opentelemetry.io/collector/service/telemetry/otelconftelemetry
+
+replaces:
+  - github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ./lambdacomponents
+  - github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle => ./lambdalifecycle
+  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => "./processor/coldstartprocessor"
+  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ./processor/decoupleprocessor
+  - github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ./receiver/telemetryapireceiver
+  - cloud.google.com/go => cloud.google.com/go v0.123.0
