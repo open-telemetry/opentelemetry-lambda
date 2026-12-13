@@ -93,7 +93,6 @@ govulncheck:
 .PHONY: buildgomod
 buildgomod:
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/collector/cmd/builder
-	GOOS=linux GOARCH=$(GOARCH) $(shell go env GOPATH)/bin/builder --help
 	GOOS=linux GOARCH=$(GOARCH) $(shell go env GOPATH)/bin/builder --config=ocb-manifest.yaml --skip-compilation
 
 .PHONY: install-tools
