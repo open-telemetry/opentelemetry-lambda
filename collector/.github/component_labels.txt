@@ -1,1 +1,2 @@
+confmap/converter/disablequeuedretryconverter confmap/converter/disablequeuedretry
 processor/coldstartprocessor processor/cold_start
