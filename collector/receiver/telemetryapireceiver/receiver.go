@@ -257,7 +257,20 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 
 	var slice []event
 	if err := json.Unmarshal(body, &slice); err != nil {
-		r.logger.Error("error unmarshalling body", zap.Error(err), zap.ByteString("body", body))
+		fields := []zap.Field{
+			zap.String("error_type", fmt.Sprintf("%T", err)),
+			zap.Int("body_bytes", len(body)),
+		}
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			fields = append(fields, zap.Int64("decode_offset", syntaxErr.Offset))
+		} else {
+			var typeErr *json.UnmarshalTypeError
+			if errors.As(err, &typeErr) {
+				fields = append(fields, zap.Int64("decode_offset", typeErr.Offset))
+			}
+		}
+		r.logger.Error("error unmarshalling body", fields...)
 		return
 	}
 
