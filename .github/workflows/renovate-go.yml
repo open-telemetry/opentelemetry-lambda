@@ -77,7 +77,7 @@ jobs:
         run: |
           git fetch origin "$BASE_REF"
           if git diff --name-only "origin/$BASE_REF" HEAD \
-              | grep -E '^(.*/)?go\.(mod|sum)$' >/dev/null; then
+              | grep -E '^(.*/)?.*\.md$' >/dev/null; then
             echo "changed=true" >> $GITHUB_OUTPUT
           else
             echo "changed=false" >> $GITHUB_OUTPUT
