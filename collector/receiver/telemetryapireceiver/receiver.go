@@ -251,12 +251,14 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	body, err := io.ReadAll(req.Body)
 	if err != nil {
 		r.logger.Error("error reading body", zap.Error(err))
+		http.Error(w, "error reading body", http.StatusBadRequest)
 		return
 	}
 
 	var slice []event
 	if err := json.Unmarshal(body, &slice); err != nil {
 		r.logger.Error("error unmarshalling body", zap.Error(err))
+		http.Error(w, "error unmarshalling body", http.StatusBadRequest)
 		return
 	}
 
