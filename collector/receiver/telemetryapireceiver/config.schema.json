@@ -15,7 +15,12 @@
     "metrics_temporality": {
       "type": "string",
       "description": "Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.",
-      "default": ""
+      "default": "",
+      "enum": [
+        "",
+        "delta",
+        "cumulative"
+      ]
     },
     "port": {
       "type": "integer",

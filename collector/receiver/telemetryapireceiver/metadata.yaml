@@ -36,6 +36,7 @@ config:
     metrics_temporality:
       description: Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.
       type: string
+      enum: ["", delta, cumulative]
       default: ""
     export_interval_ms:
       description: Metrics export interval in milliseconds. Zero exports metrics immediately when received.

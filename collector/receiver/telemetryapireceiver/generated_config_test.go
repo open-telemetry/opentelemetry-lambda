@@ -14,6 +14,13 @@ func TestCreateDefaultConfig(t *testing.T) {
 	require.NotNil(t, cfg)
 }
 
+func TestConfigValidate_InvalidEnumMetricsTemporality(t *testing.T) {
+	cfg := createDefaultConfig().(*Config)
+	cfg.MetricsTemporality = "__invalid__"
+
+	require.ErrorContains(t, cfg.Validate(), "metrics_temporality must be one of")
+}
+
 func TestConfigValidate_MinimumExportIntervalMs(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
 	cfg.ExportIntervalMs = 0 - 1

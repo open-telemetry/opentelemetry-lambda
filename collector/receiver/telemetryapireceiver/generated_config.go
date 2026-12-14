@@ -5,6 +5,7 @@ package telemetryapireceiver
 import (
 	"errors"
 	"go.opentelemetry.io/collector/component"
+	"slices"
 )
 
 // Configuration for the AWS Lambda Telemetry API receiver.
@@ -31,6 +32,10 @@ type Config struct {
 // Validate validates the Config fields.
 func (c *Config) Validate() error {
 	var err error
+
+	if !slices.Contains([]string{"", "delta", "cumulative"}, c.MetricsTemporality) {
+		err = errors.Join(err, errors.New("metrics_temporality must be one of [delta, cumulative]"))
+	}
 
 	if c.ExportIntervalMs < 0 {
 		err = errors.Join(err, errors.New("export_interval_ms value must be greater than or equal to 0"))
