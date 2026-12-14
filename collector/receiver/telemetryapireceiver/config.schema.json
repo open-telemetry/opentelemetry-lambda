@@ -7,14 +7,14 @@
       "default": 60000,
       "minimum": 0
     },
-    "log_body_on_decode_error": {
-      "type": "boolean",
-      "description": "Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.",
-      "default": false
-    },
     "log_report": {
       "type": "boolean",
       "description": "Include platform.report events in the exported logs.",
+      "default": false
+    },
+    "log_request_body": {
+      "type": "boolean",
+      "description": "Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.",
       "default": false
     },
     "metrics_temporality": {

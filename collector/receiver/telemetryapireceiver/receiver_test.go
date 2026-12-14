@@ -46,8 +46,8 @@ func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
 		t.Run(fmt.Sprintf("capture_body_%t", captureBody), func(t *testing.T) {
 			core, observedLogs := observer.New(zap.ErrorLevel)
 			r := &telemetryAPIReceiver{
-				logger:               zap.New(core),
-				logBodyOnDecodeError: captureBody,
+				logger:         zap.New(core),
+				logRequestBody: captureBody,
 			}
 
 			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
@@ -57,13 +57,13 @@ func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
 			require.Equal(t, http.StatusOK, response.Code)
 			require.Len(t, observedLogs.All(), 1)
 			fields := observedLogs.All()[0].ContextMap()
-			require.EqualValues(t, len(body), fields["body_bytes"])
-			require.Contains(t, fields, "error_type")
-			require.Contains(t, fields, "decode_offset")
+			require.EqualValues(t, len(body), fields["http.request.body.size"])
+			require.Equal(t, "encoding/json.SyntaxError", fields["exception.type"])
+			require.Contains(t, fields, "json.decode.offset")
 			if captureBody {
-				require.Equal(t, body, fields["body"])
+				require.Equal(t, body, fields["http.request.body.content"])
 			} else {
-				require.NotContains(t, fields, "body")
+				require.NotContains(t, fields, "http.request.body.content")
 			}
 		})
 	}

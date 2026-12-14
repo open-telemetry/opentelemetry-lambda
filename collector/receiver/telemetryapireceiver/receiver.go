@@ -24,6 +24,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -90,6 +91,7 @@ type telemetryAPIReceiver struct {
 	metricsConfig           metadata.MetricsConfig
 	logsConfig              metadata.LogsBuilderConfig
 	logBodyOnDecodeError    bool
+	logRequestBody          bool
 	exportInterval          time.Duration
 	stopCh                  chan struct{}
 	wg                      sync.WaitGroup
@@ -259,20 +261,20 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	var slice []event
 	if err := json.Unmarshal(body, &slice); err != nil {
 		fields := []zap.Field{
-			zap.String("error_type", fmt.Sprintf("%T", err)),
-			zap.Int("body_bytes", len(body)),
+			zap.String(string(semconv.ExceptionTypeKey), semanticErrorType(err)),
+			zap.Int(string(semconv.HTTPRequestBodySizeKey), len(body)),
 		}
 		var syntaxErr *json.SyntaxError
 		if errors.As(err, &syntaxErr) {
-			fields = append(fields, zap.Int64("decode_offset", syntaxErr.Offset))
+			fields = append(fields, zap.Int64("json.decode.offset", syntaxErr.Offset))
 		} else {
 			var typeErr *json.UnmarshalTypeError
 			if errors.As(err, &typeErr) {
-				fields = append(fields, zap.Int64("decode_offset", typeErr.Offset))
+				fields = append(fields, zap.Int64("json.decode.offset", typeErr.Offset))
 			}
 		}
-		if r.logBodyOnDecodeError {
-			fields = append(fields, zap.ByteString("body", body))
+		if r.logRequestBody {
+			fields = append(fields, zap.ByteString("http.request.body.content", body))
 		}
 		r.logger.Error("error unmarshalling body", fields...)
 		return
@@ -369,6 +371,17 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 
 	r.logger.Debug("logEvents received", zap.Int("count", len(slice)), zap.Int64("queue_length", r.queue.Len()))
 	slice = nil
+}
+
+func semanticErrorType(err error) string {
+	t := reflect.TypeOf(err)
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if pkgPath := t.PkgPath(); pkgPath != "" {
+		return pkgPath + "." + t.Name()
+	}
+	return t.String()
 }
 
 func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{}) string {
@@ -868,7 +881,7 @@ func newTelemetryAPIReceiver(
 		logsConfig:             cfg.LogsBuilderConfig,
 		lambdaManagedInstances: lambdaManagedInstances,
 		logReport:            cfg.LogReport,
-		logBodyOnDecodeError: cfg.LogBodyOnDecodeError,
+		logRequestBody:         cfg.LogRequestBody,
 		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:                 make(chan struct{}),
 	}, nil

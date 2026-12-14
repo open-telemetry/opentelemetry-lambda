@@ -32,8 +32,8 @@ type Config struct {
 	// ExportIntervalMs metrics export interval in milliseconds. Zero exports metrics immediately when received.
 	ExportIntervalMs int `mapstructure:"export_interval_ms"`
 
-	// LogBodyOnDecodeError include the raw request body in JSON decode error logs. The body may contain sensitive function logs.
-	LogBodyOnDecodeError bool `mapstructure:"log_body_on_decode_error"`
+	// LogRequestBody include the raw request body in JSON decode error logs. The body may contain sensitive function logs.
+	LogRequestBody bool `mapstructure:"log_request_body"`
 
 	// prevent unkeyed literal initialization
 	_ struct{}
@@ -64,5 +64,6 @@ func createDefaultConfig() component.Config {
 		MetricsTemporality:   "",
 		ExportIntervalMs:     60000,
 		LogBodyOnDecodeError: false,
+		LogRequestBody:     false,
 	}
 }

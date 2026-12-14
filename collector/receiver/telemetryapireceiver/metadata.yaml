@@ -55,7 +55,7 @@ config:
       type: int
       minimum: 0
       default: 60000
-    log_body_on_decode_error:
+    log_request_body:
       description: Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.
       type: bool
       default: false
