@@ -163,8 +163,8 @@ func TestMetricsBuilder(t *testing.T) {
 					dp := mi.Histogram().DataPoints().At(0)
 					assert.Equal(t, start, dp.StartTimestamp())
 					assert.Equal(t, ts, dp.Timestamp())
-					assert.Equal(t, pmetric.NumberDataPointValueTypeDouble, dp.ValueType())
-					assert.InDelta(t, float64(1), dp.DoubleValue(), 0.01)
+					assert.Equal(t, uint64(1), dp.Count())
+					assert.InDelta(t, float64(1), dp.Sum(), 0.01)
 				case "faas.invocations":
 					assert.False(t, validatedMetrics["faas.invocations"], "Found a duplicate in the metrics slice: faas.invocations")
 					validatedMetrics["faas.invocations"] = true
@@ -190,8 +190,8 @@ func TestMetricsBuilder(t *testing.T) {
 					dp := mi.Histogram().DataPoints().At(0)
 					assert.Equal(t, start, dp.StartTimestamp())
 					assert.Equal(t, ts, dp.Timestamp())
-					assert.Equal(t, pmetric.NumberDataPointValueTypeDouble, dp.ValueType())
-					assert.InDelta(t, float64(1), dp.DoubleValue(), 0.01)
+					assert.Equal(t, uint64(1), dp.Count())
+					assert.InDelta(t, float64(1), dp.Sum(), 0.01)
 				case "faas.mem_usage":
 					assert.False(t, validatedMetrics["faas.mem_usage"], "Found a duplicate in the metrics slice: faas.mem_usage")
 					validatedMetrics["faas.mem_usage"] = true
@@ -203,8 +203,8 @@ func TestMetricsBuilder(t *testing.T) {
 					dp := mi.Histogram().DataPoints().At(0)
 					assert.Equal(t, start, dp.StartTimestamp())
 					assert.Equal(t, ts, dp.Timestamp())
-					assert.Equal(t, pmetric.NumberDataPointValueTypeDouble, dp.ValueType())
-					assert.InDelta(t, float64(1), dp.DoubleValue(), 0.01)
+					assert.Equal(t, uint64(1), dp.Count())
+					assert.InDelta(t, float64(1), dp.Sum(), 0.01)
 				case "faas.timeouts":
 					assert.False(t, validatedMetrics["faas.timeouts"], "Found a duplicate in the metrics slice: faas.timeouts")
 					validatedMetrics["faas.timeouts"] = true

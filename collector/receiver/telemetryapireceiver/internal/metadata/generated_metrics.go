@@ -9,6 +9,7 @@ import (
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/strmatch"
 	conventions "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"sort"
 	"time"
 )
 
@@ -162,6 +163,22 @@ func newMetricFaasErrors(cfg FaasErrorsMetricConfig) metricFaasErrors {
 	return m
 }
 
+var (
+	faasDurationHistogramBoundaries = []float64{0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10}
+	faasMemUsageHistogramBoundaries = []float64{16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 805306368, 1073741824, 2147483648, 3221225472, 4294967296, 6442450944, 8589934592}
+)
+
+func recordHistogramDataPoint(dp pmetric.HistogramDataPoint, start, ts pcommon.Timestamp, value float64, bounds []float64) {
+	dp.SetStartTimestamp(start)
+	dp.SetTimestamp(ts)
+	dp.SetCount(1)
+	dp.SetSum(value)
+	dp.ExplicitBounds().FromRaw(bounds)
+	bucketCounts := make([]uint64, len(bounds)+1)
+	bucketCounts[sort.SearchFloat64s(bounds, value)] = 1
+	dp.BucketCounts().FromRaw(bucketCounts)
+}
+
 type metricFaasInitDuration struct {
 	data     pmetric.Metric               // data buffer for generated metric.
 	config   FaasInitDurationMetricConfig // metric config provided by user.
@@ -184,7 +201,7 @@ func (m *metricFaasInitDuration) recordDataPoint(start pcommon.Timestamp, ts pco
 	dp := m.data.Histogram().DataPoints().AppendEmpty()
 	dp.SetStartTimestamp(start)
 	dp.SetTimestamp(ts)
-	dp.SetDoubleValue(val)
+	recordHistogramDataPoint(dp, start, ts, val, faasDurationHistogramBoundaries)
 }
 
 // updateCapacity saves max length of data point slices that will be used for the slice capacity.
@@ -287,7 +304,7 @@ func (m *metricFaasInvokeDuration) recordDataPoint(start pcommon.Timestamp, ts p
 	dp := m.data.Histogram().DataPoints().AppendEmpty()
 	dp.SetStartTimestamp(start)
 	dp.SetTimestamp(ts)
-	dp.SetDoubleValue(val)
+	recordHistogramDataPoint(dp, start, ts, val, faasDurationHistogramBoundaries)
 }
 
 // updateCapacity saves max length of data point slices that will be used for the slice capacity.
@@ -338,7 +355,7 @@ func (m *metricFaasMemUsage) recordDataPoint(start pcommon.Timestamp, ts pcommon
 	dp := m.data.Histogram().DataPoints().AppendEmpty()
 	dp.SetStartTimestamp(start)
 	dp.SetTimestamp(ts)
-	dp.SetDoubleValue(val)
+	recordHistogramDataPoint(dp, start, ts, val, faasMemUsageHistogramBoundaries)
 }
 
 // updateCapacity saves max length of data point slices that will be used for the slice capacity.
