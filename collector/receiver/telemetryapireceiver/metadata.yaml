@@ -1,0 +1,20 @@
+display_name: Telemetry API Receiver
+type: telemetryapi
+description: |
+  This receiver subscribes to the AWS Lambda Telemetry API and converts platform, function, and extension events
+  into OpenTelemetry traces, metrics, and logs.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: receiver
+  stability:
+    development: [traces, metrics, logs]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]
+
+tests:
+  # Starting this receiver requires a live Lambda Telemetry API endpoint.
+  skip_lifecycle: true

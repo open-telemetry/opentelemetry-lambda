@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/sharedcomponent"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
@@ -26,7 +27,6 @@ import (
 
 const (
 	typeStr               = "telemetryapi"
-	stability             = component.StabilityLevelDevelopment
 	defaultPort           = 0
 	defaultExportInterval = 60000
 	platform              = "platform"
@@ -35,12 +35,17 @@ const (
 )
 
 var (
-	Type                     = component.MustNewType(typeStr)
+	Type                     = metadata.Type
 	errConfigNotTelemetryAPI = errors.New("config was not a Telemetry API receiver config")
 )
 
 // NewFactory creates a new receiver factory
-func NewFactory(extensionID string) receiver.Factory {
+func NewFactory(extensionIDs ...string) receiver.Factory {
+	var extensionID string
+	if len(extensionIDs) > 0 {
+		extensionID = extensionIDs[0]
+	}
+
 	return receiver.NewFactory(
 		Type,
 		func() component.Config {
@@ -51,9 +56,9 @@ func NewFactory(extensionID string) receiver.Factory {
 				ExportInterval: defaultExportInterval,
 			}
 		},
-		receiver.WithTraces(createTracesReceiver, stability),
-		receiver.WithMetrics(createMetricsReceiver, stability),
-		receiver.WithLogs(createLogsReceiver, stability))
+		receiver.WithTraces(createTracesReceiver, metadata.TracesStability),
+		receiver.WithMetrics(createMetricsReceiver, metadata.MetricsStability),
+		receiver.WithLogs(createLogsReceiver, metadata.LogsStability))
 }
 
 func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Traces) (receiver.Traces, error) {
