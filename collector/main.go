@@ -24,9 +24,9 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/confmap/providers/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/lifecycle"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 )
 
 var (
@@ -50,13 +50,9 @@ func main() {
 	logger.Info("Launching OpenTelemetry Lambda extension", zap.String("version", Version))
 
 	ctx := context.Background()
-	initType := lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar)
-	extensionClient, res, err := telemetryapi.Register(ctx, logger, initType)
-	if err != nil {
-		logger.Fatal("Cannot register extension", zap.Error(err))
-	}
+	_, extensionID, enableListener := awslambdaprovider.Register(ctx, logger)
 
-	ctx, lm := lifecycle.NewManager(ctx, logger, Version, startTime, initType, extensionClient, res)
+	ctx, lm := lifecycle.NewManager(ctx, logger, Version, startTime, extensionID, enableListener)
 
 	// Set the new lifecycle manager as the lifecycle notifier for all other components.
 	lambdalifecycle.SetNotifier(lm)

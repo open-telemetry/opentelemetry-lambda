@@ -12,7 +12,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package telemetryapi
+// Package awslambdaprovider holds the Lambda setup that a future confmap
+// provider will use to supply config options.
+package awslambdaprovider
 
 import (
 	"context"
@@ -32,25 +34,25 @@ var (
 )
 
 // Register registers the extension with the Lambda Extensions API for the
-// events that initType needs, and writes the account ID symlink. It returns
-// the registered client and the registration response.
-func Register(ctx context.Context, logger *zap.Logger, initType lambdalifecycle.InitType) (*extensionapi.Client, *extensionapi.RegisterResponse, error) {
-	var extensionEvents []extensionapi.EventType
-	if initType == lambdalifecycle.LambdaManagedInstances {
-		extensionEvents = []extensionapi.EventType{extensionapi.Shutdown}
-	} else {
+// events the init type needs and writes the account ID symlink. It returns the
+// account ID, the extension ID and whether the Telemetry API listener should
+// run, which is not the case for Lambda Managed Instances.
+func Register(ctx context.Context, logger *zap.Logger) (accountID, extensionID string, enableListener bool) {
+	enableListener = lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar) != lambdalifecycle.LambdaManagedInstances
+
+	extensionEvents := []extensionapi.EventType{extensionapi.Shutdown}
+	if enableListener {
 		extensionEvents = []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
 	}
 
-	extensionClient := extensionapi.NewClient(logger, os.Getenv("AWS_LAMBDA_RUNTIME_API"), extensionEvents)
-	res, err := extensionClient.Register(ctx, extensionName)
+	res, err := extensionapi.NewClient(logger, "").Register(ctx, extensionName, extensionEvents)
 	if err != nil {
-		return nil, nil, err
+		logger.Fatal("Cannot register extension", zap.Error(err))
 	}
 
 	writeAccountIDSymlink(logger, res.AccountID)
 
-	return extensionClient, res, nil
+	return res.AccountID, res.ExtensionID, enableListener
 }
 
 func writeAccountIDSymlink(logger *zap.Logger, accountID string) {

@@ -46,11 +46,10 @@ type manager struct {
 	listener           *telemetryapi.Listener
 	wg                 sync.WaitGroup
 	lifecycleListeners []lambdalifecycle.Listener
-	initType           lambdalifecycle.InitType
 	startTime          time.Time
 }
 
-func NewManager(ctx context.Context, logger *zap.Logger, version string, startTime time.Time, initType lambdalifecycle.InitType, extensionClient *extensionapi.Client, res *extensionapi.RegisterResponse) (context.Context, *manager) {
+func NewManager(ctx context.Context, logger *zap.Logger, version string, startTime time.Time, extensionID string, enableListener bool) (context.Context, *manager) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	sigs := make(chan os.Signal, 1)
@@ -62,7 +61,7 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 	}()
 
 	var listener *telemetryapi.Listener
-	if initType != lambdalifecycle.LambdaManagedInstances {
+	if enableListener {
 		listener = telemetryapi.NewListener(logger)
 		addr, err := listener.Start()
 		if err != nil {
@@ -70,7 +69,7 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 		}
 
 		telemetryClient := telemetryapi.NewClient(logger)
-		_, err = telemetryClient.Subscribe(ctx, []telemetryapi.EventType{telemetryapi.Platform}, res.ExtensionID, addr)
+		_, err = telemetryClient.Subscribe(ctx, []telemetryapi.EventType{telemetryapi.Platform}, extensionID, addr)
 		if err != nil {
 			logger.Fatal("Cannot register Telemetry API client", zap.Error(err))
 		}
@@ -78,13 +77,12 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 
 	lm := &manager{
 		logger:          logger.Named("lifecycle.manager"),
-		extensionClient: extensionClient,
+		extensionClient: extensionapi.NewClient(logger, extensionID),
 		listener:        listener,
-		initType:        initType,
 		startTime:       startTime,
 	}
 
-	factories, _ := lambdacomponents.Components(res.ExtensionID)
+	factories, _ := lambdacomponents.Components(extensionID)
 	lm.collector = collector.NewCollector(logger, factories, version)
 
 	return ctx, lm

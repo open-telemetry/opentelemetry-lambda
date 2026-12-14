@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package telemetryapi
+package awslambdaprovider
 
 import (
 	"context"
@@ -26,6 +26,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
@@ -34,19 +36,22 @@ import (
 
 func TestRegister(t *testing.T) {
 	tests := []struct {
-		name       string
-		initType   lambdalifecycle.InitType
-		wantEvents []extensionapi.EventType
+		name               string
+		initType           lambdalifecycle.InitType
+		wantEvents         []extensionapi.EventType
+		wantEnableListener bool
 	}{
 		{
-			name:       "on-demand registers for invoke and shutdown",
-			initType:   lambdalifecycle.OnDemand,
-			wantEvents: []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown},
+			name:               "on-demand registers for invoke and shutdown",
+			initType:           lambdalifecycle.OnDemand,
+			wantEvents:         []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown},
+			wantEnableListener: true,
 		},
 		{
-			name:       "managed instances registers for shutdown only",
-			initType:   lambdalifecycle.LambdaManagedInstances,
-			wantEvents: []extensionapi.EventType{extensionapi.Shutdown},
+			name:               "managed instances registers for shutdown only",
+			initType:           lambdalifecycle.LambdaManagedInstances,
+			wantEvents:         []extensionapi.EventType{extensionapi.Shutdown},
+			wantEnableListener: false,
 		},
 	}
 
@@ -68,11 +73,12 @@ func TestRegister(t *testing.T) {
 			u, err := url.Parse(server.URL)
 			require.NoError(t, err)
 			t.Setenv("AWS_LAMBDA_RUNTIME_API", u.Host)
+			t.Setenv(lambdalifecycle.InitTypeEnvVar, tt.initType.String())
 
-			client, res, err := Register(context.Background(), zaptest.NewLogger(t), tt.initType)
-			require.NoError(t, err)
-			require.NotNil(t, client)
-			assert.Equal(t, "test-ext-id", res.ExtensionID)
+			accountID, extensionID, enableListener := Register(context.Background(), zaptest.NewLogger(t))
+			assert.Empty(t, accountID)
+			assert.Equal(t, "test-ext-id", extensionID)
+			assert.Equal(t, tt.wantEnableListener, enableListener)
 			assert.Equal(t, tt.wantEvents, gotEvents)
 		})
 	}
@@ -88,10 +94,9 @@ func TestRegisterError(t *testing.T) {
 	require.NoError(t, err)
 	t.Setenv("AWS_LAMBDA_RUNTIME_API", u.Host)
 
-	client, res, err := Register(context.Background(), zaptest.NewLogger(t), lambdalifecycle.OnDemand)
-	assert.Error(t, err)
-	assert.Nil(t, client)
-	assert.Nil(t, res)
+	// Register logs at fatal level on failure; panic instead of exiting so the test can see it.
+	logger := zaptest.NewLogger(t, zaptest.WrapOptions(zap.WithFatalHook(zapcore.WriteThenPanic)))
+	assert.Panics(t, func() { Register(context.Background(), logger) })
 }
 
 func TestWriteAccountIDSymlink(t *testing.T) {

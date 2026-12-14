@@ -36,6 +36,12 @@ import (
 
 const startupCompleteMsg = "OpenTelemetry Lambda extension startup complete"
 
+// newTestClient returns an extension API client for the runtime API at host.
+func newTestClient(t *testing.T, logger *zap.Logger, host string) *extensionapi.Client {
+	t.Setenv("AWS_LAMBDA_RUNTIME_API", host)
+	return extensionapi.NewClient(logger, "")
+}
+
 func TestRunLogsStartupDuration(t *testing.T) {
 	shutdownServer := func(t *testing.T) *httptest.Server {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -48,7 +54,6 @@ func TestRunLogsStartupDuration(t *testing.T) {
 		t.Cleanup(server.Close)
 		return server
 	}
-	extensionEventTypes := []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
 
 	t.Run("emits a single startup-complete log with a startup_duration field", func(t *testing.T) {
 		core, logs := observer.New(zap.InfoLevel)
@@ -62,7 +67,7 @@ func TestRunLogsStartupDuration(t *testing.T) {
 			collector:       &MockCollector{},
 			logger:          logger,
 			listener:        telemetryapi.NewListener(logger),
-			extensionClient: extensionapi.NewClient(logger, u.Host, extensionEventTypes),
+			extensionClient: newTestClient(t, logger, u.Host),
 			startTime:       time.Now(),
 		}
 		require.NoError(t, lm.Run(context.Background()))
@@ -89,7 +94,7 @@ func TestRunLogsStartupDuration(t *testing.T) {
 		lm := manager{
 			collector:       &MockCollector{err: fmt.Errorf("test start error")},
 			logger:          logger,
-			extensionClient: extensionapi.NewClient(logger, "", extensionEventTypes),
+			extensionClient: newTestClient(t, logger, ""),
 			startTime:       time.Now(),
 		}
 		require.Error(t, lm.Run(context.Background()))
@@ -123,12 +128,11 @@ func TestRun(t *testing.T) {
 	u, err := url.Parse(server.URL)
 	require.NoError(t, err)
 
-	extensionEventTypes := []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
 	// test with an error
 	lm := manager{
 		collector:       &MockCollector{err: fmt.Errorf("test start error")},
 		logger:          logger,
-		extensionClient: extensionapi.NewClient(logger, "", extensionEventTypes),
+		extensionClient: newTestClient(t, logger, ""),
 	}
 	require.Error(t, lm.Run(ctx))
 	// test with no waitgroup
@@ -136,7 +140,7 @@ func TestRun(t *testing.T) {
 		collector:       &MockCollector{},
 		logger:          logger,
 		listener:        telemetryapi.NewListener(logger),
-		extensionClient: extensionapi.NewClient(logger, u.Host, extensionEventTypes),
+		extensionClient: newTestClient(t, logger, u.Host),
 	}
 	require.NoError(t, lm.Run(ctx))
 	// test with waitgroup counter incremented
@@ -159,7 +163,7 @@ func TestRun(t *testing.T) {
 	defer synchronizedServer.Close()
 	synchronizedURL, err := url.Parse(synchronizedServer.URL)
 	require.NoError(t, err)
-	lm.extensionClient = extensionapi.NewClient(logger, synchronizedURL.Host, extensionEventTypes)
+	lm.extensionClient = newTestClient(t, logger, synchronizedURL.Host)
 	lm.wg.Add(1)
 	runErr := make(chan error, 1)
 	go func() {
@@ -227,7 +231,7 @@ func TestProcessEvents(t *testing.T) {
 				collector:       &MockCollector{err: tc.collectorError},
 				logger:          logger,
 				listener:        telemetryapi.NewListener(logger),
-				extensionClient: extensionapi.NewClient(logger, u.Host, []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}),
+				extensionClient: newTestClient(t, logger, u.Host),
 			}
 			lm.wg.Add(1)
 			if tc.err != nil {
