@@ -17,6 +17,7 @@ package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,6 +68,22 @@ func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
 		})
 	}
 }
+
+func TestBodyReadErrorReturnsBadRequest(t *testing.T) {
+	r := &telemetryAPIReceiver{logger: zap.NewNop()}
+	request := httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Body = errorReadCloser{}
+	response := httptest.NewRecorder()
+
+	r.httpHandler(response, request)
+
+	require.Equal(t, http.StatusBadRequest, response.Code)
+}
+
+type errorReadCloser struct{}
+
+func (errorReadCloser) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
+func (errorReadCloser) Close() error             { return nil }
 
 func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {
