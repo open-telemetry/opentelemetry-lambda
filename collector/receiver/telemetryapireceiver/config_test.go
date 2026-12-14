@@ -46,7 +46,7 @@ func TestLoadConfig(t *testing.T) {
 		{
 			name:     "default",
 			id:       component.NewID(component.MustNewType("telemetryapi")),
-			expected: NewFactory("extensionID").CreateDefaultConfig(),
+			expected: NewFactory().CreateDefaultConfig(),
 		},
 		{
 			name:     "all types",
@@ -105,7 +105,7 @@ func TestLoadConfig(t *testing.T) {
 			cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
 			require.NoError(t, err)
 
-			factory := NewFactory("extensionID")
+			factory := NewFactory()
 			cfg := factory.CreateDefaultConfig()
 
 			sub, err := cm.Sub(tt.id.String())

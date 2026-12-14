@@ -37,12 +37,16 @@ var (
 )
 
 // NewFactory creates a new receiver factory
-func NewFactory(extensionIDs ...string) receiver.Factory {
-	var extensionID string
-	if len(extensionIDs) > 0 {
-		extensionID = extensionIDs[0]
-	}
+func NewFactory() receiver.Factory {
+	return newFactory("")
+}
 
+// NewFactoryWithExtensionID creates the Lambda-specific Telemetry API receiver factory.
+func NewFactoryWithExtensionID(extensionID string) receiver.Factory {
+	return newFactory(extensionID)
+}
+
+func newFactory(extensionID string) receiver.Factory {
 	return receiver.NewFactory(
 		Type,
 		createDefaultConfig,
