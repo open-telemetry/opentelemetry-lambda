@@ -30,7 +30,12 @@
     "types": {
       "type": "array",
       "items": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+          "platform",
+          "function",
+          "extension"
+        ]
       },
       "description": "Telemetry API event types to subscribe to: platform, function, or extension.",
       "default": [

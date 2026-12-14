@@ -28,6 +28,7 @@ config:
       type: slice
       values:
         type: string
+        enum: [platform, function, extension]
       default: [platform, function, extension]
     log_report:
       description: Include platform.report events in the exported logs.

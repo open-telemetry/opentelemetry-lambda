@@ -14,10 +14,7 @@
 
 package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver"
 
-import (
-	"fmt"
-	"strings"
-)
+import "fmt"
 
 func validateReceiverConfig(cfg *Config) error {
 	if err := cfg.Validate(); err != nil {
@@ -26,12 +23,6 @@ func validateReceiverConfig(cfg *Config) error {
 	for _, eventType := range cfg.Types {
 		if eventType != platform && eventType != function && eventType != extension {
 			return fmt.Errorf("unknown extension type: %s", eventType)
-		}
-	}
-	if cfg.MetricsTemporality != "" {
-		temporality := strings.ToLower(cfg.MetricsTemporality)
-		if temporality != "delta" && temporality != "cumulative" {
-			return fmt.Errorf("unknown metrics temporality: %s", cfg.MetricsTemporality)
 		}
 	}
 	return nil
