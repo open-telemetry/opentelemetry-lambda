@@ -32,20 +32,19 @@ func TestNewFactory(t *testing.T) {
 		{
 			desc: "creates a new factory with correct type",
 			testFunc: func(t *testing.T) {
-				factory := NewFactory("test")
-				require.EqualValues(t, typeStr, factory.Type().String())
+				factory := NewFactory()
+				require.EqualValues(t, "telemetryapi", factory.Type().String())
 			},
 		},
 		{
 			desc: "creates a new factory with valid default config",
 			testFunc: func(t *testing.T) {
-				factory := NewFactory("test")
+				factory := NewFactory()
 
 				var expectedCfg component.Config = &Config{
-					extensionID:    "test",
-					Port:           defaultPort,
-					Types:          []string{platform, function, extension},
-					ExportInterval: defaultExportInterval,
+					Port:             0,
+					Types:            []string{platform, function, extension},
+					ExportIntervalMs: 60000,
 				}
 
 				require.Equal(t, expectedCfg, factory.CreateDefaultConfig())
@@ -54,7 +53,7 @@ func TestNewFactory(t *testing.T) {
 		{
 			desc: "creates a new factory and CreateTracesReceiver returns no error",
 			testFunc: func(t *testing.T) {
-				factory := NewFactory("test")
+				factory := NewFactoryWithExtensionID("test")
 				cfg := factory.CreateDefaultConfig()
 				_, err := factory.CreateTraces(
 					context.Background(),
@@ -68,7 +67,7 @@ func TestNewFactory(t *testing.T) {
 		{
 			desc: "creates a new factory and CreateTracesReceiver returns error with incorrect config",
 			testFunc: func(t *testing.T) {
-				factory := NewFactory("test")
+				factory := NewFactory()
 				_, err := factory.CreateTraces(
 					context.Background(),
 					receivertest.NewNopSettings(Type),

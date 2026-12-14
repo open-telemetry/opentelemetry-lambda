@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "properties": {
+    "export_interval_ms": {
+      "type": "integer",
+      "description": "Metrics export interval in milliseconds. Zero exports metrics immediately when received.",
+      "default": 60000,
+      "minimum": 0
+    },
+    "log_report": {
+      "type": "boolean",
+      "description": "Include platform.report events in the exported logs.",
+      "default": false
+    },
+    "metrics_temporality": {
+      "type": "string",
+      "description": "Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.",
+      "default": "",
+      "enum": [
+        "",
+        "delta",
+        "cumulative"
+      ]
+    },
+    "port": {
+      "type": "integer",
+      "description": "HTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.",
+      "default": 0
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "platform",
+          "function",
+          "extension"
+        ]
+      },
+      "description": "Telemetry API event types to subscribe to: platform, function, or extension.",
+      "default": [
+        "platform",
+        "function",
+        "extension"
+      ]
+    }
+  },
+  "$id": "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "receiver/telemetryapi",
+  "description": "Configuration for the AWS Lambda Telemetry API receiver."
+}

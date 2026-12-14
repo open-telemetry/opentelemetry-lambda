@@ -815,14 +815,13 @@ func newTelemetryAPIReceiver(
 	return &telemetryAPIReceiver{
 		logger:             set.Logger,
 		queue:              queue.New(initialQueueSize),
-		extensionID:        cfg.extensionID,
 		port:               cfg.Port,
 		types:              subscribedTypes,
 		resource:           r,
 		faaSMetricBuilders: NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
 		lambdaInitType:     lambdaInitType,
 		logReport:          cfg.LogReport,
-		exportInterval:     time.Duration(cfg.ExportInterval) * time.Millisecond,
+		exportInterval:     time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:             make(chan struct{}),
 	}, nil
 }

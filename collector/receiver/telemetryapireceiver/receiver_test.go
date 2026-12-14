@@ -166,7 +166,7 @@ func TestRecordMetrics(t *testing.T) {
 
 func TestMetricTimestampMatchesEventTime(t *testing.T) {
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 60000},
+		&Config{ExportIntervalMs: 60000},
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -227,7 +227,7 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 func TestFlushMetricsIntervalImmediate(t *testing.T) {
 	// Test immediate flush when interval = 0
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 0},
+		&Config{ExportIntervalMs: 0},
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -242,7 +242,7 @@ func TestFlushMetricsIntervalImmediate(t *testing.T) {
 func TestFlushMetricsIntervalDelayed(t *testing.T) {
 	// Test delayed flush when interval > 0
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 60000},
+		&Config{ExportIntervalMs: 60000},
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -260,7 +260,7 @@ func TestFlushMetricsIntervalDelayed(t *testing.T) {
 
 func TestShutdownFlushesMetrics(t *testing.T) {
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 60000},
+		&Config{ExportIntervalMs: 60000},
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)

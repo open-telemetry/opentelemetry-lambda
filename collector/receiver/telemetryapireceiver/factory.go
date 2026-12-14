@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/sharedcomponent"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
@@ -25,70 +26,86 @@ import (
 )
 
 const (
-	typeStr               = "telemetryapi"
-	stability             = component.StabilityLevelDevelopment
-	defaultPort           = 0
-	defaultExportInterval = 60000
-	platform              = "platform"
-	function              = "function"
-	extension             = "extension"
+	platform  = "platform"
+	function  = "function"
+	extension = "extension"
 )
 
 var (
-	Type                     = component.MustNewType(typeStr)
+	Type                     = metadata.Type
 	errConfigNotTelemetryAPI = errors.New("config was not a Telemetry API receiver config")
 )
 
 // NewFactory creates a new receiver factory
-func NewFactory(extensionID string) receiver.Factory {
-	return receiver.NewFactory(
-		Type,
-		func() component.Config {
-			return &Config{
-				extensionID:    extensionID,
-				Port:           defaultPort,
-				Types:          []string{platform, function, extension},
-				ExportInterval: defaultExportInterval,
-			}
-		},
-		receiver.WithTraces(createTracesReceiver, stability),
-		receiver.WithMetrics(createMetricsReceiver, stability),
-		receiver.WithLogs(createLogsReceiver, stability))
+func NewFactory() receiver.Factory {
+	return newFactory("")
 }
 
-func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Traces) (receiver.Traces, error) {
+// NewFactoryWithExtensionID creates the Lambda-specific Telemetry API receiver factory.
+func NewFactoryWithExtensionID(extensionID string) receiver.Factory {
+	return newFactory(extensionID)
+}
+
+func newFactory(extensionID string) receiver.Factory {
+	return receiver.NewFactory(
+		Type,
+		createDefaultConfig,
+		receiver.WithTraces(func(ctx context.Context, params receiver.Settings, cfg component.Config, next consumer.Traces) (receiver.Traces, error) {
+			return createTracesReceiver(ctx, params, cfg, next, extensionID)
+		}, metadata.TracesStability),
+		receiver.WithMetrics(func(ctx context.Context, params receiver.Settings, cfg component.Config, next consumer.Metrics) (receiver.Metrics, error) {
+			return createMetricsReceiver(ctx, params, cfg, next, extensionID)
+		}, metadata.MetricsStability),
+		receiver.WithLogs(func(ctx context.Context, params receiver.Settings, cfg component.Config, next consumer.Logs) (receiver.Logs, error) {
+			return createLogsReceiver(ctx, params, cfg, next, extensionID)
+		}, metadata.LogsStability))
+}
+
+func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Traces, extensionID string) (receiver.Traces, error) {
 	cfg, ok := rConf.(*Config)
 	if !ok {
 		return nil, errConfigNotTelemetryAPI
 	}
+	if err := validateReceiverConfig(cfg); err != nil {
+		return nil, err
+	}
 	r := receivers.GetOrAdd(cfg, func() component.Component {
 		t, _ := newTelemetryAPIReceiver(cfg, params)
+		t.extensionID = extensionID
 		return t
 	})
 	r.Unwrap().(*telemetryAPIReceiver).registerTracesConsumer(next)
 	return r, nil
 }
 
-func createMetricsReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Metrics) (receiver.Metrics, error) {
+func createMetricsReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Metrics, extensionID string) (receiver.Metrics, error) {
 	cfg, ok := rConf.(*Config)
 	if !ok {
 		return nil, errConfigNotTelemetryAPI
 	}
+	if err := validateReceiverConfig(cfg); err != nil {
+		return nil, err
+	}
 	r := receivers.GetOrAdd(cfg, func() component.Component {
 		t, _ := newTelemetryAPIReceiver(cfg, params)
+		t.extensionID = extensionID
 		return t
 	})
 	r.Unwrap().(*telemetryAPIReceiver).registerMetricsConsumer(next)
 	return r, nil
 }
 
-func createLogsReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Logs) (receiver.Logs, error) {
+func createLogsReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Logs, extensionID string) (receiver.Logs, error) {
 	cfg, ok := rConf.(*Config)
 	if !ok {
 		return nil, errConfigNotTelemetryAPI
 	}
+	if err := validateReceiverConfig(cfg); err != nil {
+		return nil, err
+	}
 	r := receivers.GetOrAdd(cfg, func() component.Component {
 		t, _ := newTelemetryAPIReceiver(cfg, params)
+		t.extensionID = extensionID
 		return t
 	})
 	r.Unwrap().(*telemetryAPIReceiver).registerLogsConsumer(next)
