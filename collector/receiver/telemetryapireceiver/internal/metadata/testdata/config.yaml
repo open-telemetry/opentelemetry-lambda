@@ -1,0 +1,123 @@
+default:
+all_set:
+  metrics:
+    faas.coldstarts:
+      enabled: true
+    faas.errors:
+      enabled: true
+    faas.init_duration:
+      enabled: true
+    faas.invocations:
+      enabled: true
+    faas.invoke_duration:
+      enabled: true
+    faas.mem_usage:
+      enabled: true
+    faas.timeouts:
+      enabled: true
+  resource_attributes:
+    faas.invoked_provider:
+      enabled: true
+    faas.invoked_region:
+      enabled: true
+    faas.max_memory:
+      enabled: true
+    faas.name:
+      enabled: true
+    faas.version:
+      enabled: true
+    service.instance.id:
+      enabled: true
+    service.name:
+      enabled: true
+none_set:
+  metrics:
+    faas.coldstarts:
+      enabled: false
+    faas.errors:
+      enabled: false
+    faas.init_duration:
+      enabled: false
+    faas.invocations:
+      enabled: false
+    faas.invoke_duration:
+      enabled: false
+    faas.mem_usage:
+      enabled: false
+    faas.timeouts:
+      enabled: false
+  resource_attributes:
+    faas.invoked_provider:
+      enabled: false
+    faas.invoked_region:
+      enabled: false
+    faas.max_memory:
+      enabled: false
+    faas.name:
+      enabled: false
+    faas.version:
+      enabled: false
+    service.instance.id:
+      enabled: false
+    service.name:
+      enabled: false
+filter_set_include:
+  resource_attributes:
+    faas.invoked_provider:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+    faas.invoked_region:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+    faas.max_memory:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+    faas.name:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+    faas.version:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+    service.instance.id:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+    service.name:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+filter_set_exclude:
+  resource_attributes:
+    faas.invoked_provider:
+      enabled: true
+      metrics_exclude:
+        - strict: "aws"
+    faas.invoked_region:
+      enabled: true
+      metrics_exclude:
+        - strict: "faas.invoked_region-val"
+    faas.max_memory:
+      enabled: true
+      metrics_exclude:
+        - regexp: ".*"
+    faas.name:
+      enabled: true
+      metrics_exclude:
+        - strict: "faas.name-val"
+    faas.version:
+      enabled: true
+      metrics_exclude:
+        - strict: "faas.version-val"
+    service.instance.id:
+      enabled: true
+      metrics_exclude:
+        - strict: "service.instance.id-val"
+    service.name:
+      enabled: true
+      metrics_exclude:
+        - strict: "service.name-val"

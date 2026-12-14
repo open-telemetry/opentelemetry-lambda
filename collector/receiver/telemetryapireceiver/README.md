@@ -7,6 +7,7 @@ into OpenTelemetry traces, metrics, and logs.
 | Status        |           |
 | ------------- |-----------|
 | Stability     | [development]: traces, metrics, logs   |
+| Semantic Conventions Version | 1.40.0 |
 | Distributions | lambda |
 | Issues        | [![Open issues](https://img.shields.io/github/issues-search/open-telemetry/opentelemetry-lambda?query=is%3Aissue%20is%3Aopen%20label%3Areceiver%2Ftelemetryapi%20&label=open&color=orange&logo=opentelemetry)](https://github.com/open-telemetry/opentelemetry-lambda/issues?q=is%3Aopen+is%3Aissue+label%3Areceiver%2Ftelemetryapi) [![Closed issues](https://img.shields.io/github/issues-search/open-telemetry/opentelemetry-lambda?query=is%3Aissue%20is%3Aclosed%20label%3Areceiver%2Ftelemetryapi%20&label=closed&color=blue&logo=opentelemetry)](https://github.com/open-telemetry/opentelemetry-lambda/issues?q=is%3Aclosed+is%3Aissue+label%3Areceiver%2Ftelemetryapi) |
 | [Code Owners](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#becoming-a-code-owner)    | [@open-telemetry/lambda-extension-approvers](https://github.com/orgs/open-telemetry/teams/lambda-extension-approvers) |

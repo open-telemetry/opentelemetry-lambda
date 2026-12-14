@@ -5,6 +5,7 @@ description: |
   into OpenTelemetry traces, metrics, and logs.
 
 github_project: open-telemetry/opentelemetry-lambda
+sem_conv_version: 1.40.0
 
 status:
   disable_codecov_badge: true
@@ -19,6 +20,11 @@ config:
   description: Configuration for the AWS Lambda Telemetry API receiver.
   type: object
   properties:
+    metrics_builder_config:
+      $ref: ./internal/metadata.metrics_builder_config
+      embed: true
+      go_struct:
+        anonymous: true
     port:
       description: HTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.
       type: int
@@ -44,6 +50,130 @@ config:
       type: int
       minimum: 0
       default: 60000
+
+resource_attributes:
+  faas.invoked_provider:
+    description: Cloud provider of the invoked function.
+    type: string
+    enum: [aws]
+    enabled: true
+    semantic_convention:
+      ref: faas.md#faas-invoked-provider
+  faas.invoked_region:
+    description: Cloud region of the invoked function, when AWS_REGION is set.
+    type: string
+    enabled: true
+    semantic_convention:
+      ref: faas.md#faas-invoked-region
+  faas.max_memory:
+    description: Memory available to the function, in bytes, when AWS_LAMBDA_FUNCTION_MEMORY_SIZE is set.
+    type: int
+    enabled: true
+    semantic_convention:
+      ref: faas.md#faas-max-memory
+  faas.name:
+    description: Name of the Lambda function, when AWS_LAMBDA_FUNCTION_NAME is set.
+    type: string
+    enabled: true
+    semantic_convention:
+      ref: faas.md#faas-name
+  faas.version:
+    description: Version of the Lambda function, when AWS_LAMBDA_FUNCTION_VERSION is set.
+    type: string
+    enabled: true
+    semantic_convention:
+      ref: faas.md#faas-version
+  service.instance.id:
+    description: Service instance identifier provided by the collector resource, when available.
+    type: string
+    enabled: true
+    semantic_convention:
+      ref: service.md#service-instance-id
+  service.name:
+    description: Service name from OTEL_SERVICE_NAME or the Lambda function name, with a fallback when neither is set.
+    type: string
+    enabled: true
+    semantic_convention:
+      ref: service.md#service-name
+
+metrics:
+  faas.coldstarts:
+    enabled: true
+    description: Number of invocation cold starts.
+    unit: "{coldstart}"
+    stability: development
+    sum:
+      value_type: int
+      monotonic: true
+      aggregation_temporality: cumulative
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faascoldstarts
+  faas.errors:
+    enabled: true
+    description: Number of invocation errors.
+    unit: "{error}"
+    stability: development
+    sum:
+      value_type: int
+      monotonic: true
+      aggregation_temporality: cumulative
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faaserrors
+  faas.init_duration:
+    enabled: true
+    description: Measures the duration of the function's initialization, such as a cold start.
+    unit: s
+    stability: development
+    histogram:
+      value_type: double
+      aggregation_temporality: cumulative
+      bucket_boundaries: [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10]
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faasinit_duration
+  faas.invocations:
+    enabled: true
+    description: Number of successful invocations.
+    unit: "{invocation}"
+    stability: development
+    sum:
+      value_type: int
+      monotonic: true
+      aggregation_temporality: cumulative
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faasinvocations
+  faas.invoke_duration:
+    enabled: true
+    description: Measures the duration of the function's logic execution.
+    unit: s
+    stability: development
+    histogram:
+      value_type: double
+      aggregation_temporality: cumulative
+      bucket_boundaries: [0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10]
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faasinvoke_duration
+  faas.mem_usage:
+    enabled: true
+    description: Distribution of maximum memory usage per invocation.
+    unit: By
+    stability: development
+    histogram:
+      value_type: double
+      aggregation_temporality: cumulative
+      bucket_boundaries: [16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 805306368, 1073741824, 2147483648, 3221225472, 4294967296, 6442450944, 8589934592]
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faasmem_usage
+  faas.timeouts:
+    enabled: true
+    description: Number of invocation timeouts.
+    unit: "{timeout}"
+    stability: development
+    sum:
+      value_type: int
+      monotonic: true
+      aggregation_temporality: cumulative
+    semantic_convention:
+      ref: faas/faas-metrics.md#metric-faastimeouts
 
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.

@@ -1,0 +1,9 @@
+exported_configs:
+    config:
+        description: Config configures the matching behavior of a Matcher.
+        type: object
+        properties:
+            regexp:
+                type: string
+            strict:
+                type: string

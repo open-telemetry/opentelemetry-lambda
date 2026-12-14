@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/pcommon"
@@ -162,6 +163,50 @@ func TestRecordMetrics(t *testing.T) {
 	require.True(t, foundColdstart)
 	require.True(t, foundInvocation)
 	require.True(t, foundDuration)
+}
+
+func TestRecordMetricsRespectsDisabledMetric(t *testing.T) {
+	config := metadata.NewDefaultMetricsBuilderConfig()
+	config.Metrics.FaasColdstarts.Enabled = false
+	r, err := newTelemetryAPIReceiver(
+		&Config{MetricsBuilderConfig: config},
+		receivertest.NewNopSettings(Type),
+	)
+	require.NoError(t, err)
+
+	r.recordMetrics([]event{{
+		Type:   "platform.initStart",
+		Record: map[string]any{},
+	}})
+	c := &mockConsumer{}
+	r.registerMetricsConsumer(c)
+	require.NoError(t, r.flushMetrics(context.Background()))
+
+	require.Empty(t, c.metricBatches)
+}
+
+func TestResourceAttributesMatchMetadataTypes(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_FUNCTION_NAME", "test-function")
+	t.Setenv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "128")
+	t.Setenv("AWS_LAMBDA_FUNCTION_VERSION", "42")
+	t.Setenv("AWS_REGION", "us-east-1")
+	t.Setenv("OTEL_SERVICE_NAME", "test-service")
+
+	r, err := newTelemetryAPIReceiver(&Config{}, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+
+	attrs := r.resource.Attributes()
+	memory, ok := attrs.Get("faas.max_memory")
+	require.True(t, ok)
+	require.Equal(t, pcommon.ValueTypeInt, memory.Type())
+	require.EqualValues(t, 128*(1<<20), memory.Int())
+
+	serviceName, ok := attrs.Get("service.name")
+	require.True(t, ok)
+	require.Equal(t, "test-service", serviceName.Str())
+	functionName, ok := attrs.Get("faas.name")
+	require.True(t, ok)
+	require.Equal(t, "test-function", functionName.Str())
 }
 
 func TestMetricTimestampMatchesEventTime(t *testing.T) {
