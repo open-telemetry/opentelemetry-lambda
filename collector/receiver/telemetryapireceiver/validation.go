@@ -19,24 +19,13 @@ import (
 	"strings"
 )
 
-// Config defines the configuration for the various elements of the receiver agent.
-type Config struct {
-	extensionID        string
-	Port               int      `mapstructure:"port"`
-	Types              []string `mapstructure:"types"`
-	LogReport          bool     `mapstructure:"log_report"`
-	MetricsTemporality string   `mapstructure:"metrics_temporality"`
-	ExportInterval     int      `mapstructure:"export_interval_ms"`
-}
-
-// Validate validates the configuration by checking for missing or invalid fields
-func (cfg *Config) Validate() error {
-	if cfg.ExportInterval < 0 {
-		return fmt.Errorf("export_interval_ms must be non-negative: %d", cfg.ExportInterval)
+func validateReceiverConfig(cfg *Config) error {
+	if err := cfg.Validate(); err != nil {
+		return err
 	}
-	for _, t := range cfg.Types {
-		if t != platform && t != function && t != extension {
-			return fmt.Errorf("unknown extension type: %s", t)
+	for _, eventType := range cfg.Types {
+		if eventType != platform && eventType != function && eventType != extension {
+			return fmt.Errorf("unknown extension type: %s", eventType)
 		}
 	}
 	if cfg.MetricsTemporality != "" {

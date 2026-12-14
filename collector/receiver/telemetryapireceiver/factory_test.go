@@ -42,10 +42,9 @@ func TestNewFactory(t *testing.T) {
 				factory := NewFactory("test")
 
 				var expectedCfg component.Config = &Config{
-					extensionID:    "test",
-					Port:           defaultPort,
-					Types:          []string{platform, function, extension},
-					ExportInterval: defaultExportInterval,
+					Port:             0,
+					Types:            []string{platform, function, extension},
+					ExportIntervalMs: 60000,
 				}
 
 				require.Equal(t, expectedCfg, factory.CreateDefaultConfig())

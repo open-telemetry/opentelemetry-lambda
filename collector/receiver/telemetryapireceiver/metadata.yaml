@@ -15,6 +15,34 @@ status:
   codeowners:
     active: [open-telemetry/lambda-extension-approvers]
 
+config:
+  description: Configuration for the AWS Lambda Telemetry API receiver.
+  type: object
+  properties:
+    port:
+      description: HTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.
+      type: int
+      default: 0
+    types:
+      description: "Telemetry API event types to subscribe to: platform, function, or extension."
+      type: slice
+      values:
+        type: string
+      default: [platform, function, extension]
+    log_report:
+      description: Include platform.report events in the exported logs.
+      type: bool
+      default: false
+    metrics_temporality:
+      description: Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.
+      type: string
+      default: ""
+    export_interval_ms:
+      description: Metrics export interval in milliseconds. Zero exports metrics immediately when received.
+      type: int
+      minimum: 0
+      default: 60000
+
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.
   skip_lifecycle: true
