@@ -26,7 +26,6 @@ import (
 )
 
 const (
-	typeStr               = "telemetryapi"
 	defaultPort           = 0
 	defaultExportInterval = 60000
 	platform              = "platform"
