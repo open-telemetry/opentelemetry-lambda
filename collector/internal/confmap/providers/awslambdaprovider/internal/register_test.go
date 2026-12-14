@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package awslambdaprovider
+package internal
 
 import (
 	"context"
@@ -31,25 +31,24 @@ import (
 	"go.uber.org/zap/zaptest"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
 )
 
 func TestRegister(t *testing.T) {
 	tests := []struct {
 		name               string
-		initType           lambdalifecycle.InitType
+		initType           InitType
 		wantEvents         []extensionapi.EventType
 		wantEnableListener bool
 	}{
 		{
 			name:               "on-demand registers for invoke and shutdown",
-			initType:           lambdalifecycle.OnDemand,
+			initType:           OnDemand,
 			wantEvents:         []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown},
 			wantEnableListener: true,
 		},
 		{
 			name:               "managed instances registers for shutdown only",
-			initType:           lambdalifecycle.LambdaManagedInstances,
+			initType:           LambdaManagedInstances,
 			wantEvents:         []extensionapi.EventType{extensionapi.Shutdown},
 			wantEnableListener: false,
 		},
@@ -73,7 +72,7 @@ func TestRegister(t *testing.T) {
 			u, err := url.Parse(server.URL)
 			require.NoError(t, err)
 			t.Setenv("AWS_LAMBDA_RUNTIME_API", u.Host)
-			t.Setenv(lambdalifecycle.InitTypeEnvVar, tt.initType.String())
+			t.Setenv(InitTypeEnvVar, tt.initType.String())
 
 			accountID, extensionID, enableListener := Register(context.Background(), zaptest.NewLogger(t))
 			assert.Empty(t, accountID)

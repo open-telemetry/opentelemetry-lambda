@@ -12,9 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package lambdalifecycle
+package internal
 
 import "os"
+
+const InitTypeEnvVar = "AWS_LAMBDA_INITIALIZATION_TYPE"
 
 type InitType int
 

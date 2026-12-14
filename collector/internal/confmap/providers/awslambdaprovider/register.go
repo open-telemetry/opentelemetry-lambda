@@ -12,56 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package awslambdaprovider holds the Lambda setup that a future confmap
-// provider will use to supply config options.
+// Package awslambdaprovider will become the confmap provider that supplies the
+// Lambda config options. Its setup code lives in the internal package.
 package awslambdaprovider
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/confmap/providers/awslambdaprovider/internal"
 )
 
-const accountIDSymlinkPath = "/tmp/.otel-aws-account-id"
-
-var (
-	extensionName = filepath.Base(os.Args[0]) // extension name has to match the filename
-)
-
-// Register registers the extension with the Lambda Extensions API for the
-// events the init type needs and writes the account ID symlink. It returns the
-// account ID, the extension ID and whether the Telemetry API listener should
-// run, which is not the case for Lambda Managed Instances.
+// Register registers the extension with the Lambda Extensions API. See
+// internal.Register.
 func Register(ctx context.Context, logger *zap.Logger) (accountID, extensionID string, enableListener bool) {
-	enableListener = lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar) != lambdalifecycle.LambdaManagedInstances
-
-	extensionEvents := []extensionapi.EventType{extensionapi.Shutdown}
-	if enableListener {
-		extensionEvents = []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
-	}
-
-	res, err := extensionapi.NewClient(logger, "").Register(ctx, extensionName, extensionEvents)
-	if err != nil {
-		logger.Fatal("Cannot register extension", zap.Error(err))
-	}
-
-	writeAccountIDSymlink(logger, res.AccountID)
-
-	return res.AccountID, res.ExtensionID, enableListener
-}
-
-func writeAccountIDSymlink(logger *zap.Logger, accountID string) {
-	if accountID == "" {
-		return
-	}
-	// Remove any stale symlink from a previous execution environment reuse.
-	os.Remove(accountIDSymlinkPath)
-	if err := os.Symlink(accountID, accountIDSymlinkPath); err != nil {
-		logger.Warn("Failed to create account ID symlink", zap.Error(err))
-	}
+	return internal.Register(ctx, logger)
 }
