@@ -65,6 +65,10 @@ set-otelcol-version:
 gotidy:
 	@$(MAKE) for-all-target TARGET="tidy"
 
+.PHONY: gogenerate
+gogenerate: TARGET=generate
+gogenerate: $(filter-out .,$(GOMODULES))
+
 .PHONY: gotest
 gotest:
 	@$(MAKE) for-all-target TARGET="test"
