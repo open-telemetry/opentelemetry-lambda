@@ -55,6 +55,10 @@ config:
       type: int
       minimum: 0
       default: 60000
+    log_body_on_decode_error:
+      description: Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.
+      type: bool
+      default: false
 
 metrics:
   faas.coldstarts:

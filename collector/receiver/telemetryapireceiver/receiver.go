@@ -89,6 +89,7 @@ type telemetryAPIReceiver struct {
 	logReport               bool
 	metricsConfig           metadata.MetricsConfig
 	logsConfig              metadata.LogsBuilderConfig
+	logBodyOnDecodeError    bool
 	exportInterval          time.Duration
 	stopCh                  chan struct{}
 	wg                      sync.WaitGroup
@@ -269,6 +270,9 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 			if errors.As(err, &typeErr) {
 				fields = append(fields, zap.Int64("decode_offset", typeErr.Offset))
 			}
+		}
+		if r.logBodyOnDecodeError {
+			fields = append(fields, zap.ByteString("body", body))
 		}
 		r.logger.Error("error unmarshalling body", fields...)
 		return
@@ -863,7 +867,8 @@ func newTelemetryAPIReceiver(
 		metricsConfig:          cfg.Metrics,
 		logsConfig:             cfg.LogsBuilderConfig,
 		lambdaManagedInstances: lambdaManagedInstances,
-		logReport:              cfg.LogReport,
+		logReport:            cfg.LogReport,
+		logBodyOnDecodeError: cfg.LogBodyOnDecodeError,
 		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:                 make(chan struct{}),
 	}, nil

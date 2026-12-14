@@ -16,6 +16,8 @@ package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-
 
 import (
 	"context"
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -32,7 +34,39 @@ import (
 	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 )
+
+func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
+	const body = "invalid json"
+
+	for _, captureBody := range []bool{false, true} {
+		t.Run(fmt.Sprintf("capture_body_%t", captureBody), func(t *testing.T) {
+			core, observedLogs := observer.New(zap.ErrorLevel)
+			r := &telemetryAPIReceiver{
+				logger:               zap.New(core),
+				logBodyOnDecodeError: captureBody,
+			}
+
+			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+			response := httptest.NewRecorder()
+			r.httpHandler(response, request)
+
+			require.Equal(t, http.StatusOK, response.Code)
+			require.Len(t, observedLogs.All(), 1)
+			fields := observedLogs.All()[0].ContextMap()
+			require.EqualValues(t, len(body), fields["body_bytes"])
+			require.Contains(t, fields, "error_type")
+			require.Contains(t, fields, "decode_offset")
+			if captureBody {
+				require.Equal(t, body, fields["body"])
+			} else {
+				require.NotContains(t, fields, "body")
+			}
+		})
+	}
+}
 
 func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {
