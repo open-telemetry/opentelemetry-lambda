@@ -4,8 +4,6 @@ go 1.26.10
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector => ../../
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle => ../../lambdalifecycle
-
 require (
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil v0.161.0
