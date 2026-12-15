@@ -28,10 +28,8 @@ import (
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/collector"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents"
 )
 
 type collectorWrapper interface {
@@ -49,7 +47,14 @@ type manager struct {
 	startTime          time.Time
 }
 
-func NewManager(ctx context.Context, logger *zap.Logger, version string, startTime time.Time, extensionID string, enableListener bool) (context.Context, *manager) {
+func NewManager(
+	ctx context.Context,
+	logger *zap.Logger,
+	collector collectorWrapper,
+	startTime time.Time,
+	extensionID string,
+	enableListener bool,
+) (context.Context, *manager) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	sigs := make(chan os.Signal, 1)
@@ -80,10 +85,8 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 		extensionClient: extensionapi.NewClient(logger, extensionID),
 		listener:        listener,
 		startTime:       startTime,
+		collector:       collector,
 	}
-
-	factories, _ := lambdacomponents.Components(extensionID)
-	lm.collector = collector.NewCollector(logger, factories, version)
 
 	return ctx, lm
 }
