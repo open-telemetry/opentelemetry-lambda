@@ -135,10 +135,21 @@ metrics:
     semantic_convention:
       ref: faas/faas-metrics.md#metric-faastimeouts
 
+attributes:
+  faas.invocation_id:
+    description: Invocation ID of the current function invocation.
+    type: string
+    semantic_convention:
+      ref: faas.md#faas-invocation_id
+  type:
+    description: AWS Lambda Telemetry API event type.
+    type: string
+
 events:
   faas.invocation.update:
     enabled: true
     description: A log record emitted for an AWS Lambda Telemetry API event.
+    attributes: [faas.invocation_id, type]
 
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.

@@ -17,7 +17,7 @@ type eventFaasInvocationUpdate struct {
 	config EventConfig         // event config provided by user.
 }
 
-func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp pcommon.Timestamp) {
+func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string) {
 	if !e.config.Enabled {
 		return
 	}
@@ -29,6 +29,8 @@ func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp p
 		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
 		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
 	}
+	dp.Attributes().PutStr("faas.invocation_id", faasInvocationIDAttributeValue)
+	dp.Attributes().PutStr("type", typeAttributeValue)
 
 }
 
@@ -136,6 +138,6 @@ func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 }
 
 // RecordFaasInvocationUpdateEvent adds a log record of faas.invocation.update event.
-func (lb *LogsBuilder) RecordFaasInvocationUpdateEvent(ctx context.Context, timestamp pcommon.Timestamp) {
-	lb.eventFaasInvocationUpdate.recordEvent(ctx, timestamp)
+func (lb *LogsBuilder) RecordFaasInvocationUpdateEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string) {
+	lb.eventFaasInvocationUpdate.recordEvent(ctx, timestamp, faasInvocationIDAttributeValue, typeAttributeValue)
 }

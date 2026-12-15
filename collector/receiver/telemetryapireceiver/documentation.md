@@ -81,3 +81,10 @@ events:
 ### faas.invocation.update
 
 A log record emitted for an AWS Lambda Telemetry API event.
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation_id) |
+| type | AWS Lambda Telemetry API event type. | Any Str | - |

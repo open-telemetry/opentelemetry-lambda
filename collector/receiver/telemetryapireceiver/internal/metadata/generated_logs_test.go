@@ -117,7 +117,7 @@ func TestLogsBuilder(t *testing.T) {
 			allEventsCount := 0
 			defaultEventsCount++
 			allEventsCount++
-			lb.RecordFaasInvocationUpdateEvent(ctx, timestamp)
+			lb.RecordFaasInvocationUpdateEvent(ctx, timestamp, "faas.invocation_id-val", "type-val")
 
 			res := pcommon.NewResource()
 			logs := lb.Emit(WithLogsResource(res))
@@ -148,6 +148,12 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, timestamp, lr.Timestamp())
 					assert.Equal(t, pcommon.TraceID(traceID), lr.TraceID())
 					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
+					attrVal, ok := lr.Attributes().Get("faas.invocation_id")
+					assert.True(t, ok)
+					assert.Equal(t, "faas.invocation_id-val", attrVal.Str())
+					attrVal, ok = lr.Attributes().Get("type")
+					assert.True(t, ok)
+					assert.Equal(t, "type-val", attrVal.Str())
 				}
 			}
 		})
