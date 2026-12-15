@@ -43,8 +43,27 @@ func fixGeneratedHistograms() error {
 	}
 	metricsText := string(metrics)
 	testsText := string(tests)
+	logsPath := "internal/metadata/generated_logs.go"
+	configPath := "generated_config.go"
+	logs, err := os.ReadFile(logsPath)
+	if err != nil {
+		return err
+	}
+	logsText := string(logs)
+	config, err := os.ReadFile(configPath)
+	if err != nil {
+		return err
+	}
+	configText := strings.ReplaceAll(string(config), "metadata.NewDefaultLogsBuilderConfig()", "metadata.DefaultLogsBuilderConfig()")
+	const strmatchImport = "\t\"go.opentelemetry.io/collector/strmatch\"\n"
+	if !strings.Contains(logsText, "strmatch.") {
+		logsText = strings.Replace(logsText, strmatchImport, "", 1)
+	}
 	if !strings.Contains(metricsText, "dp.SetDoubleValue(val)") && !strings.Contains(testsText, "dp.DoubleValue()") {
-		return nil
+		if err := os.WriteFile(logsPath, []byte(logsText), 0o644); err != nil {
+			return err
+		}
+		return os.WriteFile(configPath, []byte(configText), 0o644)
 	}
 
 	const scalarSetter = "dp.SetDoubleValue(val)"
@@ -77,7 +96,13 @@ func fixGeneratedHistograms() error {
 	if err := os.WriteFile(metricsPath, formattedMetrics, 0o644); err != nil {
 		return err
 	}
-	return os.WriteFile(testsPath, formattedTests, 0o644)
+	if err := os.WriteFile(testsPath, formattedTests, 0o644); err != nil {
+		return err
+	}
+	if err := os.WriteFile(logsPath, []byte(logsText), 0o644); err != nil {
+		return err
+	}
+	return os.WriteFile(configPath, []byte(configText), 0o644)
 }
 
 const histogramHelper = `var (

@@ -67,3 +67,17 @@ Number of invocation timeouts.
 | Unit | Metric Type | Value Type | Aggregation Temporality | Monotonic | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | --------- | ------------------- |
 | {timeout} | Sum | Int | Cumulative | true | Development | [faas.timeouts](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faastimeouts) |
+
+## Default Events
+
+The following events are emitted by default. Each of them can be disabled by applying the following configuration:
+
+```yaml
+events:
+  <event_name>:
+    enabled: false
+```
+
+### faas.invocation.update
+
+A log record emitted for an AWS Lambda Telemetry API event.

@@ -53,6 +53,28 @@
     {
       "type": "object",
       "properties": {
+        "events": {
+          "type": "object",
+          "properties": {
+            "faas.invocation.update": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "EventConfig provides common config for a  faas.invocation.update event."
+            }
+          },
+          "description": "EventsConfig provides config for telemetryapi events."
+        }
+      },
+      "description": "LogsBuilderConfig is a configuration for telemetryapi logs builder."
+    },
+    {
+      "type": "object",
+      "properties": {
         "metrics": {
           "type": "object",
           "properties": {

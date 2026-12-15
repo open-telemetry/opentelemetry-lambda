@@ -25,6 +25,11 @@ config:
       embed: true
       go_struct:
         anonymous: true
+    logs_builder_config:
+      $ref: ./internal/metadata.logs_builder_config
+      embed: true
+      go_struct:
+        anonymous: true
     port:
       description: HTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.
       type: int
@@ -129,6 +134,11 @@ metrics:
       aggregation_temporality: cumulative
     semantic_convention:
       ref: faas/faas-metrics.md#metric-faastimeouts
+
+events:
+  faas.invocation.update:
+    enabled: true
+    description: A log record emitted for an AWS Lambda Telemetry API event.
 
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.

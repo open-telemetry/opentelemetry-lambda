@@ -15,6 +15,9 @@ all_set:
       enabled: true
     faas.timeouts:
       enabled: true
+  events:
+    faas.invocation.update:
+      enabled: true
 none_set:
   metrics:
     faas.coldstarts:
@@ -30,4 +33,7 @@ none_set:
     faas.mem_usage:
       enabled: false
     faas.timeouts:
+      enabled: false
+  events:
+    faas.invocation.update:
       enabled: false

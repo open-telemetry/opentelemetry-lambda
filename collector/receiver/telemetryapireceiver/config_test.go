@@ -33,6 +33,7 @@ func TestLoadConfig(t *testing.T) {
 	createExpectedConfig := func(types []string) *Config {
 		return &Config{
 			MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+			LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
 			Port:                 12345,
 			Types:                types,
 			MetricsTemporality:   "",

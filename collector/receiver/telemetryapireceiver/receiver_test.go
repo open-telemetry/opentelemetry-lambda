@@ -1016,6 +1016,7 @@ func TestCreateLogs(t *testing.T) {
 
 			for i, expected := range tc.expectedLogs {
 				logRecord := scopeLog.LogRecords().At(i)
+				require.Equal(t, "faas.invocation.update", logRecord.EventName())
 
 				attr, ok := logRecord.Attributes().Get("type")
 				require.True(t, ok)

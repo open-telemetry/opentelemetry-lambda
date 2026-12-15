@@ -3,19 +3,58 @@
 package metadata
 
 import (
+	"context"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/receiver"
 	conventions "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.opentelemetry.io/otel/trace"
 )
+
+type eventFaasInvocationUpdate struct {
+	data   plog.LogRecordSlice // data buffer for generated log records.
+	config EventConfig         // event config provided by user.
+}
+
+func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp pcommon.Timestamp) {
+	if !e.config.Enabled {
+		return
+	}
+	dp := e.data.AppendEmpty()
+	dp.SetEventName("faas.invocation.update")
+	dp.SetTimestamp(timestamp)
+
+	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
+		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
+		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
+	}
+
+}
+
+// emit appends recorded event data to a events slice and prepares it for recording another set of log records.
+func (e *eventFaasInvocationUpdate) emit(lrs plog.LogRecordSlice) {
+	if e.config.Enabled && e.data.Len() > 0 {
+		e.data.MoveAndAppendTo(lrs)
+	}
+}
+
+func newEventFaasInvocationUpdate(cfg EventConfig) eventFaasInvocationUpdate {
+	e := eventFaasInvocationUpdate{config: cfg}
+	if cfg.Enabled {
+		e.data = plog.NewLogRecordSlice()
+	}
+	return e
+}
 
 // LogsBuilder provides an interface for scrapers to report logs while taking care of all the transformations
 // required to produce log representation defined in metadata and user config.
 type LogsBuilder struct {
-	logsBuffer       plog.Logs
-	logRecordsBuffer plog.LogRecordSlice
-	buildInfo        component.BuildInfo // contains version information.
+	config                    LogsBuilderConfig // config of the logs builder.
+	logsBuffer                plog.Logs
+	logRecordsBuffer          plog.LogRecordSlice
+	buildInfo                 component.BuildInfo // contains version information.
+	eventFaasInvocationUpdate eventFaasInvocationUpdate
 }
 
 // LogBuilderOption applies changes to default logs builder.
@@ -23,11 +62,13 @@ type LogBuilderOption interface {
 	apply(*LogsBuilder)
 }
 
-func NewLogsBuilder(settings receiver.Settings) *LogsBuilder {
+func NewLogsBuilder(lbc LogsBuilderConfig, settings receiver.Settings) *LogsBuilder {
 	lb := &LogsBuilder{
-		logsBuffer:       plog.NewLogs(),
-		logRecordsBuffer: plog.NewLogRecordSlice(),
-		buildInfo:        settings.BuildInfo,
+		config:                    lbc,
+		logsBuffer:                plog.NewLogs(),
+		logRecordsBuffer:          plog.NewLogRecordSlice(),
+		buildInfo:                 settings.BuildInfo,
+		eventFaasInvocationUpdate: newEventFaasInvocationUpdate(lbc.Events.FaasInvocationUpdate),
 	}
 
 	return lb
@@ -68,6 +109,7 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 	ils := rl.ScopeLogs().AppendEmpty()
 	ils.Scope().SetName(ScopeName)
 	ils.Scope().SetVersion(lb.buildInfo.Version)
+	lb.eventFaasInvocationUpdate.emit(ils.LogRecords())
 
 	for _, op := range options {
 		op.apply(rl)
@@ -91,4 +133,9 @@ func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	logs := lb.logsBuffer
 	lb.logsBuffer = plog.NewLogs()
 	return logs
+}
+
+// RecordFaasInvocationUpdateEvent adds a log record of faas.invocation.update event.
+func (lb *LogsBuilder) RecordFaasInvocationUpdateEvent(ctx context.Context, timestamp pcommon.Timestamp) {
+	lb.eventFaasInvocationUpdate.recordEvent(ctx, timestamp)
 }

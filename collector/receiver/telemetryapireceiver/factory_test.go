@@ -44,6 +44,7 @@ func TestNewFactory(t *testing.T) {
 
 				var expectedCfg component.Config = &Config{
 					MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+					LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
 					Port:                 0,
 					Types:                []string{platform, function, extension},
 					ExportIntervalMs:     60000,

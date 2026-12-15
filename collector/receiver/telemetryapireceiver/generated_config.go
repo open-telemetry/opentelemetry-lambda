@@ -14,6 +14,9 @@ type Config struct {
 	// MetricsBuilderConfig is a configuration for telemetryapi metrics builder.
 	metadata.MetricsBuilderConfig `mapstructure:",squash"`
 
+	// LogsBuilderConfig is a configuration for telemetryapi logs builder.
+	metadata.LogsBuilderConfig `mapstructure:",squash"`
+
 	// Port hTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.
 	Port int `mapstructure:"port"`
 
@@ -51,6 +54,7 @@ func (c *Config) Validate() error {
 func createDefaultConfig() component.Config {
 	return &Config{
 		MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+		LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
 		Port:                 0,
 		Types:                []string{"platform", "function", "extension"},
 		LogReport:            false,

@@ -86,6 +86,7 @@ type telemetryAPIReceiver struct {
 	lambdaInitType          lambdalifecycle.InitType
 	logReport               bool
 	metricsConfig           metadata.MetricsConfig
+	logsConfig              metadata.LogsBuilderConfig
 	exportInterval          time.Duration
 	stopCh                  chan struct{}
 	wg                      sync.WaitGroup
@@ -457,6 +458,9 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 		}
 		r.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
 		logRecord := scopeLog.LogRecords().AppendEmpty()
+		if r.logsConfig.Events.FaasInvocationUpdate.Enabled {
+			logRecord.SetEventName("faas.invocation.update")
+		}
 		logRecord.Attributes().PutStr("type", el.Type)
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -793,6 +797,9 @@ func newTelemetryAPIReceiver(
 	if metricsConfig == (metadata.MetricsConfig{}) {
 		metricsConfig = metadata.DefaultMetricsConfig()
 	}
+	if cfg.Events == (metadata.EventsConfig{}) {
+		cfg.LogsBuilderConfig = metadata.DefaultLogsBuilderConfig()
+	}
 	envResourceMap := map[string]string{
 		"AWS_LAMBDA_FUNCTION_MEMORY_SIZE": string(semconv.FaaSMaxMemoryKey),
 		"AWS_LAMBDA_FUNCTION_VERSION":     string(semconv.FaaSVersionKey),
@@ -844,6 +851,7 @@ func newTelemetryAPIReceiver(
 		resource:           r,
 		faaSMetricBuilders: NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
 		metricsConfig:      metricsConfig,
+		logsConfig:         cfg.LogsBuilderConfig,
 		lambdaInitType:     lambdaInitType,
 		logReport:          cfg.LogReport,
 		exportInterval:     time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
