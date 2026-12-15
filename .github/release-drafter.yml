@@ -92,6 +92,11 @@ autolabeler:
       - collector/confmap/converter/disablequeuedretryconverter/**
 
   - labels:
+      - confmap/provider/awslambdaprovider
+    files:
+      - collector/confmap/provider/awslambdaprovider/**
+
+  - labels:
       - processor/cold_start
     files:
       - collector/processor/coldstartprocessor/**

@@ -31,7 +31,6 @@ import (
 
 	"github.com/golang-collections/go-datastructures/queue"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/pcommon"
@@ -44,6 +43,8 @@ import (
 )
 
 const (
+	initTypeEnvVar                      = "AWS_LAMBDA_INITIALIZATION_TYPE"
+	lambdaManagedInstancesInitType      = "lambda-managed-instances"
 	initialQueueSize                    = 5
 	scopeName                           = "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapi"
 	telemetrySuccessStatus              = "success"
@@ -82,7 +83,7 @@ type telemetryAPIReceiver struct {
 	faasName                string
 	faaSMetricBuilders      *FaaSMetricBuilders
 	currentFaasInvocationID string
-	lambdaInitType          lambdalifecycle.InitType
+	lambdaManagedInstances  bool
 	logReport               bool
 	exportInterval          time.Duration
 	stopCh                  chan struct{}
@@ -344,14 +345,14 @@ func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{})
 }
 
 func (r *telemetryAPIReceiver) getCurrentRequestId() string {
-	if r.lambdaInitType != lambdalifecycle.LambdaManagedInstances {
+	if !r.lambdaManagedInstances {
 		return r.currentFaasInvocationID
 	}
 	return ""
 }
 
 func (r *telemetryAPIReceiver) updateCurrentRequestId(requestId string) {
-	if r.lambdaInitType != lambdalifecycle.LambdaManagedInstances {
+	if !r.lambdaManagedInstances {
 		r.currentFaasInvocationID = requestId
 	}
 }
@@ -810,19 +811,19 @@ func newTelemetryAPIReceiver(
 		}
 	}
 
-	lambdaInitType := lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar)
+	lambdaManagedInstances := os.Getenv(initTypeEnvVar) == lambdaManagedInstancesInitType
 
 	return &telemetryAPIReceiver{
-		logger:             set.Logger,
-		queue:              queue.New(initialQueueSize),
-		port:               cfg.Port,
-		types:              subscribedTypes,
-		resource:           r,
-		faaSMetricBuilders: NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
-		lambdaInitType:     lambdaInitType,
-		logReport:          cfg.LogReport,
-		exportInterval:     time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
-		stopCh:             make(chan struct{}),
+		logger:                 set.Logger,
+		queue:                  queue.New(initialQueueSize),
+		port:                   cfg.Port,
+		types:                  subscribedTypes,
+		resource:               r,
+		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
+		lambdaManagedInstances: lambdaManagedInstances,
+		logReport:              cfg.LogReport,
+		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
+		stopCh:                 make(chan struct{}),
 	}, nil
 }
 
