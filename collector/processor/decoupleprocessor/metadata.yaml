@@ -15,6 +15,14 @@ status:
   codeowners:
     active: [open-telemetry/lambda-extension-approvers]
 
+config:
+  properties:
+    max_queue_size:
+      type: uint32
+      default: 200
+      minimum: 1
+      description: Allows you to control how many spans etc. are accepted before the pipeline blocks until an export has been completed.
+
 tests:
   # The processor queues data and forwards it from a background goroutine with a fresh context that carries
   # only the client info, so other values on the caller's context do not reach the next consumer.
