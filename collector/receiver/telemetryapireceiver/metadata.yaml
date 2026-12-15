@@ -140,7 +140,7 @@ attributes:
     description: Invocation ID of the current function invocation.
     type: string
     semantic_convention:
-      ref: faas.md#faas-invocation_id
+      ref: faas.md#faas-invocation-id
   type:
     description: AWS Lambda Telemetry API event type.
     type: string
