@@ -1,0 +1,16 @@
+display_name: AWS Lambda Extension
+type: awslambda
+description: |
+  This package defines the interfaces through which components receive AWS Lambda lifecycle events: function
+  invoked, function finished and environment shutdown.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: pkg
+  stability:
+    development: [extension]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]
