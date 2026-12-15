@@ -12,6 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package lambdalifecycle
+// Package awslambdaprovider will become the confmap provider that supplies the
+// Lambda config options. Its setup code lives in the internal package.
+package awslambdaprovider
 
-const InitTypeEnvVar = "AWS_LAMBDA_INITIALIZATION_TYPE"
+import (
+	"context"
+
+	"go.uber.org/zap"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider/internal"
+)
+
+// Register registers the extension with the Lambda Extensions API. See
+// internal.Register.
+func Register(ctx context.Context, logger *zap.Logger) (accountID, extensionID string, enableListener bool) {
+	return internal.Register(ctx, logger)
+}

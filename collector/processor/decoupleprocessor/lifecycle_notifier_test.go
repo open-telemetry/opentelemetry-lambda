@@ -13,19 +13,12 @@
 // limitations under the License.
 
 package decoupleprocessor // import "github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor"
-import "errors"
 
-// Config defines the configuration for the various elements of the processor.
-type Config struct {
-	MaxQueueSize uint32 `mapstructure:"max_queue_size"`
-}
+import "github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
 
-var invalidMaxQueueSizeError = errors.New("max_queue_size must be greater than 0")
-
-// Validate validates the configuration by checking for missing or invalid fields
-func (cfg *Config) Validate() error {
-	if cfg.MaxQueueSize == 0 {
-		return invalidMaxQueueSizeError
-	}
-	return nil
+// setupLifecycleNotifier is called from the generated TestMain (see tests.goleak.setup in
+// metadata.yaml). The generated component tests create the processor without going through
+// the Lambda extension, which is what normally registers the lifecycle notifier.
+func setupLifecycleNotifier() {
+	lambdalifecycle.SetNotifier(&MockLifecycleNotifier{})
 }
