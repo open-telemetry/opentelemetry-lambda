@@ -795,13 +795,6 @@ func newTelemetryAPIReceiver(
 	cfg *Config,
 	set receiver.Settings,
 ) (*telemetryAPIReceiver, error) {
-	metricsConfig := cfg.Metrics
-	if metricsConfig == (metadata.MetricsConfig{}) {
-		metricsConfig = metadata.DefaultMetricsConfig()
-	}
-	if cfg.Events == (metadata.EventsConfig{}) {
-		cfg.LogsBuilderConfig = metadata.DefaultLogsBuilderConfig()
-	}
 	envResourceMap := map[string]string{
 		"AWS_LAMBDA_FUNCTION_MEMORY_SIZE": string(semconv.FaaSMaxMemoryKey),
 		"AWS_LAMBDA_FUNCTION_VERSION":     string(semconv.FaaSVersionKey),
@@ -852,7 +845,7 @@ func newTelemetryAPIReceiver(
 		types:                  subscribedTypes,
 		resource:               r,
 		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
-		metricsConfig:          metricsConfig,
+		metricsConfig:          cfg.Metrics,
 		logsConfig:             cfg.LogsBuilderConfig,
 		lambdaManagedInstances: lambdaManagedInstances,
 		logReport:              cfg.LogReport,
