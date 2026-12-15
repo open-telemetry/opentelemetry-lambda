@@ -7,7 +7,6 @@ import (
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/receiver"
-	"go.opentelemetry.io/collector/strmatch"
 	conventions "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"sort"
 	"time"
@@ -439,20 +438,18 @@ func newMetricFaasTimeouts(cfg FaasTimeoutsMetricConfig) metricFaasTimeouts {
 // MetricsBuilder provides an interface for scrapers to report metrics while taking care of all the transformations
 // required to produce metric representation defined in metadata and user config.
 type MetricsBuilder struct {
-	config                         MetricsBuilderConfig // config of the metrics builder.
-	startTime                      pcommon.Timestamp    // start time that will be applied to all recorded data points.
-	metricsCapacity                int                  // maximum observed number of metrics per resource.
-	metricsBuffer                  pmetric.Metrics      // accumulates metrics data before emitting.
-	buildInfo                      component.BuildInfo  // contains version information.
-	resourceAttributeIncludeFilter map[string]strmatch.Matcher
-	resourceAttributeExcludeFilter map[string]strmatch.Matcher
-	metricFaasColdstarts           metricFaasColdstarts
-	metricFaasErrors               metricFaasErrors
-	metricFaasInitDuration         metricFaasInitDuration
-	metricFaasInvocations          metricFaasInvocations
-	metricFaasInvokeDuration       metricFaasInvokeDuration
-	metricFaasMemUsage             metricFaasMemUsage
-	metricFaasTimeouts             metricFaasTimeouts
+	config                   MetricsBuilderConfig // config of the metrics builder.
+	startTime                pcommon.Timestamp    // start time that will be applied to all recorded data points.
+	metricsCapacity          int                  // maximum observed number of metrics per resource.
+	metricsBuffer            pmetric.Metrics      // accumulates metrics data before emitting.
+	buildInfo                component.BuildInfo  // contains version information.
+	metricFaasColdstarts     metricFaasColdstarts
+	metricFaasErrors         metricFaasErrors
+	metricFaasInitDuration   metricFaasInitDuration
+	metricFaasInvocations    metricFaasInvocations
+	metricFaasInvokeDuration metricFaasInvokeDuration
+	metricFaasMemUsage       metricFaasMemUsage
+	metricFaasTimeouts       metricFaasTimeouts
 }
 
 // MetricBuilderOption applies changes to default metrics builder.
@@ -474,72 +471,23 @@ func WithStartTime(startTime pcommon.Timestamp) MetricBuilderOption {
 }
 func NewMetricsBuilder(mbc MetricsBuilderConfig, settings receiver.Settings, options ...MetricBuilderOption) *MetricsBuilder {
 	mb := &MetricsBuilder{
-		config:                         mbc,
-		startTime:                      pcommon.NewTimestampFromTime(time.Now()),
-		metricsBuffer:                  pmetric.NewMetrics(),
-		buildInfo:                      settings.BuildInfo,
-		metricFaasColdstarts:           newMetricFaasColdstarts(mbc.Metrics.FaasColdstarts),
-		metricFaasErrors:               newMetricFaasErrors(mbc.Metrics.FaasErrors),
-		metricFaasInitDuration:         newMetricFaasInitDuration(mbc.Metrics.FaasInitDuration),
-		metricFaasInvocations:          newMetricFaasInvocations(mbc.Metrics.FaasInvocations),
-		metricFaasInvokeDuration:       newMetricFaasInvokeDuration(mbc.Metrics.FaasInvokeDuration),
-		metricFaasMemUsage:             newMetricFaasMemUsage(mbc.Metrics.FaasMemUsage),
-		metricFaasTimeouts:             newMetricFaasTimeouts(mbc.Metrics.FaasTimeouts),
-		resourceAttributeIncludeFilter: make(map[string]strmatch.Matcher),
-		resourceAttributeExcludeFilter: make(map[string]strmatch.Matcher),
-	}
-	if mbc.ResourceAttributes.FaasInvokedProvider.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["faas.invoked_provider"] = strmatch.New(mbc.ResourceAttributes.FaasInvokedProvider.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.FaasInvokedProvider.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["faas.invoked_provider"] = strmatch.New(mbc.ResourceAttributes.FaasInvokedProvider.MetricsExclude)
-	}
-	if mbc.ResourceAttributes.FaasInvokedRegion.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["faas.invoked_region"] = strmatch.New(mbc.ResourceAttributes.FaasInvokedRegion.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.FaasInvokedRegion.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["faas.invoked_region"] = strmatch.New(mbc.ResourceAttributes.FaasInvokedRegion.MetricsExclude)
-	}
-	if mbc.ResourceAttributes.FaasMaxMemory.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["faas.max_memory"] = strmatch.New(mbc.ResourceAttributes.FaasMaxMemory.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.FaasMaxMemory.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["faas.max_memory"] = strmatch.New(mbc.ResourceAttributes.FaasMaxMemory.MetricsExclude)
-	}
-	if mbc.ResourceAttributes.FaasName.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["faas.name"] = strmatch.New(mbc.ResourceAttributes.FaasName.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.FaasName.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["faas.name"] = strmatch.New(mbc.ResourceAttributes.FaasName.MetricsExclude)
-	}
-	if mbc.ResourceAttributes.FaasVersion.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["faas.version"] = strmatch.New(mbc.ResourceAttributes.FaasVersion.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.FaasVersion.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["faas.version"] = strmatch.New(mbc.ResourceAttributes.FaasVersion.MetricsExclude)
-	}
-	if mbc.ResourceAttributes.ServiceInstanceID.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["service.instance.id"] = strmatch.New(mbc.ResourceAttributes.ServiceInstanceID.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.ServiceInstanceID.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["service.instance.id"] = strmatch.New(mbc.ResourceAttributes.ServiceInstanceID.MetricsExclude)
-	}
-	if mbc.ResourceAttributes.ServiceName.MetricsInclude != nil {
-		mb.resourceAttributeIncludeFilter["service.name"] = strmatch.New(mbc.ResourceAttributes.ServiceName.MetricsInclude)
-	}
-	if mbc.ResourceAttributes.ServiceName.MetricsExclude != nil {
-		mb.resourceAttributeExcludeFilter["service.name"] = strmatch.New(mbc.ResourceAttributes.ServiceName.MetricsExclude)
+		config:                   mbc,
+		startTime:                pcommon.NewTimestampFromTime(time.Now()),
+		metricsBuffer:            pmetric.NewMetrics(),
+		buildInfo:                settings.BuildInfo,
+		metricFaasColdstarts:     newMetricFaasColdstarts(mbc.Metrics.FaasColdstarts),
+		metricFaasErrors:         newMetricFaasErrors(mbc.Metrics.FaasErrors),
+		metricFaasInitDuration:   newMetricFaasInitDuration(mbc.Metrics.FaasInitDuration),
+		metricFaasInvocations:    newMetricFaasInvocations(mbc.Metrics.FaasInvocations),
+		metricFaasInvokeDuration: newMetricFaasInvokeDuration(mbc.Metrics.FaasInvokeDuration),
+		metricFaasMemUsage:       newMetricFaasMemUsage(mbc.Metrics.FaasMemUsage),
+		metricFaasTimeouts:       newMetricFaasTimeouts(mbc.Metrics.FaasTimeouts),
 	}
 
 	for _, op := range options {
 		op.apply(mb)
 	}
 	return mb
-}
-
-// NewResourceBuilder returns a new resource builder that should be used to build a resource associated with for the emitted metrics.
-func (mb *MetricsBuilder) NewResourceBuilder() *ResourceBuilder {
-	return NewResourceBuilder(mb.config.ResourceAttributes)
 }
 
 // updateCapacity updates max length of metrics and resource attributes that will be used for the slice capacity.
@@ -610,16 +558,6 @@ func (mb *MetricsBuilder) EmitForResource(options ...ResourceMetricsOption) {
 
 	for _, op := range options {
 		op.apply(rm)
-	}
-	for attr, filter := range mb.resourceAttributeIncludeFilter {
-		if val, ok := rm.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
-			return
-		}
-	}
-	for attr, filter := range mb.resourceAttributeExcludeFilter {
-		if val, ok := rm.Resource().Attributes().Get(attr); ok && filter.Matches(val.AsString()) {
-			return
-		}
 	}
 
 	if ils.Metrics().Len() > 0 {

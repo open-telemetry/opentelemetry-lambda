@@ -42,15 +42,6 @@ func TestMetricsBuilder(t *testing.T) {
 			resAttrsSet: testDataSetNone,
 			expectEmpty: true,
 		},
-		{
-			name:        "filter_set_include",
-			resAttrsSet: testDataSetAll,
-		},
-		{
-			name:        "filter_set_exclude",
-			resAttrsSet: testDataSetAll,
-			expectEmpty: true,
-		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -88,15 +79,7 @@ func TestMetricsBuilder(t *testing.T) {
 			allMetricsCount++
 			mb.RecordFaasTimeoutsDataPoint(ts, 1)
 
-			rb := mb.NewResourceBuilder()
-			rb.SetFaasInvokedProviderAws()
-			rb.SetFaasInvokedRegion("faas.invoked_region-val")
-			rb.SetFaasMaxMemory(15)
-			rb.SetFaasName("faas.name-val")
-			rb.SetFaasVersion("faas.version-val")
-			rb.SetServiceInstanceID("service.instance.id-val")
-			rb.SetServiceName("service.name-val")
-			res := rb.Emit()
+			res := pcommon.NewResource()
 			metrics := mb.Emit(WithResource(res))
 
 			if tt.expectEmpty {

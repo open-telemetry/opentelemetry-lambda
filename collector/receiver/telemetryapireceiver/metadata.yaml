@@ -51,51 +51,6 @@ config:
       minimum: 0
       default: 60000
 
-resource_attributes:
-  faas.invoked_provider:
-    description: Cloud provider of the invoked function.
-    type: string
-    enum: [aws]
-    enabled: true
-    semantic_convention:
-      ref: faas.md#faas-invoked-provider
-  faas.invoked_region:
-    description: Cloud region of the invoked function, when AWS_REGION is set.
-    type: string
-    enabled: true
-    semantic_convention:
-      ref: faas.md#faas-invoked-region
-  faas.max_memory:
-    description: Memory available to the function, in bytes, when AWS_LAMBDA_FUNCTION_MEMORY_SIZE is set.
-    type: int
-    enabled: true
-    semantic_convention:
-      ref: faas.md#faas-max-memory
-  faas.name:
-    description: Name of the Lambda function, when AWS_LAMBDA_FUNCTION_NAME is set.
-    type: string
-    enabled: true
-    semantic_convention:
-      ref: faas.md#faas-name
-  faas.version:
-    description: Version of the Lambda function, when AWS_LAMBDA_FUNCTION_VERSION is set.
-    type: string
-    enabled: true
-    semantic_convention:
-      ref: faas.md#faas-version
-  service.instance.id:
-    description: Service instance identifier provided by the collector resource, when available.
-    type: string
-    enabled: true
-    semantic_convention:
-      ref: service.md#service-instance-id
-  service.name:
-    description: Service name from OTEL_SERVICE_NAME or the Lambda function name, with a fallback when neither is set.
-    type: string
-    enabled: true
-    semantic_convention:
-      ref: service.md#service-name
-
 metrics:
   faas.coldstarts:
     enabled: true

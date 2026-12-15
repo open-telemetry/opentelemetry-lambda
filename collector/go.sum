@@ -727,8 +727,6 @@ go.opentelemetry.io/collector/service/hostcapabilities v0.167.0 h1:3FCiI+19hYOgW
 go.opentelemetry.io/collector/service/hostcapabilities v0.167.0/go.mod h1:DJ/0qQ6tE2SCd2IrIwEFaZSvm9OUk0x1ZNNngxMd3bI=
 go.opentelemetry.io/collector/service/telemetry/telemetrytest v0.167.0 h1:Uwq1gP/ZjS3fHc0lT1Exe2+VQAULJnU3iApcCq/SMcs=
 go.opentelemetry.io/collector/service/telemetry/telemetrytest v0.167.0/go.mod h1:mCC4Ie3mor4E79LB8friHYKMYMhhCJMrSQkkJpNLVhY=
-go.opentelemetry.io/collector/strmatch v0.167.0 h1:LOI4wD58Pk8r+yOmDUvGcTvXWEnbrpGIknHKiIucp6k=
-go.opentelemetry.io/collector/strmatch v0.167.0/go.mod h1:oqiLSBxFaF2EtRis5UAs6OaqwrJaJjihQre+qNvwVuw=
 go.opentelemetry.io/contrib/bridges/otelzap v0.21.1 h1:8444UV3QBEnh79cA8Mt87SnfjiEIe9/IazHS5D1m5oU=
 go.opentelemetry.io/contrib/bridges/otelzap v0.21.1/go.mod h1:En3qW3lP7e5h/MHRsh0jjA251LbdAtHUIg6LeycOua8=
 go.opentelemetry.io/contrib/detectors/akamai v0.20.0 h1:VLLzBifnvxVk1eMQh1j8wf65Ug1K8j4PPNjfr3MrC0o=

@@ -48,15 +48,6 @@ func TestMetricsBuilderConfig(t *testing.T) {
 						Enabled: true,
 					},
 				},
-				ResourceAttributes: ResourceAttributesConfig{
-					FaasInvokedProvider: ResourceAttributeConfig{Enabled: true},
-					FaasInvokedRegion:   ResourceAttributeConfig{Enabled: true},
-					FaasMaxMemory:       ResourceAttributeConfig{Enabled: true},
-					FaasName:            ResourceAttributeConfig{Enabled: true},
-					FaasVersion:         ResourceAttributeConfig{Enabled: true},
-					ServiceInstanceID:   ResourceAttributeConfig{Enabled: true},
-					ServiceName:         ResourceAttributeConfig{Enabled: true},
-				},
 			},
 		},
 		{
@@ -85,22 +76,13 @@ func TestMetricsBuilderConfig(t *testing.T) {
 						Enabled: false,
 					},
 				},
-				ResourceAttributes: ResourceAttributesConfig{
-					FaasInvokedProvider: ResourceAttributeConfig{Enabled: false},
-					FaasInvokedRegion:   ResourceAttributeConfig{Enabled: false},
-					FaasMaxMemory:       ResourceAttributeConfig{Enabled: false},
-					FaasName:            ResourceAttributeConfig{Enabled: false},
-					FaasVersion:         ResourceAttributeConfig{Enabled: false},
-					ServiceInstanceID:   ResourceAttributeConfig{Enabled: false},
-					ServiceName:         ResourceAttributeConfig{Enabled: false},
-				},
 			},
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := loadMetricsBuilderConfig(t, tt.name)
-			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(FaasColdstartsMetricConfig{}, FaasErrorsMetricConfig{}, FaasInitDurationMetricConfig{}, FaasInvocationsMetricConfig{}, FaasInvokeDurationMetricConfig{}, FaasMemUsageMetricConfig{}, FaasTimeoutsMetricConfig{}, ResourceAttributeConfig{}))
+			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(FaasColdstartsMetricConfig{}, FaasErrorsMetricConfig{}, FaasInitDurationMetricConfig{}, FaasInvocationsMetricConfig{}, FaasInvokeDurationMetricConfig{}, FaasMemUsageMetricConfig{}, FaasTimeoutsMetricConfig{}))
 			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
 		})
 	}
@@ -113,60 +95,5 @@ func loadMetricsBuilderConfig(t *testing.T, name string) MetricsBuilderConfig {
 	require.NoError(t, err)
 	cfg := NewDefaultMetricsBuilderConfig()
 	require.NoError(t, sub.Unmarshal(&cfg, confmap.WithIgnoreUnused()))
-	return cfg
-}
-
-func TestResourceAttributesConfig(t *testing.T) {
-	tests := []struct {
-		name string
-		want ResourceAttributesConfig
-	}{
-		{
-			name: "default",
-			want: DefaultResourceAttributesConfig(),
-		},
-		{
-			name: "all_set",
-			want: ResourceAttributesConfig{
-				FaasInvokedProvider: ResourceAttributeConfig{Enabled: true},
-				FaasInvokedRegion:   ResourceAttributeConfig{Enabled: true},
-				FaasMaxMemory:       ResourceAttributeConfig{Enabled: true},
-				FaasName:            ResourceAttributeConfig{Enabled: true},
-				FaasVersion:         ResourceAttributeConfig{Enabled: true},
-				ServiceInstanceID:   ResourceAttributeConfig{Enabled: true},
-				ServiceName:         ResourceAttributeConfig{Enabled: true},
-			},
-		},
-		{
-			name: "none_set",
-			want: ResourceAttributesConfig{
-				FaasInvokedProvider: ResourceAttributeConfig{Enabled: false},
-				FaasInvokedRegion:   ResourceAttributeConfig{Enabled: false},
-				FaasMaxMemory:       ResourceAttributeConfig{Enabled: false},
-				FaasName:            ResourceAttributeConfig{Enabled: false},
-				FaasVersion:         ResourceAttributeConfig{Enabled: false},
-				ServiceInstanceID:   ResourceAttributeConfig{Enabled: false},
-				ServiceName:         ResourceAttributeConfig{Enabled: false},
-			},
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			cfg := loadResourceAttributesConfig(t, tt.name)
-			diff := cmp.Diff(tt.want, cfg, cmpopts.IgnoreUnexported(ResourceAttributeConfig{}))
-			require.Emptyf(t, diff, "Config mismatch (-expected +actual):\n%s", diff)
-		})
-	}
-}
-
-func loadResourceAttributesConfig(t *testing.T, name string) ResourceAttributesConfig {
-	cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
-	require.NoError(t, err)
-	sub, err := cm.Sub(name)
-	require.NoError(t, err)
-	sub, err = sub.Sub("resource_attributes")
-	require.NoError(t, err)
-	cfg := DefaultResourceAttributesConfig()
-	require.NoError(t, sub.Unmarshal(&cfg))
 	return cfg
 }

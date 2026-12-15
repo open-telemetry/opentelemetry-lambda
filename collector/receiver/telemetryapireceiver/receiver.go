@@ -21,11 +21,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net"
 	"net/http"
 	"os"
-	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -42,7 +40,6 @@ import (
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/receiver"
-	"go.opentelemetry.io/collector/strmatch"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap"
 )
@@ -69,32 +66,30 @@ const (
 )
 
 type telemetryAPIReceiver struct {
-	httpServer                     *http.Server
-	logger                         *zap.Logger
-	queue                          *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
-	mu                             sync.Mutex
-	nextTraces                     consumer.Traces
-	nextMetrics                    consumer.Metrics
-	nextLogs                       consumer.Logs
-	lastPlatformStartTime          string
-	lastPlatformEndTime            string
-	extensionID                    string
-	port                           int
-	types                          []telemetryapi.EventType
-	resource                       pcommon.Resource
-	faasFunctionVersion            string
-	faasName                       string
-	faaSMetricBuilders             *FaaSMetricBuilders
-	currentFaasInvocationID        string
-	lambdaInitType                 lambdalifecycle.InitType
-	logReport                      bool
-	metricsConfig                  metadata.MetricsConfig
-	resourceAttributeIncludeFilter map[string]strmatch.Matcher
-	resourceAttributeExcludeFilter map[string]strmatch.Matcher
-	exportInterval                 time.Duration
-	stopCh                         chan struct{}
-	wg                             sync.WaitGroup
-	lastEventTime                  pcommon.Timestamp
+	httpServer              *http.Server
+	logger                  *zap.Logger
+	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
+	mu                      sync.Mutex
+	nextTraces              consumer.Traces
+	nextMetrics             consumer.Metrics
+	nextLogs                consumer.Logs
+	lastPlatformStartTime   string
+	lastPlatformEndTime     string
+	extensionID             string
+	port                    int
+	types                   []telemetryapi.EventType
+	resource                pcommon.Resource
+	faasFunctionVersion     string
+	faasName                string
+	faaSMetricBuilders      *FaaSMetricBuilders
+	currentFaasInvocationID string
+	lambdaInitType          lambdalifecycle.InitType
+	logReport               bool
+	metricsConfig           metadata.MetricsConfig
+	exportInterval          time.Duration
+	stopCh                  chan struct{}
+	wg                      sync.WaitGroup
+	lastEventTime           pcommon.Timestamp
 }
 
 func (r *telemetryAPIReceiver) bindListener() (net.Listener, string, error) {
@@ -226,26 +221,9 @@ func (r *telemetryAPIReceiver) flushMetricsLocked(ctx context.Context) error {
 	}
 
 	if metric.MetricCount() > 0 && r.nextMetrics != nil {
-		if !r.matchesResourceAttributeFilters(resourceMetric.Resource().Attributes()) {
-			return nil
-		}
 		return r.nextMetrics.ConsumeMetrics(ctx, metric)
 	}
 	return nil
-}
-
-func (r *telemetryAPIReceiver) matchesResourceAttributeFilters(attrs pcommon.Map) bool {
-	for name, filter := range r.resourceAttributeIncludeFilter {
-		if value, ok := attrs.Get(name); ok && !filter.Matches(value.AsString()) {
-			return false
-		}
-	}
-	for name, filter := range r.resourceAttributeExcludeFilter {
-		if value, ok := attrs.Get(name); ok && filter.Matches(value.AsString()) {
-			return false
-		}
-	}
-	return true
 }
 
 func newSpanID() pcommon.SpanID {
@@ -815,44 +793,34 @@ func newTelemetryAPIReceiver(
 	if metricsConfig == (metadata.MetricsConfig{}) {
 		metricsConfig = metadata.DefaultMetricsConfig()
 	}
-	resourceAttributesConfig := cfg.ResourceAttributes
-	if reflect.ValueOf(resourceAttributesConfig).IsZero() {
-		resourceAttributesConfig = metadata.DefaultResourceAttributesConfig()
+	envResourceMap := map[string]string{
+		"AWS_LAMBDA_FUNCTION_MEMORY_SIZE": string(semconv.FaaSMaxMemoryKey),
+		"AWS_LAMBDA_FUNCTION_VERSION":     string(semconv.FaaSVersionKey),
+		"AWS_REGION":                      string(semconv.FaaSInvokedRegionKey),
 	}
-	rb := metadata.NewResourceBuilder(resourceAttributesConfig)
-	rb.SetFaasInvokedProviderAws()
+	r := pcommon.NewResource()
+	r.Attributes().PutStr(string(semconv.FaaSInvokedProviderKey), semconv.FaaSInvokedProviderAWS.Value.AsString())
 	if val, ok := os.LookupEnv("AWS_LAMBDA_FUNCTION_NAME"); ok {
-		rb.SetServiceName(val)
-		rb.SetFaasName(val)
+		r.Attributes().PutStr(string(semconv.ServiceNameKey), val)
+		r.Attributes().PutStr(string(semconv.FaaSNameKey), val)
 	} else {
-		rb.SetServiceName("unknown_service")
+		r.Attributes().PutStr(string(semconv.ServiceNameKey), "unknown_service")
 	}
 
 	serviceInstanceID, ok := set.Resource.Attributes().Get(string(semconv.ServiceInstanceIDKey))
 	if ok {
-		rb.SetServiceInstanceID(serviceInstanceID.Str())
+		r.Attributes().PutStr(string(semconv.ServiceInstanceIDKey), serviceInstanceID.Str())
 	}
 
 	if val, ok := os.LookupEnv("OTEL_SERVICE_NAME"); ok {
-		rb.SetServiceName(val)
+		r.Attributes().PutStr(string(semconv.ServiceNameKey), val)
 	}
 
-	if val, ok := os.LookupEnv("AWS_LAMBDA_FUNCTION_VERSION"); ok {
-		rb.SetFaasVersion(val)
-	}
-	if val, ok := os.LookupEnv("AWS_REGION"); ok {
-		rb.SetFaasInvokedRegion(val)
-	}
-	if val, ok := os.LookupEnv("AWS_LAMBDA_FUNCTION_MEMORY_SIZE"); ok {
-		memoryMB, err := strconv.ParseInt(val, 10, 64)
-		if err != nil || memoryMB < 0 || memoryMB > math.MaxInt64/(1<<20) {
-			set.Logger.Warn("Ignoring invalid AWS_LAMBDA_FUNCTION_MEMORY_SIZE", zap.String("value", val))
-		} else {
-			rb.SetFaasMaxMemory(memoryMB * (1 << 20))
+	for env, resourceAttribute := range envResourceMap {
+		if val, ok := os.LookupEnv(env); ok {
+			r.Attributes().PutStr(resourceAttribute, val)
 		}
 	}
-	r := rb.Emit()
-	resourceAttributeIncludeFilter, resourceAttributeExcludeFilter := buildResourceAttributeFilters(resourceAttributesConfig)
 
 	var subscribedTypes []telemetryapi.EventType
 	for _, val := range cfg.Types {
@@ -869,43 +837,18 @@ func newTelemetryAPIReceiver(
 	lambdaInitType := lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar)
 
 	return &telemetryAPIReceiver{
-		logger:                         set.Logger,
-		queue:                          queue.New(initialQueueSize),
-		port:                           cfg.Port,
-		types:                          subscribedTypes,
-		resource:                       r,
-		faaSMetricBuilders:             NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
-		metricsConfig:                  metricsConfig,
-		resourceAttributeIncludeFilter: resourceAttributeIncludeFilter,
-		resourceAttributeExcludeFilter: resourceAttributeExcludeFilter,
-		lambdaInitType:                 lambdaInitType,
-		logReport:                      cfg.LogReport,
-		exportInterval:                 time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
-		stopCh:                         make(chan struct{}),
+		logger:             set.Logger,
+		queue:              queue.New(initialQueueSize),
+		port:               cfg.Port,
+		types:              subscribedTypes,
+		resource:           r,
+		faaSMetricBuilders: NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
+		metricsConfig:      metricsConfig,
+		lambdaInitType:     lambdaInitType,
+		logReport:          cfg.LogReport,
+		exportInterval:     time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
+		stopCh:             make(chan struct{}),
 	}, nil
-}
-
-func buildResourceAttributeFilters(config metadata.ResourceAttributesConfig) (map[string]strmatch.Matcher, map[string]strmatch.Matcher) {
-	includeFilters := make(map[string]strmatch.Matcher)
-	excludeFilters := make(map[string]strmatch.Matcher)
-	attributes := map[string]metadata.ResourceAttributeConfig{
-		"faas.invoked_provider": config.FaasInvokedProvider,
-		"faas.invoked_region":   config.FaasInvokedRegion,
-		"faas.max_memory":       config.FaasMaxMemory,
-		"faas.name":             config.FaasName,
-		"faas.version":          config.FaasVersion,
-		"service.instance.id":   config.ServiceInstanceID,
-		"service.name":          config.ServiceName,
-	}
-	for name, attribute := range attributes {
-		if attribute.MetricsInclude != nil {
-			includeFilters[name] = strmatch.New(attribute.MetricsInclude)
-		}
-		if attribute.MetricsExclude != nil {
-			excludeFilters[name] = strmatch.New(attribute.MetricsExclude)
-		}
-	}
-	return includeFilters, excludeFilters
 }
 
 func listenOnAddress() string {

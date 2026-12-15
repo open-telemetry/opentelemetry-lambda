@@ -4,7 +4,6 @@ package metadata
 
 import (
 	"go.opentelemetry.io/collector/confmap"
-	"go.opentelemetry.io/collector/strmatch"
 )
 
 // FaasColdstartsMetricConfig provides config for the faas.coldstarts metric.
@@ -184,78 +183,13 @@ func DefaultMetricsConfig() MetricsConfig {
 	}
 }
 
-// ResourceAttributeConfig provides common config for a particular resource attribute.
-type ResourceAttributeConfig struct {
-	Enabled bool `mapstructure:"enabled"`
-	// Experimental: MetricsInclude defines a list of filters for attribute values.
-	// If the list is not empty, only metrics with matching resource attribute values will be emitted.
-	MetricsInclude []strmatch.Config `mapstructure:"metrics_include"`
-	// Experimental: MetricsExclude defines a list of filters for attribute values.
-	// If the list is not empty, metrics with matching resource attribute values will not be emitted.
-	// MetricsInclude has higher priority than MetricsExclude.
-	MetricsExclude []strmatch.Config `mapstructure:"metrics_exclude"`
-
-	enabledSetByUser bool
-}
-
-func (rac *ResourceAttributeConfig) Unmarshal(parser *confmap.Conf) error {
-	if parser == nil {
-		return nil
-	}
-	err := parser.Unmarshal(rac)
-	if err != nil {
-		return err
-	}
-	rac.enabledSetByUser = parser.IsSet("enabled")
-	return nil
-}
-
-// ResourceAttributesConfig provides config for telemetryapi resource attributes.
-type ResourceAttributesConfig struct {
-	FaasInvokedProvider ResourceAttributeConfig `mapstructure:"faas.invoked_provider"`
-	FaasInvokedRegion   ResourceAttributeConfig `mapstructure:"faas.invoked_region"`
-	FaasMaxMemory       ResourceAttributeConfig `mapstructure:"faas.max_memory"`
-	FaasName            ResourceAttributeConfig `mapstructure:"faas.name"`
-	FaasVersion         ResourceAttributeConfig `mapstructure:"faas.version"`
-	ServiceInstanceID   ResourceAttributeConfig `mapstructure:"service.instance.id"`
-	ServiceName         ResourceAttributeConfig `mapstructure:"service.name"`
-}
-
-func DefaultResourceAttributesConfig() ResourceAttributesConfig {
-	return ResourceAttributesConfig{
-		FaasInvokedProvider: ResourceAttributeConfig{
-			Enabled: true,
-		},
-		FaasInvokedRegion: ResourceAttributeConfig{
-			Enabled: true,
-		},
-		FaasMaxMemory: ResourceAttributeConfig{
-			Enabled: true,
-		},
-		FaasName: ResourceAttributeConfig{
-			Enabled: true,
-		},
-		FaasVersion: ResourceAttributeConfig{
-			Enabled: true,
-		},
-		ServiceInstanceID: ResourceAttributeConfig{
-			Enabled: true,
-		},
-		ServiceName: ResourceAttributeConfig{
-			Enabled: true,
-		},
-	}
-}
-
 // MetricsBuilderConfig is a configuration for telemetryapi metrics builder.
 type MetricsBuilderConfig struct {
-	Metrics            MetricsConfig            `mapstructure:"metrics"`
-	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
+	Metrics MetricsConfig `mapstructure:"metrics"`
 }
 
 func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 	return MetricsBuilderConfig{
-		Metrics:            DefaultMetricsConfig(),
-		ResourceAttributes: DefaultResourceAttributesConfig(),
+		Metrics: DefaultMetricsConfig(),
 	}
 }

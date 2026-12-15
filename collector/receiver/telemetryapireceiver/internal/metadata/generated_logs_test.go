@@ -19,15 +19,7 @@ func TestLogsBuilderAppendLogRecord(t *testing.T) {
 	settings.Logger = zap.New(observedZapCore)
 	lb := NewLogsBuilder(settings)
 
-	rb := lb.NewResourceBuilder()
-	rb.SetFaasInvokedProviderAws()
-	rb.SetFaasInvokedRegion("faas.invoked_region-val")
-	rb.SetFaasMaxMemory(15)
-	rb.SetFaasName("faas.name-val")
-	rb.SetFaasVersion("faas.version-val")
-	rb.SetServiceInstanceID("service.instance.id-val")
-	rb.SetServiceName("service.name-val")
-	res := rb.Emit()
+	res := pcommon.NewResource()
 
 	// append the first log record
 	lr := plog.NewLogRecord()

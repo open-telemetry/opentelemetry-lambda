@@ -67,15 +67,3 @@ Number of invocation timeouts.
 | Unit | Metric Type | Value Type | Aggregation Temporality | Monotonic | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | --------- | ------------------- |
 | {timeout} | Sum | Int | Cumulative | true | Development | [faas.timeouts](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faastimeouts) |
-
-## Resource Attributes
-
-| Name | Description | Values | Enabled | Semantic Convention | Stability |
-| ---- | ----------- | ------ | ------- | ------------------- | --------- |
-| faas.invoked_provider | Cloud provider of the invoked function. | Str: ``aws`` | true | [faas.invoked_provider](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invoked-provider) | - |
-| faas.invoked_region | Cloud region of the invoked function, when AWS_REGION is set. | Any Str | true | [faas.invoked_region](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invoked-region) | - |
-| faas.max_memory | Memory available to the function, in bytes, when AWS_LAMBDA_FUNCTION_MEMORY_SIZE is set. | Any Int | true | [faas.max_memory](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-max-memory) | - |
-| faas.name | Name of the Lambda function, when AWS_LAMBDA_FUNCTION_NAME is set. | Any Str | true | [faas.name](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-name) | - |
-| faas.version | Version of the Lambda function, when AWS_LAMBDA_FUNCTION_VERSION is set. | Any Str | true | [faas.version](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-version) | - |
-| service.instance.id | Service instance identifier provided by the collector resource, when available. | Any Str | true | [service.instance.id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/service.md#service-instance-id) | - |
-| service.name | Service name from OTEL_SERVICE_NAME or the Lambda function name, with a fallback when neither is set. | Any Str | true | [service.name](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/service.md#service-name) | - |
