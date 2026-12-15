@@ -18,6 +18,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer/consumertest"
@@ -42,9 +43,11 @@ func TestNewFactory(t *testing.T) {
 				factory := NewFactory()
 
 				var expectedCfg component.Config = &Config{
-					Port:             0,
-					Types:            []string{platform, function, extension},
-					ExportIntervalMs: 60000,
+					MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+					LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
+					Port:                 0,
+					Types:                []string{platform, function, extension},
+					ExportIntervalMs:     60000,
 				}
 
 				require.Equal(t, expectedCfg, factory.CreateDefaultConfig())

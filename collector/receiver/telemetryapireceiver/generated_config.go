@@ -4,12 +4,19 @@ package telemetryapireceiver
 
 import (
 	"errors"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"go.opentelemetry.io/collector/component"
 	"slices"
 )
 
 // Configuration for the AWS Lambda Telemetry API receiver.
 type Config struct {
+	// MetricsBuilderConfig is a configuration for telemetryapi metrics builder.
+	metadata.MetricsBuilderConfig `mapstructure:",squash"`
+
+	// LogsBuilderConfig is a configuration for telemetryapi logs builder.
+	metadata.LogsBuilderConfig `mapstructure:",squash"`
+
 	// Port hTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.
 	Port int `mapstructure:"port"`
 
@@ -46,10 +53,12 @@ func (c *Config) Validate() error {
 
 func createDefaultConfig() component.Config {
 	return &Config{
-		Port:               0,
-		Types:              []string{"platform", "function", "extension"},
-		LogReport:          false,
-		MetricsTemporality: "",
-		ExportIntervalMs:   60000,
+		MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+		LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
+		Port:                 0,
+		Types:                []string{"platform", "function", "extension"},
+		LogReport:            false,
+		MetricsTemporality:   "",
+		ExportIntervalMs:     60000,
 	}
 }

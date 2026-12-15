@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/confmap"
@@ -31,10 +32,12 @@ func TestLoadConfig(t *testing.T) {
 	// Helper function to create expected Config
 	createExpectedConfig := func(types []string) *Config {
 		return &Config{
-			Port:               12345,
-			Types:              types,
-			MetricsTemporality: "",
-			ExportIntervalMs:   60000,
+			MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+			LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
+			Port:                 12345,
+			Types:                types,
+			MetricsTemporality:   "",
+			ExportIntervalMs:     60000,
 		}
 	}
 
