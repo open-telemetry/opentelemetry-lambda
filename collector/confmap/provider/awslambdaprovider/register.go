@@ -21,7 +21,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/confmap/providers/awslambdaprovider/internal"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider/internal"
 )
 
 // Register registers the extension with the Lambda Extensions API. See
