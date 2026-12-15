@@ -457,11 +457,12 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 		if !r.logReport && el.Type == string(telemetryapi.PlatformReport) {
 			continue
 		}
+		if !r.logsConfig.Events.FaasInvocationUpdate.Enabled {
+			continue
+		}
 		r.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
 		logRecord := scopeLog.LogRecords().AppendEmpty()
-		if r.logsConfig.Events.FaasInvocationUpdate.Enabled {
-			logRecord.SetEventName("faas.invocation.update")
-		}
+		logRecord.SetEventName("faas.invocation.update")
 		logRecord.Attributes().PutStr("type", el.Type)
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -851,7 +852,7 @@ func newTelemetryAPIReceiver(
 		types:                  subscribedTypes,
 		resource:               r,
 		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
-    metricsConfig:          metricsConfig,
+		metricsConfig:          metricsConfig,
 		logsConfig:             cfg.LogsBuilderConfig,
 		lambdaManagedInstances: lambdaManagedInstances,
 		logReport:              cfg.LogReport,

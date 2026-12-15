@@ -1047,6 +1047,20 @@ func TestCreateLogs(t *testing.T) {
 	}
 }
 
+func TestCreateLogsRespectsDisabledEvent(t *testing.T) {
+	r, err := newTelemetryAPIReceiver(&Config{}, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+	r.logsConfig.Events.FaasInvocationUpdate.Enabled = false
+
+	logs, err := r.createLogs([]event{{
+		Time:   "2022-10-12T00:03:50.000Z",
+		Type:   "function",
+		Record: "log line",
+	}})
+	require.NoError(t, err)
+	require.Zero(t, logs.LogRecordCount())
+}
+
 func TestCreateLogsWithLogReport(t *testing.T) {
 	t.Parallel()
 
