@@ -388,3 +388,5 @@ replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/colds
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../processor/decoupleprocessor
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ../receiver/telemetryapireceiver
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../confmap/converter/disablequeuedretryconverter

@@ -60,3 +60,13 @@ require (
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../../processor/decoupleprocessor
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../../processor/coldstartprocessor
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ../../lambdacomponents
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../../extension/awslambdaextension
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../../confmap/converter/disablequeuedretryconverter

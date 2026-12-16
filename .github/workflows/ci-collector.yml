@@ -38,6 +38,11 @@ jobs:
           make gogenerate
           git diff --exit-code
         working-directory: collector
+      - name: Check intra-repository replace directives
+        run: |
+          make crosslink
+          git diff --exit-code
+        working-directory: collector
       - name: Tidy
         run: make gotidy
         working-directory: collector

@@ -77,6 +77,11 @@ gotest:
 goporto: install-tools
 	porto -w --include-internal ./
 
+.PHONY: crosslink
+crosslink:
+	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/crosslink
+	crosslink --root=$(BASE_SPACE) --prune
+
 .PHONY: golint
 golint: install-tools
 	@$(MAKE) for-all-target TARGET="lint"
