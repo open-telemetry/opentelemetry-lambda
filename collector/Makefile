@@ -73,6 +73,11 @@ gogenerate: $(filter-out .,$(GOMODULES))
 gotest:
 	@$(MAKE) for-all-target TARGET="test"
 
+.PHONY: addlicense
+addlicense:
+	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
+		xargs -0 $(GOCMD) run github.com/google/addlicense -c "The OpenTelemetry Authors" -y ""
+
 .PHONY: goporto
 goporto: install-tools
 	porto -w --include-internal ./
