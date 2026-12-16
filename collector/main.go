@@ -21,7 +21,7 @@ import (
 	"time"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 	"go.uber.org/zap"
 
@@ -55,7 +55,7 @@ func main() {
 	ctx, lm := lifecycle.NewManager(ctx, logger, Version, startTime, extensionID, enableListener)
 
 	// Set the new lifecycle manager as the lifecycle notifier for all other components.
-	lambdalifecycle.SetNotifier(lm)
+	awslambdaextension.SetNotifier(lm)
 
 	// Will block until shutdown event is received or cancelled via the context.
 	logger.Info("done", zap.Error(lm.Run(ctx)))

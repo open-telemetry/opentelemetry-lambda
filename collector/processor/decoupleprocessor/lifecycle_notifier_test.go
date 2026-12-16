@@ -14,11 +14,11 @@
 
 package decoupleprocessor // import "github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor"
 
-import "github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 // setupLifecycleNotifier is called from the generated TestMain (see tests.goleak.setup in
 // metadata.yaml). The generated component tests create the processor without going through
 // the Lambda extension, which is what normally registers the lifecycle notifier.
 func setupLifecycleNotifier() {
-	lambdalifecycle.SetNotifier(&MockLifecycleNotifier{})
+	awslambdaextension.SetNotifier(&MockLifecycleNotifier{})
 }
