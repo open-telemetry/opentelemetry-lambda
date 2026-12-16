@@ -2,5 +2,5 @@ dist:
   package: opentelemetry-sdk
   datasource: rubygems
   name: opentelemetry-ruby
-  version: '1.13.1'
+  version: '1.14.0'
   runtimes: ruby3.3 ruby3.4 ruby4.0
