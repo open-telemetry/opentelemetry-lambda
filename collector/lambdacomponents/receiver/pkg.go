@@ -16,4 +16,4 @@ package receiver
 
 import "go.opentelemetry.io/collector/receiver"
 
-var Factories  []func(extensionId string) receiver.Factory
+var Factories []func(extensionId string) receiver.Factory

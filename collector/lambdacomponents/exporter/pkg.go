@@ -16,4 +16,4 @@ package exporter
 
 import "go.opentelemetry.io/collector/exporter"
 
-var Factories  []func(extensionId string) exporter.Factory
+var Factories []func(extensionId string) exporter.Factory

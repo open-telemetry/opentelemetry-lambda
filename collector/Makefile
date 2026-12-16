@@ -85,6 +85,13 @@ golint: install-tools
 goimpi: install-tools
 	@$(MAKE) for-all-target TARGET="impi"
 
+.PHONY: goimports
+goimports:
+	cd $(TOOLS_MOD_DIR) && $(GOCMD) build -o "$(BUILD_SPACE)/goimports" golang.org/x/tools/cmd/goimports
+	# Leave generated files as emitted by mdatagen.
+	git grep --untracked --exclude-standard -zL '^// Code generated .* DO NOT EDIT\.$$' -- '*.go' | \
+		xargs -0 "$(BUILD_SPACE)/goimports" -w -local github.com/open-telemetry/opentelemetry-lambda/collector
+
 .PHONY: gofmt
 gofmt:
 	@$(MAKE) for-all-target TARGET="fmt"
