@@ -14,9 +14,9 @@ require (
 	go.opentelemetry.io/build-tools/multimod v0.32.0
 	go.opentelemetry.io/build-tools/semconvgen v0.24.0
 	go.opentelemetry.io/collector/cmd/mdatagen v0.167.0
-	golang.org/x/exp v0.0.0-20261206190424-7640f1e0f9bf
+	golang.org/x/exp v0.0.0-20261216152054-b7a3c825e62f
 	golang.org/x/tools v0.54.0
-	golang.org/x/vuln v1.10.0
+	golang.org/x/vuln v1.11.0
 )
 
 require (
