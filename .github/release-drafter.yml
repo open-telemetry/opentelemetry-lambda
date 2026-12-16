@@ -87,6 +87,21 @@ autolabeler:
       - ruby/src/otel/**
 
   - labels:
+      - confmap/converter/disablequeuedretry
+    files:
+      - collector/confmap/converter/disablequeuedretryconverter/**
+
+  - labels:
+      - confmap/provider/awslambdaprovider
+    files:
+      - collector/confmap/provider/awslambdaprovider/**
+
+  - labels:
+      - extension/awslambda
+    files:
+      - collector/extension/awslambdaextension/**
+
+  - labels:
       - processor/cold_start
     files:
       - collector/processor/coldstartprocessor/**

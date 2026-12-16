@@ -48,7 +48,7 @@ func Components(extensionID string) (otelcol.Factories, error) {
 
 	receivers, err := otelcol.MakeFactoryMap(
 		otlpreceiver.NewFactory(),
-		telemetryapireceiver.NewFactory(extensionID),
+		telemetryapireceiver.NewFactoryWithExtensionID(extensionID),
 	)
 	if err != nil {
 		errs = append(errs, err)

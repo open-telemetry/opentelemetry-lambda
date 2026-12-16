@@ -19,10 +19,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/component"
-	"go.opentelemetry.io/collector/confmap/confmaptest"
 	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/confmap/confmaptest"
 )
 
 func TestLoadConfig(t *testing.T) {
@@ -31,10 +32,12 @@ func TestLoadConfig(t *testing.T) {
 	// Helper function to create expected Config
 	createExpectedConfig := func(types []string) *Config {
 		return &Config{
-			extensionID:    "extensionID",
-			Port:           12345,
-			Types:          types,
-			ExportInterval: defaultExportInterval,
+			MetricsBuilderConfig: metadata.NewDefaultMetricsBuilderConfig(),
+			LogsBuilderConfig:    metadata.DefaultLogsBuilderConfig(),
+			Port:                 12345,
+			Types:                types,
+			MetricsTemporality:   "",
+			ExportIntervalMs:     60000,
 		}
 	}
 
@@ -46,7 +49,7 @@ func TestLoadConfig(t *testing.T) {
 		{
 			name:     "default",
 			id:       component.NewID(component.MustNewType("telemetryapi")),
-			expected: NewFactory("extensionID").CreateDefaultConfig(),
+			expected: NewFactory().CreateDefaultConfig(),
 		},
 		{
 			name:     "all types",
@@ -105,7 +108,7 @@ func TestLoadConfig(t *testing.T) {
 			cm, err := confmaptest.LoadConf(filepath.Join("testdata", "config.yaml"))
 			require.NoError(t, err)
 
-			factory := NewFactory("extensionID")
+			factory := NewFactory()
 			cfg := factory.CreateDefaultConfig()
 
 			sub, err := cm.Sub(tt.id.String())
@@ -140,7 +143,7 @@ func TestValidate(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			actualErr := tc.cfg.Validate()
+			actualErr := validateReceiverConfig(tc.cfg)
 			if tc.expectedErr != nil {
 				require.EqualError(t, actualErr, tc.expectedErr.Error())
 			} else {
