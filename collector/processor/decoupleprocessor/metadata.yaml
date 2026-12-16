@@ -28,5 +28,5 @@ tests:
   # only the client info, so other values on the caller's context do not reach the next consumer.
   skip_context_propagation: true
   goleak:
-    # newDecoupleProcessor requires a lambdalifecycle notifier, which the Lambda extension sets at runtime.
+    # newDecoupleProcessor requires an awslambdaextension notifier, which the Lambda extension sets at runtime.
     setup: setupLifecycleNotifier()

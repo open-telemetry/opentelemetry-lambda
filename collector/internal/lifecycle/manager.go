@@ -23,7 +23,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
@@ -43,7 +43,7 @@ type manager struct {
 	extensionClient    *extensionapi.Client
 	listener           *telemetryapi.Listener
 	wg                 sync.WaitGroup
-	lifecycleListeners []lambdalifecycle.Listener
+	lifecycleListeners []awslambdaextension.Listener
 	startTime          time.Time
 }
 
@@ -178,6 +178,6 @@ func (lm *manager) notifyEnvironmentShutdown() {
 	}
 }
 
-func (lm *manager) AddListener(listener lambdalifecycle.Listener) {
+func (lm *manager) AddListener(listener awslambdaextension.Listener) {
 	lm.lifecycleListeners = append(lm.lifecycleListeners, listener)
 }

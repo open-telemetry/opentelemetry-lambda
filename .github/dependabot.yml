@@ -6,9 +6,9 @@ updates:
     directories:
       - "/collector"
       - "/collector/confmap/converter/disablequeuedretryconverter"
+      - "/collector/extension/awslambdaextension"
       - "/collector/internal/tools"
       - "/collector/lambdacomponents"
-      - "/collector/lambdalifecycle"
       - "/collector/processor/coldstartprocessor"
       - "/collector/processor/decoupleprocessor"
       - "/collector/receiver/telemetryapireceiver"

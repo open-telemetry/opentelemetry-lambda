@@ -97,6 +97,11 @@ autolabeler:
       - collector/confmap/provider/awslambdaprovider/**
 
   - labels:
+      - extension/awslambda
+    files:
+      - collector/extension/awslambdaextension/**
+
+  - labels:
       - processor/cold_start
     files:
       - collector/processor/coldstartprocessor/**
