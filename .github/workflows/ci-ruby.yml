@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  rubocop:
+  review:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
