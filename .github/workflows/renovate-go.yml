@@ -78,6 +78,7 @@ jobs:
       - name: Update generated files
         run: |
           make gogenerate
+        working-directory: collector
       - name: Check if generated changed
         id: check_generated_changes
         env:
