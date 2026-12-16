@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 
 	"go.uber.org/zap"
 )
@@ -65,6 +66,8 @@ const (
 	Shutdown EventType = "SHUTDOWN"
 )
 
+const runtimeAPIEnvVar = "AWS_LAMBDA_RUNTIME_API"
+
 const (
 	extensionNameHeader         = "Lambda-Extension-Name"
 	extensionIdentiferHeader    = "Lambda-Extension-Identifier"
@@ -78,27 +81,28 @@ type Client struct {
 	httpClient  *http.Client
 	extensionID string
 	logger      *zap.Logger
-	events      []EventType
 }
 
-// NewClient returns a Lambda Extensions API client.
-func NewClient(logger *zap.Logger, awsLambdaRuntimeAPI string, events []EventType) *Client {
-	baseURL := fmt.Sprintf("http://%s/2020-01-01/extension", awsLambdaRuntimeAPI)
+// NewClient returns a Lambda Extensions API client for the runtime API in the
+// AWS_LAMBDA_RUNTIME_API environment variable. Pass the extension ID from an
+// earlier registration, or "" for a client that will call Register.
+func NewClient(logger *zap.Logger, extensionID string) *Client {
+	baseURL := fmt.Sprintf("http://%s/2020-01-01/extension", os.Getenv(runtimeAPIEnvVar))
 	return &Client{
-		baseURL:    baseURL,
-		httpClient: &http.Client{},
-		logger:     logger.Named("extensionAPI.Client"),
-		events:     events,
+		baseURL:     baseURL,
+		httpClient:  &http.Client{},
+		extensionID: extensionID,
+		logger:      logger.Named("extensionAPI.Client"),
 	}
 }
 
-// Register will register the extension with the Extensions API.
-func (e *Client) Register(ctx context.Context, filename string) (*RegisterResponse, error) {
+// Register will register the extension with the Extensions API for events.
+func (e *Client) Register(ctx context.Context, filename string, events []EventType) (*RegisterResponse, error) {
 	const action = "/register"
 	url := e.baseURL + action
 
 	reqBody, err := json.Marshal(map[string]interface{}{
-		"events": e.events,
+		"events": events,
 	})
 	if err != nil {
 		return nil, err

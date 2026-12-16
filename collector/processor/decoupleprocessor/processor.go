@@ -19,7 +19,7 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 	"go.opentelemetry.io/collector/client"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/pdata/pmetric"
@@ -128,7 +128,7 @@ func newDecoupleProcessor(
 		logger:   set.Logger,
 		data:     make(chan contextualData, cfg.MaxQueueSize),
 	}
-	if notifier := lambdalifecycle.GetNotifier(); notifier == nil {
+	if notifier := awslambdaextension.GetNotifier(); notifier == nil {
 		return nil, noLifecycleNotifierError
 	} else {
 		notifier.AddListener(dp)

@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "max_queue_size": {
+      "type": "integer",
+      "description": "Allows you to control how many spans etc. are accepted before the pipeline blocks until an export has been completed.",
+      "default": 200,
+      "minimum": 1
+    }
+  },
+  "$id": "github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "processor/decouple"
+}

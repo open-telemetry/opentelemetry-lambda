@@ -24,6 +24,6 @@ import (
 
 func init() {
 	Factories = append(Factories, func(extensionId string) receiver.Factory {
-		return telemetryapireceiver.NewFactory(extensionId)
+		return telemetryapireceiver.NewFactoryWithExtensionID(extensionId)
 	})
 }

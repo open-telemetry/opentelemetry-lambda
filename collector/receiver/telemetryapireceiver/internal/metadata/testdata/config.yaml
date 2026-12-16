@@ -1,0 +1,39 @@
+default:
+all_set:
+  metrics:
+    faas.coldstarts:
+      enabled: true
+    faas.errors:
+      enabled: true
+    faas.init_duration:
+      enabled: true
+    faas.invocations:
+      enabled: true
+    faas.invoke_duration:
+      enabled: true
+    faas.mem_usage:
+      enabled: true
+    faas.timeouts:
+      enabled: true
+  events:
+    faas.invocation.update:
+      enabled: true
+none_set:
+  metrics:
+    faas.coldstarts:
+      enabled: false
+    faas.errors:
+      enabled: false
+    faas.init_duration:
+      enabled: false
+    faas.invocations:
+      enabled: false
+    faas.invoke_duration:
+      enabled: false
+    faas.mem_usage:
+      enabled: false
+    faas.timeouts:
+      enabled: false
+  events:
+    faas.invocation.update:
+      enabled: false
