@@ -26,7 +26,7 @@ jobs:
           client-id: ${{ vars.OTELBOT_LAMBDA_CLIENT_ID }}
           private-key: ${{ secrets.OTELBOT_LAMBDA_PRIVATE_KEY }}
           permission-contents: write
-      - name: Fork checkout
+      - name: Local checkout
         if: ${{ github.event.pull_request.head.repo.fork == false }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,7 +34,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           # zizmor: ignore[artipacked] Credentials are required by the Renovate branch push below.
           persist-credentials: true
-      - name: Local checkout
+      - name: Fork checkout
         if: ${{ github.event.pull_request.head.repo.fork == true }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
