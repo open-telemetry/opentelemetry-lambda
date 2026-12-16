@@ -1,10 +1,12 @@
+# frozen_string_literal: true
+
 require 'opentelemetry-sdk'
 require 'opentelemetry-exporter-otlp'
 require 'opentelemetry-instrumentation-all'
 
 # We need to load the function code's dependencies, and _before_ any dependencies might
 # be initialized outside of the function handler, bootstrap instrumentation.
-def preload_function_dependencies
+def preload_function_dependencies # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
   default_task_location = '/var/task'
 
   handler_file = ENV.values_at('ORIG_HANDLER', '_HANDLER').compact.first&.split('.')&.first
@@ -30,9 +32,7 @@ handler_file = preload_function_dependencies
 
 OpenTelemetry.logger.info { "Libraries in #{handler_file} have been preloaded." } if handler_file
 
-OpenTelemetry::SDK.configure do |c|
-  c.use_all()
-end
+OpenTelemetry::SDK.configure(&:use_all)
 
 def otel_wrapper(event:, context:)
   otel_wrapper = OpenTelemetry::Instrumentation::AwsLambda::Handler.new
