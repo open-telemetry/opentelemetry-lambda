@@ -22,29 +22,25 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"sync"
 	"time"
 
-	"github.com/golang-collections/go-datastructures/queue"
 	"go.uber.org/zap"
-)
-
-const (
-	initialQueueSize = 5
 )
 
 // Listener is used to listen to the Telemetry API
 type Listener struct {
 	httpServer *http.Server
 	logger     *zap.Logger
-	// queue is a synchronous queue and is used to put the received log events to be dispatched later
-	queue *queue.Queue
+	mu         sync.Mutex
+	queue      []Event
+	ready      chan struct{}
 }
 
 func NewListener(logger *zap.Logger) *Listener {
 	return &Listener{
-		httpServer: nil,
-		logger:     logger.Named("telemetryAPI.Listener"),
-		queue:      queue.New(initialQueueSize),
+		logger: logger.Named("telemetryAPI.Listener"),
+		ready:  make(chan struct{}, 1),
 	}
 }
 
@@ -94,8 +90,7 @@ func (s *Listener) Start() (string, error) {
 }
 
 // httpHandler handles the requests coming from the Telemetry API.
-// Everytime Telemetry API sends log events, this function will read them from the response body
-// and put into a synchronous queue to be dispatched later.
+// Queue events for Wait without blocking HTTP delivery on the consumer.
 // Logging or printing besides the error cases below is not recommended if you have subscribed to
 // receive extension logs. Otherwise, logging here will cause Telemetry API to send new logs for
 // the printed lines which may create an infinite loop.
@@ -106,18 +101,23 @@ func (s *Listener) httpHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Parse and put the log messages into the queue
-	var slice []Event
-	_ = json.Unmarshal(body, &slice)
-
-	for _, el := range slice {
-		if err := s.queue.Put(el); err != nil {
-			s.logger.Error("Failed to put event in queue", zap.Error(err))
-		}
+	var events []Event
+	_ = json.Unmarshal(body, &events)
+	if len(events) == 0 {
+		return
 	}
 
-	s.logger.Debug("logEvents received", zap.Int("count", len(slice)), zap.Int64("queue_length", s.queue.Len()))
-	slice = nil
+	s.mu.Lock()
+	s.queue = append(s.queue, events...)
+	n := len(s.queue)
+	s.mu.Unlock()
+
+	// One pending notification is enough since Wait checks the queue first.
+	select {
+	case s.ready <- struct{}{}:
+	default:
+	}
+	s.logger.Debug("logEvents received", zap.Int("count", len(events)), zap.Int("queue_length", n))
 }
 
 // Shutdown the HTTP server listening for logs
@@ -135,32 +135,26 @@ func (s *Listener) Shutdown() {
 }
 
 func (s *Listener) Wait(ctx context.Context, reqID string) error {
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		default:
-			s.logger.Debug("looking for platform.runtimeDone event")
-			items, err := s.queue.Get(10)
-			if err != nil {
-				return fmt.Errorf("unable to get telemetry events from queue: %w", err)
-			}
-
-			for _, item := range items {
-				i, ok := item.(Event)
-				if !ok {
-					s.logger.Warn("non-Event found in queue", zap.Any("item", item))
-					continue
-				}
-				s.logger.Debug("Event processed", zap.Any("event", i))
-				if i.Type != "platform.runtimeDone" {
-					continue
-				}
-
-				if i.Record["requestId"] == reqID {
-					return nil
-				}
+	for ctx.Err() == nil {
+		s.mu.Lock()
+		if len(s.queue) == 0 {
+			s.mu.Unlock()
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-s.ready:
+				continue
 			}
 		}
+		event := s.queue[0]
+		s.queue[0] = Event{}
+		s.queue = s.queue[1:]
+		s.mu.Unlock()
+
+		s.logger.Debug("Event processed", zap.Any("event", event))
+		if event.Type == string(PlatformRuntimeDone) && event.Record["requestId"] == reqID {
+			return nil
+		}
 	}
+	return ctx.Err()
 }
