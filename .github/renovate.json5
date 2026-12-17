@@ -46,6 +46,9 @@
       matchCategories: [
         'golang',
       ],
+      matchFileNames: [
+        '!collector/internal/tools/go.mod',
+      ],
       enabled: true,
       abandonmentThreshold: '50 years',
     },
@@ -303,16 +306,6 @@
         'gomod',
       ],
       constraintsFiltering: 'strict',
-    },
-    {
-      description: 'Let go mod tidy pick tool indirect deps, bumping them separately breaks the tools (e.g. go-header vs golangci-lint)',
-      matchFileNames: [
-        'collector/internal/tools/go.mod',
-      ],
-      matchDepTypes: [
-        'indirect',
-      ],
-      enabled: false,
     },
     {
       matchDepTypes: ["indirect", "replace"],
