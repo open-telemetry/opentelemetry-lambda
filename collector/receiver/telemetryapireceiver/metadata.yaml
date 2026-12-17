@@ -59,6 +59,11 @@ config:
       description: Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.
       type: bool
       default: false
+    max_read_retries:
+      description: Maximum consecutive request body read failures answered with HTTP 400 before acknowledging with HTTP 200.
+      type: int
+      minimum: 0
+      default: 3
 
 metrics:
   faas.coldstarts:

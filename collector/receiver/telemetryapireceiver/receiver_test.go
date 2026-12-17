@@ -69,14 +69,32 @@ func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
 	}
 }
 
-func TestBodyReadErrorReturnsBadRequest(t *testing.T) {
-	r := &telemetryAPIReceiver{logger: zap.NewNop()}
-	request := httptest.NewRequest(http.MethodPost, "/", nil)
-	request.Body = errorReadCloser{}
+func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
+	cfg := createDefaultConfig().(*Config)
+	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+	for i := 1; i <= 4; i++ {
+		request := httptest.NewRequest(http.MethodPost, "/", nil)
+		request.Body = errorReadCloser{}
+		response := httptest.NewRecorder()
+		r.httpHandler(response, request)
+
+		if i <= 3 {
+			require.Equal(t, http.StatusBadRequest, response.Code)
+		} else {
+			require.Equal(t, http.StatusOK, response.Code)
+		}
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("[]"))
 	response := httptest.NewRecorder()
-
 	r.httpHandler(response, request)
+	require.Equal(t, http.StatusOK, response.Code)
 
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Body = errorReadCloser{}
+	response = httptest.NewRecorder()
+	r.httpHandler(response, request)
 	require.Equal(t, http.StatusBadRequest, response.Code)
 }
 

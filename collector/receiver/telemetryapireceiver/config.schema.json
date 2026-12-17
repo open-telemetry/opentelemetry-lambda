@@ -17,6 +17,12 @@
       "description": "Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.",
       "default": false
     },
+    "max_read_retries": {
+      "type": "integer",
+      "description": "Maximum consecutive request body read failures answered with HTTP 400 before acknowledging with HTTP 200.",
+      "default": 3,
+      "minimum": 0
+    },
     "metrics_temporality": {
       "type": "string",
       "description": "Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.",

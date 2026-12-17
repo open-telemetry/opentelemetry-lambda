@@ -73,6 +73,8 @@ type telemetryAPIReceiver struct {
 	logger                  *zap.Logger
 	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
 	mu                      sync.Mutex
+	readFailureMu           sync.Mutex
+	consecutiveReadFailures int
 	nextTraces              consumer.Traces
 	nextMetrics             consumer.Metrics
 	nextLogs                consumer.Logs
@@ -88,10 +90,10 @@ type telemetryAPIReceiver struct {
 	currentFaasInvocationID string
 	lambdaManagedInstances  bool
 	logReport               bool
+	logRequestBody          bool
+	maxReadRetries          int
 	metricsConfig           metadata.MetricsConfig
 	logsConfig              metadata.LogsBuilderConfig
-	logBodyOnDecodeError    bool
-	logRequestBody          bool
 	exportInterval          time.Duration
 	stopCh                  chan struct{}
 	wg                      sync.WaitGroup
@@ -253,10 +255,21 @@ func newTraceID() pcommon.TraceID {
 func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Request) {
 	body, err := io.ReadAll(req.Body)
 	if err != nil {
-		r.logger.Error("error reading body", zap.Error(err))
+		r.readFailureMu.Lock()
+		r.consecutiveReadFailures++
+		consecutiveFailures := r.consecutiveReadFailures
+		acknowledge := consecutiveFailures > r.maxReadRetries
+		r.readFailureMu.Unlock()
+		r.logger.Error("error reading body", zap.Error(err), zap.Int("consecutive_failures", consecutiveFailures))
+		if acknowledge {
+			return
+		}
 		http.Error(w, "error reading body", http.StatusBadRequest)
 		return
 	}
+	r.readFailureMu.Lock()
+	r.consecutiveReadFailures = 0
+	r.readFailureMu.Unlock()
 
 	var slice []event
 	if err := json.Unmarshal(body, &slice); err != nil {
@@ -882,6 +895,7 @@ func newTelemetryAPIReceiver(
 		lambdaManagedInstances: lambdaManagedInstances,
 		logReport:              cfg.LogReport,
 		logRequestBody:         cfg.LogRequestBody,
+		maxReadRetries:         cfg.MaxReadRetries,
 		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:                 make(chan struct{}),
 	}, nil

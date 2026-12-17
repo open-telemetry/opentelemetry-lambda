@@ -35,6 +35,9 @@ type Config struct {
 	// LogRequestBody include the raw request body in JSON decode error logs. The body may contain sensitive function logs.
 	LogRequestBody bool `mapstructure:"log_request_body"`
 
+	// MaxReadRetries maximum consecutive request body read failures answered with HTTP 400 before acknowledging with HTTP 200.
+	MaxReadRetries int `mapstructure:"max_read_retries"`
+
 	// prevent unkeyed literal initialization
 	_ struct{}
 }
@@ -51,6 +54,10 @@ func (c *Config) Validate() error {
 		err = errors.Join(err, errors.New("export_interval_ms value must be greater than or equal to 0"))
 	}
 
+	if c.MaxReadRetries < 0 {
+		err = errors.Join(err, errors.New("max_read_retries value must be greater than or equal to 0"))
+	}
+
 	return err
 }
 
@@ -64,5 +71,6 @@ func createDefaultConfig() component.Config {
 		MetricsTemporality:   "",
 		ExportIntervalMs:     60000,
 		LogRequestBody:       false,
+		MaxReadRetries:       3,
 	}
 }
