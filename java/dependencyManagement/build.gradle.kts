@@ -11,12 +11,12 @@ data class DependencySet(val group: String, val version: String, val modules: Li
 val DEPENDENCY_BOMS = listOf(
     "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha",
     "org.apache.logging.log4j:log4j-bom:2.26.1",
-    "software.amazon.awssdk:bom:2.60.0"
+    "software.amazon.awssdk:bom:2.61.1"
 )
 
 val DEPENDENCIES = listOf(
     "com.amazonaws:aws-lambda-java-core:1.4.1",
-    "com.amazonaws:aws-lambda-java-events:3.16.1",
+    "com.amazonaws:aws-lambda-java-events:3.17.0",
     "com.squareup.okhttp3:okhttp:5.5.1",
     "io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0",
     "io.opentelemetry:opentelemetry-sdk-extension-aws:1.19.0",
