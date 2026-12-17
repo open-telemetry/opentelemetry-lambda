@@ -19,5 +19,4 @@ package tools // import "github.com/open-telemetry/opentelemetry-lambda/collecto
 
 import (
 	_ "golang.org/x/exp/cmd/apidiff"
-	_ "golang.org/x/vuln/cmd/govulncheck"
 )
