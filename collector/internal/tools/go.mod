@@ -9,6 +9,7 @@ tool (
 	go.opentelemetry.io/build-tools/crosslink
 	go.opentelemetry.io/collector/cmd/mdatagen
 	golang.org/x/tools/cmd/goimports
+	golang.org/x/vuln/cmd/govulncheck
 )
 
 require (
