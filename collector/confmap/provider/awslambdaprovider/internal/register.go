@@ -14,7 +14,7 @@
 
 // Package internal holds the Lambda setup that the awslambdaprovider confmap
 // provider will use to supply config options.
-package internal
+package internal // import "github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider/internal"
 
 import (
 	"context"

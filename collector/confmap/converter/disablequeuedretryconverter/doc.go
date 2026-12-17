@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//go:generate go run -modfile=../../../internal/tools/go.mod go.opentelemetry.io/collector/cmd/mdatagen metadata.yaml
+//go:generate go tool -modfile=../../../internal/tools/go.mod mdatagen metadata.yaml
 
 // Package disablequeuedretryconverter disables sending queues for exporters
 // that support them so telemetry is exported before an AWS Lambda environment

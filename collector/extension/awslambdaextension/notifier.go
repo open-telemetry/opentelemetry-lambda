@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package awslambdaextension
+package awslambdaextension // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 // Listener interface used to notify objects of Lambda lifecycle events.
 type Listener interface {
