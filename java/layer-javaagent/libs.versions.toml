@@ -1,0 +1,2 @@
+[libraries]
+otel-javaagent = { module = "io.opentelemetry.javaagent:opentelemetry-javaagent", version = "2.34.0" }

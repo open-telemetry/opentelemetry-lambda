@@ -1,0 +1,6 @@
+[libraries]
+otel-instrumentation-bom = { module = "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha", version = "2.34.0-alpha" }
+aws-sdk-bom = { module = "software.amazon.awssdk:bom", version = "2.61.1" }
+otel-api = { module = "io.opentelemetry:opentelemetry-api" }
+aws-core = { module = "software.amazon.awssdk:aws-core" }
+otel-aws-sdk = { module = "io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2" }

@@ -1,5 +1,5 @@
 plugins {
-    id("com.diffplug.spotless")
+    alias(libs.plugins.spotless)
 }
 
 allprojects {
@@ -19,14 +19,15 @@ allprojects {
             }
         }
 
-        dependencies {
-            afterEvaluate {
-                configurations.configureEach {
-                    if (!isCanBeResolved && !isCanBeConsumed) {
-                        add(name, enforcedPlatform(this@dependencies.project(":dependencyManagement")))
-                    }
-                }
-            }
+        dependencyLocking {
+            lockAllConfigurations()
         }
+    }
+}
+
+// Include each Java project when refreshing locks with :dependencies --write-locks.
+if (gradle.startParameter.isWriteDependencyLocks) {
+    tasks.named("dependencies") {
+        dependsOn(subprojects.map { "${it.path}:dependencies" })
     }
 }

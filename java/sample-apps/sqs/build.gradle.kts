@@ -1,14 +1,16 @@
 plugins {
     java
-    id("com.gradleup.shadow")
+    alias(libs.plugins.shadow)
 }
 
 dependencies {
-    implementation("com.amazonaws:aws-lambda-java-core")
-    implementation("com.amazonaws:aws-lambda-java-events")
-    implementation("org.apache.logging.log4j:log4j-core")
+    implementation(platform(sqsSampleLibs.log4j.bom))
 
-    runtimeOnly("org.apache.logging.log4j:log4j-slf4j-impl")
+    implementation(sqsSampleLibs.lambda.core)
+    implementation(sqsSampleLibs.lambda.events)
+    implementation(sqsSampleLibs.log4j.core)
+
+    runtimeOnly(sqsSampleLibs.log4j.slf4j.impl)
 }
 
 tasks {

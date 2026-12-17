@@ -1,16 +1,19 @@
 plugins {
     java
-    id("com.gradleup.shadow")
+    alias(libs.plugins.shadow)
 }
 
 dependencies {
-    implementation("com.amazonaws:aws-lambda-java-core")
-    implementation("com.amazonaws:aws-lambda-java-events")
-    implementation("com.squareup.okhttp3:okhttp")
-    implementation("io.opentelemetry.instrumentation:opentelemetry-okhttp-3.0")
-    implementation("org.apache.logging.log4j:log4j-core")
+    implementation(platform(okhttpSampleLibs.otel.instrumentation.bom))
+    implementation(platform(okhttpSampleLibs.log4j.bom))
 
-    runtimeOnly("org.apache.logging.log4j:log4j-slf4j-impl")
+    implementation(okhttpSampleLibs.lambda.core)
+    implementation(okhttpSampleLibs.lambda.events)
+    implementation(okhttpSampleLibs.okhttp)
+    implementation(okhttpSampleLibs.otel.okhttp)
+    implementation(okhttpSampleLibs.log4j.core)
+
+    runtimeOnly(okhttpSampleLibs.log4j.slf4j.impl)
 }
 
 tasks {

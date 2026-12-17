@@ -1,0 +1,8 @@
+[libraries]
+otel-instrumentation-bom = { module = "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha", version = "2.34.0-alpha" }
+otel-lambda-events = { module = "io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-3.11" }
+otel-exporter-logging = { module = "io.opentelemetry:opentelemetry-exporter-logging" }
+otel-exporter-otlp = { module = "io.opentelemetry:opentelemetry-exporter-otlp" }
+otel-trace-propagators = { module = "io.opentelemetry:opentelemetry-extension-trace-propagators" }
+otel-autoconfigure = { module = "io.opentelemetry:opentelemetry-sdk-extension-autoconfigure" }
+otel-aws-resources = { module = "io.opentelemetry.contrib:opentelemetry-aws-resources", version = "1.63.0-alpha" }

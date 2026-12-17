@@ -12,8 +12,7 @@ val agentClasspath = configurations.create("agentClasspath") {
 }
 
 dependencies {
-    // version set in dependencyManagement/build.gradle.kts
-    implementation("io.opentelemetry.javaagent:opentelemetry-javaagent")
+    implementation(javaagentLibs.otel.javaagent)
 }
 
 tasks {

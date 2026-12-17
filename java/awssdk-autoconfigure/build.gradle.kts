@@ -7,8 +7,11 @@ plugins {
 base.archivesName = "opentelemetry-lambda-awsdk-autoconfigure"
 
 dependencies {
-    compileOnly("io.opentelemetry:opentelemetry-api")
-    compileOnly("software.amazon.awssdk:aws-core")
+    implementation(platform(awsSdkLibs.otel.instrumentation.bom))
+    compileOnly(platform(awsSdkLibs.aws.sdk.bom))
 
-    implementation("io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2")
+    compileOnly(awsSdkLibs.otel.api)
+    compileOnly(awsSdkLibs.aws.core)
+
+    implementation(awsSdkLibs.otel.aws.sdk)
 }

@@ -1,0 +1,4 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+empty=incomingCatalogForAwsSdkLibs0,incomingCatalogForAwsSdkSampleLibs0,incomingCatalogForJavaagentLibs0,incomingCatalogForLibs0,incomingCatalogForOkhttpSampleLibs0,incomingCatalogForSqsSampleLibs0,incomingCatalogForWrapperLibs0
