@@ -112,6 +112,10 @@ govulncheck:
 		GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool -n govulncheck)" && \
 		GOOS=linux GOARCH=$(GOARCH) "$$govulncheck"$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
 
+.PHONY: ocbgenerate
+ocbgenerate: install-tools
+	GOOS=linux GOWORK=off GOARCH=$(GOARCH) $(shell go env GOPATH)/bin/builder --config=ocb-manifest.yaml --skip-compilation
+
 .PHONY: install-tools
 install-tools:
 	GOWORK=off $(GOCMD) -C ./internal/tools install tool
