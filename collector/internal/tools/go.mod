@@ -2,6 +2,10 @@ module github.com/open-telemetry/opentelemetry-lambda/collector/internal/tools
 
 go 1.26.0
 
+tool (
+	github.com/google/addlicense
+)
+
 require (
 	github.com/golangci/golangci-lint/v2 v2.16.0
 	github.com/google/addlicense v1.2.0
