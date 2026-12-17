@@ -43,14 +43,13 @@ jobs:
         with:
           pattern: opentelemetry-collector-layer-*.zip
           merge-multiple: true
-
+      # zizmor: ignore[superfluous-actions]
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           draft: true
           files: opentelemetry-collector-layer-*.zip
-
   publish-layer:
     permissions: # required by the reusable workflow
       contents: read
