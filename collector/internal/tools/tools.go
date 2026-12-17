@@ -24,5 +24,4 @@ import (
 	_ "go.opentelemetry.io/build-tools/chloggen"
 	_ "go.opentelemetry.io/build-tools/multimod"
 	_ "go.opentelemetry.io/build-tools/semconvgen"
-	_ "golang.org/x/exp/cmd/apidiff"
 )
