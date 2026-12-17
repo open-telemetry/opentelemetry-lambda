@@ -103,7 +103,8 @@ Copy the directories for the layer you need and run the corresponding command.
 | Agent | `layer-javaagent/` | `./gradlew -p layer-javaagent assemble` |
 | Wrapper | `layer-wrapper/` and `awssdk-autoconfigure/` side by side | `./gradlew -p layer-wrapper assemble` |
 
-If the image already includes Gradle, skip copying the Gradle wrapper and use `gradle` in place of `./gradlew`.
+If the image includes the [Gradle version pinned by the wrapper](gradle/wrapper/gradle-wrapper.properties),
+skip copying the wrapper files and use `gradle` in place of `./gradlew`.
 
 ## Sample applications
 
