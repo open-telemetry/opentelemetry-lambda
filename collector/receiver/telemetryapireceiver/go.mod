@@ -2,8 +2,6 @@ module github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemet
 
 go 1.26.10
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector => ../../
-
 require (
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/google/go-cmp v0.7.0
@@ -60,6 +58,8 @@ require (
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector => ../../
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../../processor/decoupleprocessor
 
