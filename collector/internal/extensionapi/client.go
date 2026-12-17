@@ -69,9 +69,9 @@ const (
 const runtimeAPIEnvVar = "AWS_LAMBDA_RUNTIME_API"
 
 const (
-	extensionNameHeader         = "Lambda-Extension-Name"
-	extensionIdentiferHeader    = "Lambda-Extension-Identifier"
-	extensionErrorType          = "Lambda-Extension-Function-Error-Type"
+	extensionNameHeader          = "Lambda-Extension-Name"
+	extensionIdentiferHeader     = "Lambda-Extension-Identifier"
+	extensionErrorType           = "Lambda-Extension-Function-Error-Type"
 	extensionAcceptFeatureHeader = "Lambda-Extension-Accept-Feature"
 )
 

@@ -95,6 +95,13 @@ golint: install-tools
 goimpi: install-tools
 	@$(MAKE) for-all-target TARGET="impi"
 
+.PHONY: goimports
+goimports:
+	cd $(TOOLS_MOD_DIR) && $(GOCMD) build -o "$(BUILD_SPACE)/goimports" golang.org/x/tools/cmd/goimports
+	# Leave generated files as emitted by mdatagen.
+	git grep --untracked --exclude-standard -zL '^// Code generated .* DO NOT EDIT\.$$' -- '*.go' | \
+		xargs -0 "$(BUILD_SPACE)/goimports" -w -local github.com/open-telemetry/opentelemetry-lambda/collector
+
 .PHONY: gofmt
 gofmt:
 	@$(MAKE) for-all-target TARGET="fmt"
@@ -113,7 +120,6 @@ install-tools:
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/chloggen
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/semconvgen
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/tools/cmd/goimports
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/jcchavezs/porto/cmd/porto
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/crosslink
