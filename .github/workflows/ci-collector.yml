@@ -38,6 +38,11 @@ jobs:
         run: |
           make -C collector addlicense
           git diff --exit-code
+      - name: Run golangci-lint
+        working-directory: collector
+        run: |
+          make golint
+          git diff --exit-code
   test:
     runs-on: ubuntu-26.04
     steps:

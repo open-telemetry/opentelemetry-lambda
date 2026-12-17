@@ -32,8 +32,8 @@ import (
 )
 
 var (
-	incorrectDataTypeError   = errors.New("incorrect data type")
-	noLifecycleNotifierError = errors.New("no lifecycle notifier set")
+	errIncorrectDataType   = errors.New("incorrect data type")
+	errNoLifecycleNotifier = errors.New("no lifecycle notifier set")
 )
 
 type decoupleConsumer interface {
@@ -129,7 +129,7 @@ func newDecoupleProcessor(
 		data:     make(chan contextualData, cfg.MaxQueueSize),
 	}
 	if notifier := awslambdaextension.GetNotifier(); notifier == nil {
-		return nil, noLifecycleNotifierError
+		return nil, errNoLifecycleNotifier
 	} else {
 		notifier.AddListener(dp)
 	}
@@ -144,7 +144,7 @@ func (tc *decoupleTraceConsumer) consume(ctx context.Context, data any) error {
 	if td, ok := data.(*ptrace.Traces); ok {
 		return tc.nextConsumer.ConsumeTraces(ctx, *td)
 	} else {
-		return incorrectDataTypeError
+		return errIncorrectDataType
 	}
 }
 
@@ -163,7 +163,7 @@ func (tc *decoupleMetricsConsumer) consume(ctx context.Context, data any) error 
 	if md, ok := data.(*pmetric.Metrics); ok {
 		return tc.nextConsumer.ConsumeMetrics(ctx, *md)
 	} else {
-		return incorrectDataTypeError
+		return errIncorrectDataType
 	}
 }
 
@@ -182,7 +182,7 @@ func (tc *decoupleLogsConsumer) consume(ctx context.Context, data any) error {
 	if ld, ok := data.(*plog.Logs); ok {
 		return tc.nextConsumer.ConsumeLogs(ctx, *ld)
 	} else {
-		return incorrectDataTypeError
+		return errIncorrectDataType
 	}
 }
 

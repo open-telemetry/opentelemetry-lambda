@@ -53,13 +53,11 @@ func (m *MockConsumer) receiveDataAfter(d time.Duration) {
 	go func() {
 		time.Sleep(d)
 		m.gotData = false
-		select {
-		case data := <-m.dataReceived:
-			m.lock.Lock()
-			m.data = data
-			m.gotData = true
-			m.lock.Unlock()
-		}
+		data := <-m.dataReceived
+		m.lock.Lock()
+		m.data = data
+		m.gotData = true
+		m.lock.Unlock()
 	}()
 }
 
