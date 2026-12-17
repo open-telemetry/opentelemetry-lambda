@@ -18,7 +18,6 @@
 package tools // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/tools"
 
 import (
-	_ "go.opentelemetry.io/build-tools/multimod"
 	_ "golang.org/x/exp/cmd/apidiff"
 	_ "golang.org/x/vuln/cmd/govulncheck"
 )
