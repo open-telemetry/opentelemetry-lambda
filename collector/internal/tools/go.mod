@@ -7,6 +7,7 @@ tool (
 	github.com/google/addlicense
 	github.com/jcchavezs/porto/cmd/porto
 	go.opentelemetry.io/build-tools/crosslink
+	go.opentelemetry.io/build-tools/multimod
 	go.opentelemetry.io/collector/cmd/builder
 	go.opentelemetry.io/collector/cmd/mdatagen
 	golang.org/x/exp/cmd/apidiff
@@ -18,13 +19,8 @@ require (
 	github.com/golangci/golangci-lint/v2 v2.16.0
 	github.com/google/addlicense v1.2.0
 	github.com/jcchavezs/porto v0.7.0
-	github.com/pavius/impi v0.0.3
-	github.com/tcnksm/ghr v0.18.6
-	github.com/wadey/gocovmerge v0.0.0-20160331181800-b5bfa59ec0ad
-	go.opentelemetry.io/build-tools/chloggen v0.32.0
 	go.opentelemetry.io/build-tools/crosslink v0.32.0
 	go.opentelemetry.io/build-tools/multimod v0.32.0
-	go.opentelemetry.io/build-tools/semconvgen v0.24.0
 	go.opentelemetry.io/collector/cmd/builder v0.167.0
 	go.opentelemetry.io/collector/cmd/mdatagen v0.167.0
 	golang.org/x/tools v0.54.0
