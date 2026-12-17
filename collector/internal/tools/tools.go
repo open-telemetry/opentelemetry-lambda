@@ -16,7 +16,3 @@
 // +build tools
 
 package tools // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/tools"
-
-import (
-	_ "golang.org/x/exp/cmd/apidiff"
-)

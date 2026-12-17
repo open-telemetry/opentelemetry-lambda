@@ -82,6 +82,26 @@ addlicense: install-tools
 goporto:
 	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../..
 
+APIDIFF_BASE ?= origin/main
+APIDIFF_MODULE := confmap/converter/disablequeuedretryconverter
+APIDIFF := $(GOCMD) tool -modfile="$(BASE_SPACE)/$(TOOLS_MOD_DIR)/go.mod" apidiff -m
+
+.PHONY: apidiff
+apidiff:
+	@set -e; \
+	export GOWORK=off; \
+	tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	git archive "$(APIDIFF_BASE)" $(APIDIFF_MODULE) | tar -x -C "$$tmp"; \
+	(cd "$$tmp/$(APIDIFF_MODULE)" && $(APIDIFF) -w "$$tmp/base.api" .); \
+	$(GOCMD) -C "$$tmp/$(APIDIFF_MODULE)" list -f '{{.ImportPath}} {{.Name}}' . > "$$tmp/base.pkg"; \
+	cd $(APIDIFF_MODULE); \
+	$(GOCMD) list -f '{{.ImportPath}} {{.Name}}' . > "$$tmp/current.pkg"; \
+	diff -u "$$tmp/base.pkg" "$$tmp/current.pkg"; \
+	$(APIDIFF) -incompatible "$$tmp/base.api" . > "$$tmp/changes"; \
+	cat "$$tmp/changes"; \
+	test ! -s "$$tmp/changes"
+
 .PHONY: crosslink
 crosslink: install-tools
 	crosslink --root=$(BASE_SPACE) --prune
@@ -108,7 +128,10 @@ govulncheck:
 		GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool -n govulncheck)" && \
 		GOOS=linux GOARCH=$(GOARCH) "$$govulncheck"$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
 
+.PHONY: ocbgenerate
+ocbgenerate: install-tools
+	GOOS=linux GOWORK=off GOARCH=$(GOARCH) $(shell go env GOPATH)/bin/builder --config=ocb-manifest.yaml --skip-compilation
+
 .PHONY: install-tools
 install-tools:
 	GOWORK=off $(GOCMD) -C ./internal/tools install tool
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
