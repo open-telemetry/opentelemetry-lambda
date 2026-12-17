@@ -880,7 +880,7 @@ func newTelemetryAPIReceiver(
 		metricsConfig:          cfg.Metrics,
 		logsConfig:             cfg.LogsBuilderConfig,
 		lambdaManagedInstances: lambdaManagedInstances,
-		logReport:            cfg.LogReport,
+		logReport:              cfg.LogReport,
 		logRequestBody:         cfg.LogRequestBody,
 		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:                 make(chan struct{}),
