@@ -28,10 +28,17 @@ jobs:
         with:
           go-version-file: collector/go.mod
           cache-dependency-path: collector/internal/tools/go.sum
-      - name: Check Go imports
+      - name: Setup workspace
+        working-directory: collector
         run: |
           go work init
-          go work use -r ./collector
+          go work use -r .
+      - name: Check Go license headers
+        run: |
+          make -C collector addlicense
+          git diff --exit-code
+      - name: Check Go imports
+        run: |
           make -C collector goimports
           git diff --exit-code
   test:
