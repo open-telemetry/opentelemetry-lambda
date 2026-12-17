@@ -4,7 +4,7 @@ go 1.26.0
 
 tool (
 	github.com/google/addlicense
-    golang.org/x/tools/cmd/goimports
+	golang.org/x/tools/cmd/goimports
 )
 
 require (
