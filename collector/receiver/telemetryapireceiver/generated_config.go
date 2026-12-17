@@ -63,7 +63,6 @@ func createDefaultConfig() component.Config {
 		LogReport:            false,
 		MetricsTemporality:   "",
 		ExportIntervalMs:     60000,
-		LogBodyOnDecodeError: false,
 		LogRequestBody:     false,
 	}
 }
