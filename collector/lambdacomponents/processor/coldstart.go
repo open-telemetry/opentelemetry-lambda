@@ -17,8 +17,9 @@
 package processor
 
 import (
-	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor"
 	"go.opentelemetry.io/collector/processor"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor"
 )
 
 func init() {
