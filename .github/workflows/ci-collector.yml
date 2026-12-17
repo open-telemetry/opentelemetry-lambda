@@ -18,6 +18,36 @@ permissions:
   contents: read
 
 jobs:
+  review:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: collector/go.mod
+          cache-dependency-path: collector/internal/tools/go.sum
+      - name: Setup workspace
+        working-directory: collector
+        run: |
+          go work init
+          go work use -r .
+      - name: Check Go license headers
+        working-directory: collector
+        run: |
+          make addlicense
+          git diff --exit-code
+      - name: Check Go imports
+        working-directory: collector
+        run: |
+          make goimports
+          git diff --exit-code
+      - name: Run golangci-lint
+        working-directory: collector
+        run: |
+          make golint
+          git diff --exit-code
   test:
     runs-on: ubuntu-26.04
     steps:

@@ -22,7 +22,7 @@ import (
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
-  "github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents"
 
 	"go.uber.org/zap"
 

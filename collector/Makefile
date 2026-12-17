@@ -73,6 +73,11 @@ gogenerate: $(filter-out .,$(GOMODULES))
 gotest:
 	@$(MAKE) for-all-target TARGET="test"
 
+.PHONY: addlicense
+addlicense:
+	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
+		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
+
 .PHONY: goporto
 goporto: install-tools
 	porto -w --include-internal ./
@@ -80,6 +85,13 @@ goporto: install-tools
 .PHONY: golint
 golint: install-tools
 	@$(MAKE) for-all-target TARGET="lint"
+
+.PHONY: goimports
+goimports:
+	cd $(TOOLS_MOD_DIR) && $(GOCMD) build -o "$(BUILD_SPACE)/goimports" golang.org/x/tools/cmd/goimports
+	# Leave generated files as emitted by mdatagen.
+	git grep --untracked --exclude-standard -zL '^// Code generated .* DO NOT EDIT\.$$' -- '*.go' | \
+		xargs -0 "$(BUILD_SPACE)/goimports" -w -local github.com/open-telemetry/opentelemetry-lambda/collector
 
 .PHONY: gofmt
 gofmt:
@@ -92,10 +104,8 @@ govulncheck:
 
 .PHONY: install-tools
 install-tools:
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/golangci/golangci-lint/cmd/golangci-lint
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/google/addlicense
+	GOWORK=off $(GOCMD) -C ./internal/tools install tool
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/tools/cmd/goimports
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/jcchavezs/porto/cmd/porto
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/crosslink
