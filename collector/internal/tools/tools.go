@@ -18,7 +18,6 @@
 package tools // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/tools"
 
 import (
-	_ "github.com/jcchavezs/porto/cmd/porto"
 	_ "github.com/pavius/impi/cmd/impi"
 	_ "github.com/tcnksm/ghr"
 	_ "github.com/wadey/gocovmerge"

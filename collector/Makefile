@@ -79,8 +79,8 @@ addlicense: install-tools
 		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
 
 .PHONY: goporto
-goporto: install-tools
-	porto -w --include-internal ./
+goporto:
+	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../..
 
 .PHONY: crosslink
 crosslink: install-tools
@@ -119,6 +119,5 @@ install-tools:
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/chloggen
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/semconvgen
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/jcchavezs/porto/cmd/porto
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/vuln/cmd/govulncheck

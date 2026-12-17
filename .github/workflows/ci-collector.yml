@@ -48,6 +48,11 @@ jobs:
         run: |
           make goimports
           git diff --exit-code
+      - name: Check Go import comments
+        working-directory: collector
+        run: |
+          make goporto
+          git diff --exit-code
       - name: Run golangci-lint
         working-directory: collector
         run: |
