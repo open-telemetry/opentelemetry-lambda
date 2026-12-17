@@ -1,9 +1,0 @@
-[libraries]
-otel-instrumentation-bom = { module = "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha", version = "2.34.0-alpha" }
-log4j-bom = { module = "org.apache.logging.log4j:log4j-bom", version = "2.26.1" }
-lambda-core = { module = "com.amazonaws:aws-lambda-java-core", version = "1.4.1" }
-lambda-events = { module = "com.amazonaws:aws-lambda-java-events", version = "3.17.0" }
-okhttp = { module = "com.squareup.okhttp3:okhttp", version = "5.5.1" }
-otel-okhttp = { module = "io.opentelemetry.instrumentation:opentelemetry-okhttp-3.0" }
-log4j-core = { module = "org.apache.logging.log4j:log4j-core" }
-log4j-slf4j-impl = { module = "org.apache.logging.log4j:log4j-slf4j-impl" }

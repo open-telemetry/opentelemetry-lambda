@@ -2,17 +2,28 @@ plugins {
     `java-library`
 }
 
+group = "io.opentelemetry.lambda"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 dependencies {
-    runtimeOnly(platform(wrapperLibs.otel.instrumentation.bom))
+    runtimeOnly(platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha"))
 
-    runtimeOnly(project(":awssdk-autoconfigure"))
+    runtimeOnly("io.opentelemetry.lambda:awssdk-autoconfigure")
 
-    runtimeOnly(wrapperLibs.otel.lambda.events)
-    runtimeOnly(wrapperLibs.otel.exporter.logging)
-    runtimeOnly(wrapperLibs.otel.exporter.otlp)
-    runtimeOnly(wrapperLibs.otel.trace.propagators)
-    runtimeOnly(wrapperLibs.otel.autoconfigure)
-    runtimeOnly(wrapperLibs.otel.aws.resources)
+    runtimeOnly("io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-3.11")
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-logging")
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp")
+    runtimeOnly("io.opentelemetry:opentelemetry-extension-trace-propagators")
+    runtimeOnly("io.opentelemetry:opentelemetry-sdk-extension-autoconfigure")
+    runtimeOnly("io.opentelemetry.contrib:opentelemetry-aws-resources:1.63.0-alpha")
 }
 
 tasks {
