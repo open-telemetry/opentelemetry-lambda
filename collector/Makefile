@@ -74,7 +74,7 @@ gotest:
 	@$(MAKE) for-all-target TARGET="test"
 
 .PHONY: addlicense
-addlicense:
+addlicense: install-tools
 	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
 		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
 
@@ -83,8 +83,7 @@ goporto: install-tools
 	porto -w --include-internal ./
 
 .PHONY: crosslink
-crosslink:
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/crosslink
+crosslink: install-tools
 	crosslink --root=$(BASE_SPACE) --prune
 
 .PHONY: golint
@@ -122,5 +121,4 @@ install-tools:
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/jcchavezs/porto/cmd/porto
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/crosslink
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/vuln/cmd/govulncheck
