@@ -38,6 +38,11 @@ jobs:
         run: |
           make addlicense
           git diff --exit-code
+      - name: Check intra-repository replace directives
+        run: |
+          make crosslink
+          git diff --exit-code
+        working-directory: collector
       - name: Check Go imports
         working-directory: collector
         run: |
