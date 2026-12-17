@@ -112,7 +112,7 @@ func TestWriteAccountIDSymlink(t *testing.T) {
 		path := filepath.Join(tmpDir, "symlink-test-1")
 		// Inline the logic to test with a custom path
 		accountID := "123456789012"
-		os.Remove(path)
+		_ = os.Remove(path)
 		err := os.Symlink(accountID, path)
 		require.NoError(t, err)
 
@@ -124,7 +124,7 @@ func TestWriteAccountIDSymlink(t *testing.T) {
 	t.Run("preserves leading zeros", func(t *testing.T) {
 		path := filepath.Join(tmpDir, "symlink-test-2")
 		accountID := "000123456789"
-		os.Remove(path)
+		_ = os.Remove(path)
 		err := os.Symlink(accountID, path)
 		require.NoError(t, err)
 
@@ -139,7 +139,7 @@ func TestWriteAccountIDSymlink(t *testing.T) {
 		require.NoError(t, os.Symlink("old-account-id", path))
 
 		// Overwrite it
-		os.Remove(path)
+		_ = os.Remove(path)
 		require.NoError(t, os.Symlink("999888777666", path))
 
 		target, err := os.Readlink(path)

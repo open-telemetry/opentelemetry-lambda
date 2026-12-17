@@ -59,7 +59,7 @@ func writeAccountIDSymlink(logger *zap.Logger, accountID string) {
 		return
 	}
 	// Remove any stale symlink from a previous execution environment reuse.
-	os.Remove(accountIDSymlinkPath)
+	_ = os.Remove(accountIDSymlinkPath)
 	if err := os.Symlink(accountID, accountIDSymlinkPath); err != nil {
 		logger.Warn("Failed to create account ID symlink", zap.Error(err))
 	}
