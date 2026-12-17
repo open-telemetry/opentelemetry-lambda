@@ -7,6 +7,7 @@ tool (
 	github.com/google/addlicense
 	github.com/jcchavezs/porto/cmd/porto
 	go.opentelemetry.io/build-tools/crosslink
+	go.opentelemetry.io/build-tools/multimod
 	go.opentelemetry.io/collector/cmd/mdatagen
 	golang.org/x/tools/cmd/goimports
 )
