@@ -6,6 +6,7 @@ tool (
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	github.com/google/addlicense
 	go.opentelemetry.io/build-tools/crosslink
+	go.opentelemetry.io/collector/cmd/mdatagen
 	golang.org/x/tools/cmd/goimports
 )
 

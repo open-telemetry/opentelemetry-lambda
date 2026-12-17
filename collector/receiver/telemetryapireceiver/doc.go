@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//go:generate go run -modfile=../../internal/tools/go.mod go.opentelemetry.io/collector/cmd/mdatagen metadata.yaml
+//go:generate go tool -modfile=../../internal/tools/go.mod mdatagen metadata.yaml
 //go:generate go run ./internal/cmd/fixhistograms
 
 // Package telemetryapireceiver generates telemetry in response to events from the Telemetry API.
