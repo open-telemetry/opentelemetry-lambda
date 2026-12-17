@@ -29,9 +29,11 @@ jobs:
           go-version-file: collector/go.mod
           cache-dependency-path: collector/internal/tools/go.sum
       - name: Setup workspace
+        working-directory: collector
         run: |
           go work init
-          go work use -r ./collector
+          go work use -r .
+
       - name: Check Go license headers
         run: |
           make -C collector addlicense
