@@ -30,7 +30,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/golang-collections/go-datastructures/queue"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/pcommon"
@@ -48,7 +47,6 @@ import (
 const (
 	initTypeEnvVar                      = "AWS_LAMBDA_INITIALIZATION_TYPE"
 	lambdaManagedInstancesInitType      = "lambda-managed-instances"
-	initialQueueSize                    = 5
 	scopeName                           = "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapi"
 	telemetrySuccessStatus              = "success"
 	telemetryFailureStatus              = "failure"
@@ -73,7 +71,6 @@ type telemetryAPIReceiver struct {
 	nextTraces              consumer.Traces
 	nextMetrics             consumer.Metrics
 	logger                  *zap.Logger
-	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
 	stopCh                  chan struct{}
 	faaSMetricBuilders      *FaaSMetricBuilders
 	httpServer              *http.Server
@@ -251,8 +248,6 @@ func newTraceID() pcommon.TraceID {
 }
 
 // httpHandler handles the requests coming from the Telemetry API.
-// Everytime Telemetry API sends events, this function will read them from the response body
-// and put into a synchronous queue to be dispatched later.
 // Logging or printing besides the error cases below is not recommended if you have subscribed to
 // receive extension logs. Otherwise, logging here will cause Telemetry API to send new logs for
 // the printed lines which may create an infinite loop.
@@ -384,7 +379,7 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 		}
 	}
 
-	r.logger.Debug("logEvents received", zap.Int("count", len(slice)), zap.Int64("queue_length", r.queue.Len()))
+	r.logger.Debug("logEvents received", zap.Int("count", len(slice)))
 	slice = nil
 }
 
@@ -856,7 +851,6 @@ func newTelemetryAPIReceiver(
 
 	return &telemetryAPIReceiver{
 		logger:                 set.Logger,
-		queue:                  queue.New(initialQueueSize),
 		port:                   cfg.Port,
 		types:                  subscribedTypes,
 		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
