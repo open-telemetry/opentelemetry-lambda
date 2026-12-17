@@ -76,7 +76,7 @@ gotest:
 .PHONY: addlicense
 addlicense:
 	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
-		xargs -0 $(GOCMD) run github.com/google/addlicense -c "The OpenTelemetry Authors" -y ""
+		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
 
 .PHONY: goporto
 goporto: install-tools
