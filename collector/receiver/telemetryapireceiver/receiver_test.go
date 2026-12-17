@@ -16,6 +16,9 @@ package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -31,8 +34,75 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
 
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
+
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
+
+func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
+	const body = "invalid json"
+
+	for _, captureBody := range []bool{false, true} {
+		t.Run(fmt.Sprintf("capture_body_%t", captureBody), func(t *testing.T) {
+			core, observedLogs := observer.New(zap.ErrorLevel)
+			r := &telemetryAPIReceiver{
+				logger:         zap.New(core),
+				logRequestBody: captureBody,
+			}
+
+			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+			response := httptest.NewRecorder()
+			r.httpHandler(response, request)
+
+			require.Equal(t, http.StatusOK, response.Code)
+			require.Len(t, observedLogs.All(), 1)
+			fields := observedLogs.All()[0].ContextMap()
+			require.EqualValues(t, len(body), fields["http.request.body.size"])
+			require.Equal(t, "encoding/json.SyntaxError", fields["exception.type"])
+			require.Contains(t, fields, "json.decode.offset")
+			if captureBody {
+				require.Equal(t, body, fields["http.request.body.content"])
+			} else {
+				require.NotContains(t, fields, "http.request.body.content")
+			}
+		})
+	}
+}
+
+func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
+	cfg := createDefaultConfig().(*Config)
+	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+	for i := 1; i <= 4; i++ {
+		request := httptest.NewRequest(http.MethodPost, "/", nil)
+		request.Body = errorReadCloser{}
+		response := httptest.NewRecorder()
+		r.httpHandler(response, request)
+
+		if i <= 3 {
+			require.Equal(t, http.StatusBadRequest, response.Code)
+		} else {
+			require.Equal(t, http.StatusOK, response.Code)
+		}
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("[]"))
+	response := httptest.NewRecorder()
+	r.httpHandler(response, request)
+	require.Equal(t, http.StatusOK, response.Code)
+
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Body = errorReadCloser{}
+	response = httptest.NewRecorder()
+	r.httpHandler(response, request)
+	require.Equal(t, http.StatusBadRequest, response.Code)
+}
+
+type errorReadCloser struct{}
+
+func (errorReadCloser) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
+func (errorReadCloser) Close() error             { return nil }
 
 func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {

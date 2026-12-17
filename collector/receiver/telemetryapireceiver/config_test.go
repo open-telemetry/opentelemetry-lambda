@@ -39,6 +39,7 @@ func TestLoadConfig(t *testing.T) {
 			Types:                types,
 			MetricsTemporality:   "",
 			ExportIntervalMs:     60000,
+			MaxReadRetries:       3,
 		}
 	}
 
@@ -139,6 +140,13 @@ func TestValidate(t *testing.T) {
 				Types: []string{"invalid"},
 			},
 			expectedErr: fmt.Errorf("unknown extension type: invalid"),
+		},
+		{
+			desc: "negative max read retries",
+			cfg: &Config{
+				MaxReadRetries: -1,
+			},
+			expectedErr: fmt.Errorf("max_read_retries value must be greater than or equal to 0"),
 		},
 	}
 

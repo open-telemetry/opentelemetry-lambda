@@ -49,6 +49,7 @@ func TestNewFactory(t *testing.T) {
 					Port:                 0,
 					Types:                []string{platform, function, extension},
 					ExportIntervalMs:     60000,
+					MaxReadRetries:       3,
 				}
 
 				require.Equal(t, expectedCfg, factory.CreateDefaultConfig())

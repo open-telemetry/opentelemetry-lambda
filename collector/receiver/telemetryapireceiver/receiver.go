@@ -24,6 +24,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -72,6 +73,8 @@ type telemetryAPIReceiver struct {
 	logger                  *zap.Logger
 	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
 	mu                      sync.Mutex
+	readFailureMu           sync.Mutex
+	consecutiveReadFailures int
 	nextTraces              consumer.Traces
 	nextMetrics             consumer.Metrics
 	nextLogs                consumer.Logs
@@ -87,6 +90,8 @@ type telemetryAPIReceiver struct {
 	currentFaasInvocationID string
 	lambdaManagedInstances  bool
 	logReport               bool
+	logRequestBody          bool
+	maxReadRetries          int
 	metricsConfig           metadata.MetricsConfig
 	logsConfig              metadata.LogsBuilderConfig
 	exportInterval          time.Duration
@@ -250,13 +255,41 @@ func newTraceID() pcommon.TraceID {
 func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Request) {
 	body, err := io.ReadAll(req.Body)
 	if err != nil {
-		r.logger.Error("error reading body", zap.Error(err))
+		r.readFailureMu.Lock()
+		r.consecutiveReadFailures++
+		consecutiveFailures := r.consecutiveReadFailures
+		acknowledge := consecutiveFailures > r.maxReadRetries
+		r.readFailureMu.Unlock()
+		r.logger.Error("error reading body", zap.Error(err), zap.Int("consecutive_failures", consecutiveFailures))
+		if acknowledge {
+			return
+		}
+		http.Error(w, "error reading body", http.StatusBadRequest)
 		return
 	}
+	r.readFailureMu.Lock()
+	r.consecutiveReadFailures = 0
+	r.readFailureMu.Unlock()
 
 	var slice []event
 	if err := json.Unmarshal(body, &slice); err != nil {
-		r.logger.Error("error unmarshalling body", zap.Error(err))
+		fields := []zap.Field{
+			zap.String(string(semconv.ExceptionTypeKey), semanticErrorType(err)),
+			zap.Int(string(semconv.HTTPRequestBodySizeKey), len(body)),
+		}
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			fields = append(fields, zap.Int64("json.decode.offset", syntaxErr.Offset))
+		} else {
+			var typeErr *json.UnmarshalTypeError
+			if errors.As(err, &typeErr) {
+				fields = append(fields, zap.Int64("json.decode.offset", typeErr.Offset))
+			}
+		}
+		if r.logRequestBody {
+			fields = append(fields, zap.ByteString("http.request.body.content", body))
+		}
+		r.logger.Error("error unmarshalling body", fields...)
 		return
 	}
 
@@ -351,6 +384,17 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 
 	r.logger.Debug("logEvents received", zap.Int("count", len(slice)), zap.Int64("queue_length", r.queue.Len()))
 	slice = nil
+}
+
+func semanticErrorType(err error) string {
+	t := reflect.TypeOf(err)
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if pkgPath := t.PkgPath(); pkgPath != "" {
+		return pkgPath + "." + t.Name()
+	}
+	return t.String()
 }
 
 func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{}) string {
@@ -850,6 +894,8 @@ func newTelemetryAPIReceiver(
 		logsConfig:             cfg.LogsBuilderConfig,
 		lambdaManagedInstances: lambdaManagedInstances,
 		logReport:              cfg.LogReport,
+		logRequestBody:         cfg.LogRequestBody,
+		maxReadRetries:         cfg.MaxReadRetries,
 		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:                 make(chan struct{}),
 	}, nil

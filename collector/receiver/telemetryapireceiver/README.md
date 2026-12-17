@@ -42,8 +42,11 @@ The following field names are reserved for internal use in logs metadata and mus
 |-----------------------|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `port`                | 0 (dynamically determined by OS)      | HTTP server port to receive Telemetry API data.                                                                                                                      |
 | `types`               | ["platform", "function", "extension"] | [Types](https://docs.aws.amazon.com/lambda/latest/dg/telemetry-api-reference.html#telemetry-subscribe-api) of telemetry to subscribe to                              |
+| `log_report`          | false                                 | Include `platform.report` events in exported logs.                                                                                                                      |
 | `metrics_temporality` | cumulative                            | The [aggregation temporality](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#temporality) to use for metrics. Supported values: `delta`, `cumulative`. |
 | `export_interval_ms`  | 60000                                 | The interval in milliseconds at which metrics are exported. If set to 0, metrics are exported immediately upon receipt.                                              |
+| `log_request_body` | false | Include the raw request body in JSON decode error logs. The body may contain sensitive function logs. |
+| `max_read_retries` | 3 | Maximum consecutive request body read failures answered with HTTP 400 before the receiver acknowledges with HTTP 200. |
 
 
 ```yaml
