@@ -2,15 +2,11 @@ module github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemet
 
 go 1.26.10
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector => ../../
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle => ../../lambdalifecycle
-
 require (
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
+	github.com/google/go-cmp v0.7.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil v0.161.0
 	github.com/open-telemetry/opentelemetry-lambda/collector v0.98.0
-	github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle v0.0.0-00010101000000-000000000000
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/component v1.73.0
 	go.opentelemetry.io/collector/component/componenttest v0.167.0
@@ -21,6 +17,8 @@ require (
 	go.opentelemetry.io/collector/receiver v1.73.0
 	go.opentelemetry.io/collector/receiver/receivertest v0.167.0
 	go.opentelemetry.io/otel v1.48.0
+	go.opentelemetry.io/otel/trace v1.48.0
+	go.uber.org/goleak v1.3.0
 	go.uber.org/zap v1.28.0
 )
 
@@ -52,12 +50,23 @@ require (
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
-	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
-	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
-	google.golang.org/grpc v1.85.1 // indirect
+	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
+	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector => ../../
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../../processor/decoupleprocessor
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../../processor/coldstartprocessor
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ../../lambdacomponents
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../../extension/awslambdaextension
+
+replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../../confmap/converter/disablequeuedretryconverter

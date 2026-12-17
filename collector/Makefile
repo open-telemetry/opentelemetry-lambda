@@ -65,13 +65,46 @@ set-otelcol-version:
 gotidy:
 	@$(MAKE) for-all-target TARGET="tidy"
 
+.PHONY: gogenerate
+gogenerate: TARGET=generate
+gogenerate: $(filter-out .,$(GOMODULES))
+
 .PHONY: gotest
 gotest:
 	@$(MAKE) for-all-target TARGET="test"
 
+.PHONY: addlicense
+addlicense: install-tools
+	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
+		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
+
 .PHONY: goporto
-goporto: install-tools
-	porto -w --include-internal ./
+goporto:
+	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../..
+
+APIDIFF_BASE ?= origin/main
+APIDIFF_MODULE := confmap/converter/disablequeuedretryconverter
+APIDIFF := $(GOCMD) tool -modfile="$(BASE_SPACE)/$(TOOLS_MOD_DIR)/go.mod" apidiff -m
+
+.PHONY: apidiff
+apidiff:
+	@set -e; \
+	export GOWORK=off; \
+	tmp=$$(mktemp -d); \
+	trap 'rm -rf "$$tmp"' EXIT; \
+	git archive "$(APIDIFF_BASE)" $(APIDIFF_MODULE) | tar -x -C "$$tmp"; \
+	(cd "$$tmp/$(APIDIFF_MODULE)" && $(APIDIFF) -w "$$tmp/base.api" .); \
+	$(GOCMD) -C "$$tmp/$(APIDIFF_MODULE)" list -f '{{.ImportPath}} {{.Name}}' . > "$$tmp/base.pkg"; \
+	cd $(APIDIFF_MODULE); \
+	$(GOCMD) list -f '{{.ImportPath}} {{.Name}}' . > "$$tmp/current.pkg"; \
+	diff -u "$$tmp/base.pkg" "$$tmp/current.pkg"; \
+	$(APIDIFF) -incompatible "$$tmp/base.api" . > "$$tmp/changes"; \
+	cat "$$tmp/changes"; \
+	test ! -s "$$tmp/changes"
+
+.PHONY: crosslink
+crosslink: install-tools
+	crosslink --root=$(BASE_SPACE) --prune
 
 .PHONY: golint
 golint: install-tools
@@ -81,27 +114,34 @@ golint: install-tools
 goimpi: install-tools
 	@$(MAKE) for-all-target TARGET="impi"
 
+.PHONY: goimports
+goimports:
+	cd $(TOOLS_MOD_DIR) && $(GOCMD) build -o "$(BUILD_SPACE)/goimports" golang.org/x/tools/cmd/goimports
+	# Leave generated files as emitted by mdatagen.
+	git grep --untracked --exclude-standard -zL '^// Code generated .* DO NOT EDIT\.$$' -- '*.go' | \
+		xargs -0 "$(BUILD_SPACE)/goimports" -w -local github.com/open-telemetry/opentelemetry-lambda/collector
+
 .PHONY: gofmt
 gofmt:
 	@$(MAKE) for-all-target TARGET="fmt"
 
 .PHONY: govulncheck
 govulncheck:
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/vuln/cmd/govulncheck
-	GOOS=linux GOARCH=$(GOARCH) govulncheck$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
+	# Build the scanner for the host, then scan the collector for the target architecture.
+	govulncheck="$$(GOOS=$(shell $(GOCMD) env GOHOSTOS) GOARCH=$(shell $(GOCMD) env GOHOSTARCH) \
+		GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool -n govulncheck)" && \
+		GOOS=linux GOARCH=$(GOARCH) "$$govulncheck"$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
+
+.PHONY: ocbgenerate
+ocbgenerate: install-tools
+	GOOS=linux GOWORK=off GOARCH=$(GOARCH) $(shell go env GOPATH)/bin/builder --config=ocb-manifest.yaml --skip-compilation
 
 .PHONY: install-tools
 install-tools:
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/golangci/golangci-lint/cmd/golangci-lint
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/google/addlicense
+	GOWORK=off $(GOCMD) -C ./internal/tools install tool
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/pavius/impi/cmd/impi
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/tcnksm/ghr
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/wadey/gocovmerge
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/chloggen
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/semconvgen
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/tools/cmd/goimports
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/jcchavezs/porto/cmd/porto
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/crosslink
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/vuln/cmd/govulncheck

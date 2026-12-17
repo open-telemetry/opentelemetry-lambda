@@ -22,15 +22,12 @@ import (
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/processorhelper"
-)
 
-const (
-	typeStr   = "decouple"
-	stability = component.StabilityLevelDevelopment
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor/internal/metadata"
 )
 
 var (
-	Type                  = component.MustNewType(typeStr)
+	Type                  = metadata.Type
 	errConfigNotDecouple  = errors.New("config was not a decouple processor config")
 	processorCapabilities = consumer.Capabilities{MutatesData: false}
 )
@@ -39,16 +36,10 @@ func NewFactory() processor.Factory {
 	return processor.NewFactory(
 		Type,
 		createDefaultConfig,
-		processor.WithTraces(createTracesProcessor, stability),
-		processor.WithMetrics(createMetricsProcessor, stability),
-		processor.WithLogs(createLogsProcessor, stability),
+		processor.WithTraces(createTracesProcessor, metadata.TracesStability),
+		processor.WithMetrics(createMetricsProcessor, metadata.MetricsStability),
+		processor.WithLogs(createLogsProcessor, metadata.LogsStability),
 	)
-}
-
-func createDefaultConfig() component.Config {
-	return &Config{
-		MaxQueueSize: 200,
-	}
 }
 
 func createTracesProcessor(ctx context.Context, params processor.Settings, rConf component.Config, next consumer.Traces) (processor.Traces, error) {
