@@ -63,6 +63,9 @@
       matchCategories: [
         'golang',
       ],
+      matchFileNames: [
+        '!collector/internal/tools/go.mod',
+      ],
       enabled: true,
       abandonmentThreshold: '50 years',
     },

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package telemetryapi
+package telemetryapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 
 import (
 	"bytes"
@@ -72,7 +72,7 @@ func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensio
 		})
 
 	if err != nil {
-		return "", fmt.Errorf("Failed to marshal SubscribeRequest: %w", err)
+		return "", fmt.Errorf("failed to marshal SubscribeRequest: %w", err)
 	}
 
 	headers := make(map[string]string)
@@ -84,7 +84,7 @@ func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensio
 		c.logger.Error("Subscription failed", zap.Error(err))
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusAccepted {
 		c.logger.Error("Subscription failed. Logs API is not supported! Is this extension running in a local sandbox?", zap.Int("status_code", resp.StatusCode))
