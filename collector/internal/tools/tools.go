@@ -15,7 +15,7 @@
 //go:build tools
 // +build tools
 
-package tools // import "go.opentelemetry.io/otel/internal/tools"
+package tools // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/tools"
 
 import (
 	_ "github.com/jcchavezs/porto/cmd/porto"
