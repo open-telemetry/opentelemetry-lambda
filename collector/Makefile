@@ -107,8 +107,10 @@ gofmt:
 
 .PHONY: govulncheck
 govulncheck:
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/vuln/cmd/govulncheck
-	GOOS=linux GOARCH=$(GOARCH) govulncheck$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
+	# Build the scanner for the host, then scan the collector for the target architecture.
+	govulncheck="$$(GOOS=$(shell $(GOCMD) env GOHOSTOS) GOARCH=$(shell $(GOCMD) env GOHOSTARCH) \
+		GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool -n govulncheck)" && \
+		GOOS=linux GOARCH=$(GOARCH) "$$govulncheck"$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
 
 .PHONY: install-tools
 install-tools:
@@ -120,4 +122,3 @@ install-tools:
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/semconvgen
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/exp/cmd/apidiff
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install golang.org/x/vuln/cmd/govulncheck

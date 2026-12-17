@@ -25,5 +25,4 @@ import (
 	_ "go.opentelemetry.io/build-tools/multimod"
 	_ "go.opentelemetry.io/build-tools/semconvgen"
 	_ "golang.org/x/exp/cmd/apidiff"
-	_ "golang.org/x/vuln/cmd/govulncheck"
 )
