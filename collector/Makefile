@@ -73,6 +73,11 @@ gogenerate: $(filter-out .,$(GOMODULES))
 gotest:
 	@$(MAKE) for-all-target TARGET="test"
 
+.PHONY: addlicense
+addlicense:
+	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
+		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
+
 .PHONY: goporto
 goporto: install-tools
 	porto -w --include-internal ./
@@ -96,8 +101,7 @@ govulncheck:
 
 .PHONY: install-tools
 install-tools:
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/google/addlicense
+	GOWORK=off $(GOCMD) -C ./internal/tools install tool
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/pavius/impi/cmd/impi
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/tcnksm/ghr
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/wadey/gocovmerge
