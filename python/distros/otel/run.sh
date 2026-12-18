@@ -1,1 +1,1 @@
-../../utils/sam/run.sh
+../../../utils/sam/run.sh
