@@ -27,7 +27,7 @@ jobs:
       - uses: $/.github/actions/load-manifest
         id: manifest
         with:
-          manifest-path: nodejs/packages/layer/manifest.yaml
+          manifest-path: nodejs/distros/otel/manifest.yaml
 
       - uses: $/.github/actions/build-nodejs-layer
         id: build

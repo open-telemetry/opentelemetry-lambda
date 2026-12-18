@@ -69,7 +69,7 @@ autolabeler:
   - labels:
       - distro/nodejs-lambda
     files:
-      - nodejs/packages/layer/**
+      - nodejs/distros/otel/**
 
   - labels:
       - distro/java-lambda_agent
