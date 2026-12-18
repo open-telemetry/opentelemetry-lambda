@@ -36,6 +36,7 @@ jobs:
   create-release:
     permissions:
       contents: write
+      pull-requests: read # release drafter reads merged pull requests
     runs-on: ubuntu-26.04
     needs: build-layer
     steps:
@@ -43,11 +44,19 @@ jobs:
         with:
           pattern: opentelemetry-collector-layer-*.zip
           merge-multiple: true
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        id: notes
+        with:
+          config-name: /collector/release-drafter.yml
+          tag: ${{ github.ref_name }}
+          dry-run: true
+
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           draft: true
+          body: ${{ steps.notes.outputs.body }}
           files: opentelemetry-collector-layer-*.zip
   publish-layer:
     permissions: # required by the reusable workflow

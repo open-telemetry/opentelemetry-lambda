@@ -1,0 +1,13 @@
+# Both Java configs run for the layer-javaagent release and their notes are combined.
+tag-prefix: layer-javaagent/
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/java-lambda
+  - title: Java wrapper
+    when:
+      labels:
+        - distro/java-lambda
+template: |
+  $CHANGES

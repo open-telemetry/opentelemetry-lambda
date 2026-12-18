@@ -1,0 +1,36 @@
+
+tag-prefix: layer-collector/
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/collector-lambda
+  - title: Confmap
+    exclusive: true
+    when:
+      labels:
+        - confmap/converter/disablequeuedretry
+        - confmap/provider/awslambda
+        - confmap/provider/awslambdaprovider
+  - title: Extensions
+    exclusive: true
+    when:
+      labels:
+        - extension/awslambda
+  - title: Processors
+    exclusive: true
+    when:
+      labels:
+        - processor/cold_start
+        - processor/decouple
+  - title: Receivers
+    exclusive: true
+    when:
+      labels:
+        - receiver/telemetry_api
+  - title: Collector
+    when:
+      labels:
+        - distro/collector-lambda
+template: |
+  $CHANGES

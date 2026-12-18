@@ -1,0 +1,8 @@
+tag-prefix: layer-nodejs/
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/nodejs-lambda
+template: |
+  $CHANGES

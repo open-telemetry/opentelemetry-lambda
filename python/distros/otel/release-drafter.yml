@@ -1,0 +1,8 @@
+tag-prefix: layer-python/
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/python-lambda
+template: |
+  $CHANGES

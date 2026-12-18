@@ -1,0 +1,8 @@
+tag-prefix: layer-ruby/
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/ruby-lambda
+template: |
+  $CHANGES
