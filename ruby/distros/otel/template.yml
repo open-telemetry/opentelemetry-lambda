@@ -12,7 +12,7 @@ Resources:
     Properties:
       LayerName: !Ref LayerName
       Description: Opentelemetry Ruby layer
-      ContentUri: ./otel/layer
+      ContentUri: .
       CompatibleRuntimes:
         - ruby3.3
     Metadata:

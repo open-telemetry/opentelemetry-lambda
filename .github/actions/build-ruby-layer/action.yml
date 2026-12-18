@@ -4,7 +4,7 @@ description: 'Builds the OpenTelemetry Ruby Lambda layer'
 outputs:
   artifact-path:
     description: 'Absolute path to the layer zip artifact'
-    value: ${{ github.workspace }}/ruby/src/build/opentelemetry-ruby-layer.zip
+    value: ${{ github.workspace }}/ruby/distros/otel/build/opentelemetry-ruby-layer.zip
 
 runs:
   using: composite
@@ -16,5 +16,5 @@ runs:
 
     - name: Build Ruby layer
       shell: bash
-      working-directory: ruby/src
+      working-directory: ruby/distros/otel
       run: ./build.sh

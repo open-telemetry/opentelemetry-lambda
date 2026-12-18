@@ -25,7 +25,7 @@ jobs:
       - uses: $/.github/actions/load-manifest
         id: manifest
         with:
-          manifest-path: ruby/src/manifest.yaml
+          manifest-path: ruby/distros/otel/manifest.yaml
 
       - uses: $/.github/actions/build-ruby-layer
         id: build
