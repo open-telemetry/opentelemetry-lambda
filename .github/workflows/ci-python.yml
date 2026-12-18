@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install tox testing package
-        working-directory: python/src
+        working-directory: python/distros/otel
         run: |
           pip install tox
           tox
@@ -51,6 +51,5 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '^1.20.8'
-      - name: Build Python Layer which includes ADOT Collector
-        working-directory: python/src
-        run: ./run.sh -b
+      - name: Build Python layer
+        uses: $/.github/actions/build-python-layer

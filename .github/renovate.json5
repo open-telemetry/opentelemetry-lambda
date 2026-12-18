@@ -29,7 +29,6 @@
       managerFilePatterns: [
         '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
         '/^[^/]+\\/distros\\/[^/]+\\/manifest\\.yaml$/',
-        '/^python\\/src\\/manifest\\.yaml$/',
         '/^java\\/layer-(javaagent|wrapper)\\/manifest\\.yaml$/',
       ],
       matchStrings: [
@@ -186,7 +185,7 @@
     {
       description: 'Group the Python manifest with pip updates',
       matchFileNames: [
-        'python/src/manifest.yaml',
+        'python/distros/*/manifest.yaml',
       ],
       matchUpdateTypes: [
         '!major',

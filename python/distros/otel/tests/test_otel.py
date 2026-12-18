@@ -56,8 +56,9 @@ from opentelemetry.trace.propagation.tracecontext import (
 AWS_LAMBDA_EXEC_WRAPPER = "AWS_LAMBDA_EXEC_WRAPPER"
 AWS_LAMBDA_FUNCTION_NAME = "AWS_LAMBDA_FUNCTION_NAME"
 INIT_OTEL_SCRIPTS_DIR = os.path.join(
-    *(os.path.dirname(__file__), "..", "otel_sdk")
+    *(os.path.dirname(__file__), "..", "layer")
 )
+OTEL_WRAPPER_DIR = os.path.join(*(os.path.dirname(__file__), "..", "src"))
 TOX_PYTHON_DIRECTORY = os.path.dirname(os.path.dirname(which("python3")))
 
 
@@ -182,7 +183,7 @@ class TestAwsLambdaInstrumentor(TestBase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        sys.path.append(INIT_OTEL_SCRIPTS_DIR)
+        sys.path.append(OTEL_WRAPPER_DIR)
         replace_in_file(
             os.path.join(INIT_OTEL_SCRIPTS_DIR, "otel-handler"),
             'export LAMBDA_LAYER_PKGS_DIR="/opt/python"',
@@ -214,7 +215,7 @@ class TestAwsLambdaInstrumentor(TestBase):
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()
-        sys.path.remove(INIT_OTEL_SCRIPTS_DIR)
+        sys.path.remove(OTEL_WRAPPER_DIR)
         replace_in_file(
             os.path.join(INIT_OTEL_SCRIPTS_DIR, "otel-handler"),
             f'export LAMBDA_LAYER_PKGS_DIR="{TOX_PYTHON_DIRECTORY}"',

@@ -12,7 +12,7 @@ Resources:
     Properties:
       LayerName: !Ref LayerName
       Description: Opentelemetry Python layer
-      ContentUri: ./otel
+      ContentUri: .
       CompatibleRuntimes:
         - python3.10
         - python3.11
