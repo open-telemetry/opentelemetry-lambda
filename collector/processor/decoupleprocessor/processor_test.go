@@ -1,3 +1,17 @@
+// Copyright The OpenTelemetry Authors
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
 package decoupleprocessor
 
 import (
@@ -7,17 +21,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/client"
 	"go.opentelemetry.io/collector/processor/processortest"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 )
 
 type MockLifecycleNotifier struct {
-	listener lambdalifecycle.Listener
+	listener awslambdaextension.Listener
 }
 
-func (m *MockLifecycleNotifier) AddListener(l lambdalifecycle.Listener) {
+func (m *MockLifecycleNotifier) AddListener(l awslambdaextension.Listener) {
 	m.listener = l
 }
 
@@ -39,13 +54,11 @@ func (m *MockConsumer) receiveDataAfter(d time.Duration) {
 	go func() {
 		time.Sleep(d)
 		m.gotData = false
-		select {
-		case data := <-m.dataReceived:
-			m.lock.Lock()
-			m.data = data
-			m.gotData = true
-			m.lock.Unlock()
-		}
+		data := <-m.dataReceived
+		m.lock.Lock()
+		m.data = data
+		m.gotData = true
+		m.lock.Unlock()
 	}()
 }
 
@@ -78,7 +91,7 @@ func Test_newDecoupleProcessor(t *testing.T) {
 	}
 	tests := []struct {
 		name     string
-		notifier lambdalifecycle.Notifier
+		notifier awslambdaextension.Notifier
 		args     args
 		wantErr  bool
 	}{
@@ -103,7 +116,7 @@ func Test_newDecoupleProcessor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			lambdalifecycle.SetNotifier(tt.notifier)
+			awslambdaextension.SetNotifier(tt.notifier)
 
 			dp, err := newDecoupleProcessor(tt.args.cfg, tt.args.consumer, processortest.NewNopSettings(Type))
 			if tt.wantErr {
@@ -123,7 +136,7 @@ func TestLifecycle(t *testing.T) {
 	consumer := newMockConsumer()
 	notifier := &MockLifecycleNotifier{}
 	config := &Config{MaxQueueSize: 1}
-	lambdalifecycle.SetNotifier(notifier)
+	awslambdaextension.SetNotifier(notifier)
 
 	t.Run("create and otelcol shutdown only", func(t *testing.T) {
 		dp, err := newDecoupleProcessor(config, consumer, processortest.NewNopSettings(Type))

@@ -18,6 +18,57 @@ permissions:
   contents: read
 
 jobs:
+  review:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: collector/go.mod
+          cache-dependency-path: collector/internal/tools/go.sum
+      - name: Setup workspace
+        working-directory: collector
+        run: |
+          go work init
+          go work use -r .
+      - name: Check generated files
+        run: |
+          make gogenerate
+          git diff --exit-code
+        working-directory: collector
+      - name: Check Go license headers
+        working-directory: collector
+        run: |
+          make addlicense
+          git diff --exit-code
+      - name: Check intra-repository replace directives
+        run: |
+          make crosslink
+          git diff --exit-code
+        working-directory: collector
+      - name: Check Go imports
+        working-directory: collector
+        run: |
+          make goimports
+          git diff --exit-code
+      - name: Check Go import comments
+        working-directory: collector
+        run: |
+          make goporto
+          git diff --exit-code
+      - name: Check converter API compatibility
+        if: github.event_name == 'pull_request'
+        working-directory: collector
+        # The first parent of the PR merge commit is the base being tested.
+        run: make apidiff APIDIFF_BASE=HEAD^1
+      - name: Run golangci-lint
+        working-directory: collector
+        run: |
+          make golint
+          git diff --exit-code
   test:
     runs-on: ubuntu-26.04
     steps:

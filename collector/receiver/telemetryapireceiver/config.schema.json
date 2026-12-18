@@ -1,0 +1,169 @@
+{
+  "type": "object",
+  "properties": {
+    "export_interval_ms": {
+      "type": "integer",
+      "description": "Metrics export interval in milliseconds. Zero exports metrics immediately when received.",
+      "default": 60000,
+      "minimum": 0
+    },
+    "log_report": {
+      "type": "boolean",
+      "description": "Include platform.report events in the exported logs.",
+      "default": false
+    },
+    "log_request_body": {
+      "type": "boolean",
+      "description": "Include the raw request body in JSON decode error logs. The body may contain sensitive function logs.",
+      "default": false
+    },
+    "max_read_retries": {
+      "type": "integer",
+      "description": "Maximum consecutive request body read failures answered with HTTP 400 before acknowledging with HTTP 200.",
+      "default": 3,
+      "minimum": 0
+    },
+    "metrics_temporality": {
+      "type": "string",
+      "description": "Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.",
+      "default": "",
+      "enum": [
+        "",
+        "delta",
+        "cumulative"
+      ]
+    },
+    "port": {
+      "type": "integer",
+      "description": "HTTP server port for receiving Telemetry API data. Zero lets the operating system choose a port.",
+      "default": 0
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "platform",
+          "function",
+          "extension"
+        ]
+      },
+      "description": "Telemetry API event types to subscribe to: platform, function, or extension.",
+      "default": [
+        "platform",
+        "function",
+        "extension"
+      ]
+    }
+  },
+  "$id": "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "receiver/telemetryapi",
+  "description": "Configuration for the AWS Lambda Telemetry API receiver.",
+  "allOf": [
+    {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "object",
+          "properties": {
+            "faas.invocation.update": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "EventConfig provides common config for a  faas.invocation.update event."
+            }
+          },
+          "description": "EventsConfig provides config for telemetryapi events."
+        }
+      },
+      "description": "LogsBuilderConfig is a configuration for telemetryapi logs builder."
+    },
+    {
+      "type": "object",
+      "properties": {
+        "metrics": {
+          "type": "object",
+          "properties": {
+            "faas.coldstarts": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasColdstartsMetricConfig provides config for the faas.coldstarts metric."
+            },
+            "faas.errors": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasErrorsMetricConfig provides config for the faas.errors metric."
+            },
+            "faas.init_duration": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasInitDurationMetricConfig provides config for the faas.init_duration metric."
+            },
+            "faas.invocations": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasInvocationsMetricConfig provides config for the faas.invocations metric."
+            },
+            "faas.invoke_duration": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasInvokeDurationMetricConfig provides config for the faas.invoke_duration metric."
+            },
+            "faas.mem_usage": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasMemUsageMetricConfig provides config for the faas.mem_usage metric."
+            },
+            "faas.timeouts": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "FaasTimeoutsMetricConfig provides config for the faas.timeouts metric."
+            }
+          },
+          "description": "MetricsConfig provides config for telemetryapi metrics."
+        }
+      },
+      "description": "MetricsBuilderConfig is a configuration for telemetryapi metrics builder."
+    }
+  ]
+}

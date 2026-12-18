@@ -13,7 +13,7 @@
     'github-actions[bot]@users.noreply.github.com',
   ],
   prHourlyLimit: 15,
-  prConcurrentLimit: 15,
+  prConcurrentLimit: 20,
   ignorePaths: [
     '**/vendor/**',
     '**/dist/**',
@@ -28,8 +28,7 @@
       fileFormat: 'yaml',
       managerFilePatterns: [
         '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
-        '/^ruby\\/src\\/manifest\\.yaml$/',
-        '/^python\\/src\\/manifest\\.yaml$/',
+        '/^[^/]+\\/distros\\/[^/]+\\/manifest\\.yaml$/',
         '/^java\\/layer-(javaagent|wrapper)\\/manifest\\.yaml$/',
       ],
       matchStrings: [
@@ -46,25 +45,11 @@
       matchCategories: [
         'golang',
       ],
+      matchFileNames: [
+        '!collector/internal/tools/go.mod',
+      ],
       enabled: true,
       abandonmentThreshold: '50 years',
-    },
-    {
-      description: 'Disable the following digest updates as constraints are not applied',
-      matchDepTypes: [
-        'indirect',
-        'replace',
-      ],
-      matchCategories: [
-        'golang',
-      ],
-      matchUpdateTypes: [
-        'digest',
-      ],
-      matchPackageNames: [
-        'k8s.io/kube-openapi',
-      ],
-      enabled: false,
     },
     {
       groupName: 'collector-other',
@@ -81,6 +66,40 @@
         'gomodTidyAll',
         'gomodTidyE',
         'gomodUpdateImportPaths',
+      ],
+      semanticCommitType: 'build',
+      schedule: [
+        'before 8am on Monday',
+      ],
+    },
+    {
+      groupName: 'aws-deps-collector',
+      matchUpdateTypes: [
+        '!major',
+      ],
+      matchPackageNames: [
+        'github.com/aws{/,}**',
+      ],
+      matchCategories: [
+        'golang',
+      ],
+      semanticCommitType: 'build',
+      schedule: [
+        'before 8am on Monday',
+      ],
+    },
+    {
+      groupName: 'golang-deps-collector',
+      matchUpdateTypes: [
+        '!major',
+      ],
+      matchPackageNames: [
+        'github.com/golangci{/,}**',
+        'golang.org{/,}**',
+        'google.golang.org{/,}**',
+      ],
+      matchCategories: [
+        'golang',
       ],
       semanticCommitType: 'build',
       schedule: [
@@ -156,7 +175,7 @@
     {
       description: 'Group the Ruby manifest with Bundler updates',
       matchFileNames: [
-        'ruby/src/manifest.yaml',
+        'ruby/distros/*/manifest.yaml',
       ],
       matchUpdateTypes: [
         '!major',
@@ -166,7 +185,7 @@
     {
       description: 'Group the Python manifest with pip updates',
       matchFileNames: [
-        'python/src/manifest.yaml',
+        'python/distros/*/manifest.yaml',
       ],
       matchUpdateTypes: [
         '!major',
@@ -284,8 +303,12 @@
         'golang',
       ],
       matchPackageNames: [
-        '!go.opentelemetry.io{/,}**',
+        '!github.com/aws{/,}**',
+        '!github.com/golangci{/,}**',
         '!github.com/open-telemetry{/,}**',
+        '!go.opentelemetry.io{/,}**',
+        '!golang.org{/,}**',
+        '!google.golang.org{/,}**',
       ],
       prBodyTemplate: '{{{header}}}{{{warnings}}}🔧 This Pull Request updates lock files to use the latest dependency versions.\n\n{{{notes}}}{{{configDescription}}}{{{controls}}}{{{footer}}}',
       schedule: [

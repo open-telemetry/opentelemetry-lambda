@@ -1,0 +1,44 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :awssdk-autoconfigure:dependencies --write-locks
+io.opentelemetry.contrib:opentelemetry-aws-xray-propagator:1.62.1-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2:2.34.0-alpha=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-api-incubator:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-api:2.34.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom:2.34.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry.semconv:opentelemetry-semconv:1.45.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-api-incubator:1.68.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-api:1.68.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-bom-alpha:1.68.0-alpha=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-bom:1.68.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-common:1.68.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-context:1.68.0=compileClasspath,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
+org.reactivestreams:reactive-streams:1.0.4=compileClasspath
+org.slf4j:slf4j-api:1.7.36=compileClasspath
+software.amazon.awssdk:annotations:2.61.1=compileClasspath
+software.amazon.awssdk:auth:2.61.1=compileClasspath
+software.amazon.awssdk:aws-core:2.61.1=compileClasspath
+software.amazon.awssdk:bom:2.61.1=compileClasspath
+software.amazon.awssdk:checksums-spi:2.61.1=compileClasspath
+software.amazon.awssdk:checksums:2.61.1=compileClasspath
+software.amazon.awssdk:endpoints-spi:2.61.1=compileClasspath
+software.amazon.awssdk:eventstream:2.61.1=compileClasspath
+software.amazon.awssdk:http-auth-aws-eventstream:2.61.1=compileClasspath
+software.amazon.awssdk:http-auth-aws:2.61.1=compileClasspath
+software.amazon.awssdk:http-auth-spi:2.61.1=compileClasspath
+software.amazon.awssdk:http-auth:2.61.1=compileClasspath
+software.amazon.awssdk:http-client-spi:2.61.1=compileClasspath
+software.amazon.awssdk:identity-spi:2.61.1=compileClasspath
+software.amazon.awssdk:json-utils:2.61.1=compileClasspath
+software.amazon.awssdk:metrics-spi:2.61.1=compileClasspath
+software.amazon.awssdk:profiles:2.61.1=compileClasspath
+software.amazon.awssdk:regions:2.61.1=compileClasspath
+software.amazon.awssdk:retries-spi:2.61.1=compileClasspath
+software.amazon.awssdk:retries:2.61.1=compileClasspath
+software.amazon.awssdk:sdk-core:2.61.1=compileClasspath
+software.amazon.awssdk:third-party-jackson-core:2.61.1=compileClasspath
+software.amazon.awssdk:utils-lite:2.61.1=compileClasspath
+software.amazon.awssdk:utils:2.61.1=compileClasspath
+empty=annotationProcessor,testAnnotationProcessor

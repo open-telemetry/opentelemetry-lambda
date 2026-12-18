@@ -24,14 +24,13 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/golang-collections/go-datastructures/queue"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/pcommon"
@@ -41,9 +40,14 @@ import (
 	"go.opentelemetry.io/collector/receiver"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
 
 const (
+	initTypeEnvVar                      = "AWS_LAMBDA_INITIALIZATION_TYPE"
+	lambdaManagedInstancesInitType      = "lambda-managed-instances"
 	initialQueueSize                    = 5
 	scopeName                           = "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapi"
 	telemetrySuccessStatus              = "success"
@@ -69,6 +73,8 @@ type telemetryAPIReceiver struct {
 	logger                  *zap.Logger
 	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
 	mu                      sync.Mutex
+	readFailureMu           sync.Mutex
+	consecutiveReadFailures int
 	nextTraces              consumer.Traces
 	nextMetrics             consumer.Metrics
 	nextLogs                consumer.Logs
@@ -82,8 +88,12 @@ type telemetryAPIReceiver struct {
 	faasName                string
 	faaSMetricBuilders      *FaaSMetricBuilders
 	currentFaasInvocationID string
-	lambdaInitType          lambdalifecycle.InitType
+	lambdaManagedInstances  bool
 	logReport               bool
+	logRequestBody          bool
+	maxReadRetries          int
+	metricsConfig           metadata.MetricsConfig
+	logsConfig              metadata.LogsBuilderConfig
 	exportInterval          time.Duration
 	stopCh                  chan struct{}
 	wg                      sync.WaitGroup
@@ -196,13 +206,27 @@ func (r *telemetryAPIReceiver) flushMetricsLocked(ctx context.Context) error {
 	if ts == 0 {
 		ts = pcommon.NewTimestampFromTime(time.Now())
 	}
-	r.faaSMetricBuilders.coldstartsMetric.AppendDataPoints(scopeMetric, ts)
-	r.faaSMetricBuilders.errorsMetric.AppendDataPoints(scopeMetric, ts)
-	r.faaSMetricBuilders.timeoutsMetric.AppendDataPoints(scopeMetric, ts)
-	r.faaSMetricBuilders.initDurationMetric.AppendDataPoints(scopeMetric, ts)
-	r.faaSMetricBuilders.memUsageMetric.AppendDataPoints(scopeMetric, ts)
-	r.faaSMetricBuilders.invocationsMetric.AppendDataPoints(scopeMetric, ts)
-	r.faaSMetricBuilders.invokeDurationMetric.AppendDataPoints(scopeMetric, ts)
+	if r.metricsConfig.FaasColdstarts.Enabled {
+		r.faaSMetricBuilders.coldstartsMetric.AppendDataPoints(scopeMetric, ts)
+	}
+	if r.metricsConfig.FaasErrors.Enabled {
+		r.faaSMetricBuilders.errorsMetric.AppendDataPoints(scopeMetric, ts)
+	}
+	if r.metricsConfig.FaasTimeouts.Enabled {
+		r.faaSMetricBuilders.timeoutsMetric.AppendDataPoints(scopeMetric, ts)
+	}
+	if r.metricsConfig.FaasInitDuration.Enabled {
+		r.faaSMetricBuilders.initDurationMetric.AppendDataPoints(scopeMetric, ts)
+	}
+	if r.metricsConfig.FaasMemUsage.Enabled {
+		r.faaSMetricBuilders.memUsageMetric.AppendDataPoints(scopeMetric, ts)
+	}
+	if r.metricsConfig.FaasInvocations.Enabled {
+		r.faaSMetricBuilders.invocationsMetric.AppendDataPoints(scopeMetric, ts)
+	}
+	if r.metricsConfig.FaasInvokeDuration.Enabled {
+		r.faaSMetricBuilders.invokeDurationMetric.AppendDataPoints(scopeMetric, ts)
+	}
 
 	if metric.MetricCount() > 0 && r.nextMetrics != nil {
 		return r.nextMetrics.ConsumeMetrics(ctx, metric)
@@ -231,13 +255,41 @@ func newTraceID() pcommon.TraceID {
 func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Request) {
 	body, err := io.ReadAll(req.Body)
 	if err != nil {
-		r.logger.Error("error reading body", zap.Error(err))
+		r.readFailureMu.Lock()
+		r.consecutiveReadFailures++
+		consecutiveFailures := r.consecutiveReadFailures
+		acknowledge := consecutiveFailures > r.maxReadRetries
+		r.readFailureMu.Unlock()
+		r.logger.Error("error reading body", zap.Error(err), zap.Int("consecutive_failures", consecutiveFailures))
+		if acknowledge {
+			return
+		}
+		http.Error(w, "error reading body", http.StatusBadRequest)
 		return
 	}
+	r.readFailureMu.Lock()
+	r.consecutiveReadFailures = 0
+	r.readFailureMu.Unlock()
 
 	var slice []event
 	if err := json.Unmarshal(body, &slice); err != nil {
-		r.logger.Error("error unmarshalling body", zap.Error(err))
+		fields := []zap.Field{
+			zap.String(string(semconv.ExceptionTypeKey), semanticErrorType(err)),
+			zap.Int(string(semconv.HTTPRequestBodySizeKey), len(body)),
+		}
+		var syntaxErr *json.SyntaxError
+		if errors.As(err, &syntaxErr) {
+			fields = append(fields, zap.Int64("json.decode.offset", syntaxErr.Offset))
+		} else {
+			var typeErr *json.UnmarshalTypeError
+			if errors.As(err, &typeErr) {
+				fields = append(fields, zap.Int64("json.decode.offset", typeErr.Offset))
+			}
+		}
+		if r.logRequestBody {
+			fields = append(fields, zap.ByteString("http.request.body.content", body))
+		}
+		r.logger.Error("error unmarshalling body", fields...)
 		return
 	}
 
@@ -334,6 +386,17 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	slice = nil
 }
 
+func semanticErrorType(err error) string {
+	t := reflect.TypeOf(err)
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if pkgPath := t.PkgPath(); pkgPath != "" {
+		return pkgPath + "." + t.Name()
+	}
+	return t.String()
+}
+
 func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{}) string {
 	if record != nil {
 		if requestId, ok := record["requestId"].(string); ok {
@@ -344,14 +407,14 @@ func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{})
 }
 
 func (r *telemetryAPIReceiver) getCurrentRequestId() string {
-	if r.lambdaInitType != lambdalifecycle.LambdaManagedInstances {
+	if !r.lambdaManagedInstances {
 		return r.currentFaasInvocationID
 	}
 	return ""
 }
 
 func (r *telemetryAPIReceiver) updateCurrentRequestId(requestId string) {
-	if r.lambdaInitType != lambdalifecycle.LambdaManagedInstances {
+	if !r.lambdaManagedInstances {
 		r.currentFaasInvocationID = requestId
 	}
 }
@@ -371,12 +434,14 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 
 		switch el.Type {
 		case string(telemetryapi.PlatformInitStart):
-			r.faaSMetricBuilders.coldstartsMetric.Add(1)
+			if r.metricsConfig.FaasColdstarts.Enabled {
+				r.faaSMetricBuilders.coldstartsMetric.Add(1)
+			}
 		case string(telemetryapi.PlatformInitReport):
 			status, _ := record["status"].(string)
-			if status == telemetryFailureStatus || status == telemetryErrorStatus {
+			if (status == telemetryFailureStatus || status == telemetryErrorStatus) && r.metricsConfig.FaasErrors.Enabled {
 				r.faaSMetricBuilders.errorsMetric.Add(1)
-			} else if status == telemetryTimeoutStatus {
+			} else if status == telemetryTimeoutStatus && r.metricsConfig.FaasTimeouts.Enabled {
 				r.faaSMetricBuilders.timeoutsMetric.Add(1)
 			}
 
@@ -390,7 +455,9 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 				continue
 			}
 
-			r.faaSMetricBuilders.initDurationMetric.Record(durationMs / 1000.0)
+			if r.metricsConfig.FaasInitDuration.Enabled {
+				r.faaSMetricBuilders.initDurationMetric.Record(durationMs / 1000.0)
+			}
 		case string(telemetryapi.PlatformReport):
 			metrics, ok := record["metrics"].(map[string]any)
 			if !ok {
@@ -398,17 +465,17 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 			}
 
 			maxMemoryUsedMb, ok := metrics["maxMemoryUsedMB"].(float64)
-			if ok {
+			if ok && r.metricsConfig.FaasMemUsage.Enabled {
 				r.faaSMetricBuilders.memUsageMetric.Record(maxMemoryUsedMb * 1000000.0)
 			}
 		case string(telemetryapi.PlatformRuntimeDone):
 			status, _ := record["status"].(string)
 
-			if status == telemetrySuccessStatus {
+			if status == telemetrySuccessStatus && r.metricsConfig.FaasInvocations.Enabled {
 				r.faaSMetricBuilders.invocationsMetric.Add(1)
-			} else if status == telemetryFailureStatus || status == telemetryErrorStatus {
+			} else if (status == telemetryFailureStatus || status == telemetryErrorStatus) && r.metricsConfig.FaasErrors.Enabled {
 				r.faaSMetricBuilders.errorsMetric.Add(1)
-			} else if status == telemetryTimeoutStatus {
+			} else if status == telemetryTimeoutStatus && r.metricsConfig.FaasTimeouts.Enabled {
 				r.faaSMetricBuilders.timeoutsMetric.Add(1)
 			}
 
@@ -418,7 +485,7 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 			}
 
 			durationMs, ok := metrics["durationMs"].(float64)
-			if ok {
+			if ok && r.metricsConfig.FaasInvokeDuration.Enabled {
 				r.faaSMetricBuilders.invokeDurationMetric.Record(durationMs / 1000.0)
 			}
 		}
@@ -435,8 +502,12 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 		if !r.logReport && el.Type == string(telemetryapi.PlatformReport) {
 			continue
 		}
+		if !r.logsConfig.Events.FaasInvocationUpdate.Enabled {
+			continue
+		}
 		r.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
 		logRecord := scopeLog.LogRecords().AppendEmpty()
+		logRecord.SetEventName("faas.invocation.update")
 		logRecord.Attributes().PutStr("type", el.Type)
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -810,20 +881,23 @@ func newTelemetryAPIReceiver(
 		}
 	}
 
-	lambdaInitType := lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar)
+	lambdaManagedInstances := os.Getenv(initTypeEnvVar) == lambdaManagedInstancesInitType
 
 	return &telemetryAPIReceiver{
-		logger:             set.Logger,
-		queue:              queue.New(initialQueueSize),
-		extensionID:        cfg.extensionID,
-		port:               cfg.Port,
-		types:              subscribedTypes,
-		resource:           r,
-		faaSMetricBuilders: NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
-		lambdaInitType:     lambdaInitType,
-		logReport:          cfg.LogReport,
-		exportInterval:     time.Duration(cfg.ExportInterval) * time.Millisecond,
-		stopCh:             make(chan struct{}),
+		logger:                 set.Logger,
+		queue:                  queue.New(initialQueueSize),
+		port:                   cfg.Port,
+		types:                  subscribedTypes,
+		resource:               r,
+		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
+		metricsConfig:          cfg.Metrics,
+		logsConfig:             cfg.LogsBuilderConfig,
+		lambdaManagedInstances: lambdaManagedInstances,
+		logReport:              cfg.LogReport,
+		logRequestBody:         cfg.LogRequestBody,
+		maxReadRetries:         cfg.MaxReadRetries,
+		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
+		stopCh:                 make(chan struct{}),
 	}, nil
 }
 

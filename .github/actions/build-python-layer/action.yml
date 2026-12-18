@@ -4,12 +4,12 @@ description: 'Builds the OpenTelemetry Python Lambda layer'
 outputs:
   artifact-path:
     description: 'Absolute path to the layer zip artifact'
-    value: ${{ github.workspace }}/python/src/build/opentelemetry-python-layer.zip
+    value: ${{ github.workspace }}/python/distros/otel/build/opentelemetry-python-layer.zip
 
 runs:
   using: composite
   steps:
     - name: Build Python layer
       shell: bash
-      working-directory: python/src
+      working-directory: python/distros/otel
       run: ./build.sh

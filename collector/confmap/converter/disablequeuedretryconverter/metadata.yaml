@@ -1,0 +1,16 @@
+display_name: Disable Queued Retry Converter
+type: disablequeuedretry
+description: |
+  This converter disables sending queues for exporters that support them so telemetry is exported before an AWS Lambda
+  environment can be frozen.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: converter
+  stability:
+    development: [converter]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]

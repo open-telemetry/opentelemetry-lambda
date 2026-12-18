@@ -64,7 +64,7 @@ autolabeler:
   - labels:
       - distro/python-lambda
     files:
-      - python/src/otel/**
+      - python/distros/otel/**
 
   - labels:
       - distro/nodejs-lambda
@@ -84,7 +84,22 @@ autolabeler:
   - labels:
       - distro/ruby-lambda
     files:
-      - ruby/src/otel/**
+      - ruby/distros/otel/**
+
+  - labels:
+      - confmap/converter/disablequeuedretry
+    files:
+      - collector/confmap/converter/disablequeuedretryconverter/**
+
+  - labels:
+      - confmap/provider/awslambdaprovider
+    files:
+      - collector/confmap/provider/awslambdaprovider/**
+
+  - labels:
+      - extension/awslambda
+    files:
+      - collector/extension/awslambdaextension/**
 
   - labels:
       - processor/cold_start

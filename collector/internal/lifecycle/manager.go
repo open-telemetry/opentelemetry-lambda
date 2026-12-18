@@ -12,33 +12,24 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package lifecycle
+package lifecycle // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/lifecycle"
 
 import (
 	"context"
 	"fmt"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/collector"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents"
-)
-
-const accountIDSymlinkPath = "/tmp/.otel-aws-account-id"
-
-var (
-	extensionName = filepath.Base(os.Args[0]) // extension name has to match the filename
 )
 
 type collectorWrapper interface {
@@ -52,12 +43,18 @@ type manager struct {
 	extensionClient    *extensionapi.Client
 	listener           *telemetryapi.Listener
 	wg                 sync.WaitGroup
-	lifecycleListeners []lambdalifecycle.Listener
-	initType           lambdalifecycle.InitType
+	lifecycleListeners []awslambdaextension.Listener
 	startTime          time.Time
 }
 
-func NewManager(ctx context.Context, logger *zap.Logger, version string, startTime time.Time) (context.Context, *manager) {
+func NewManager(
+	ctx context.Context,
+	logger *zap.Logger,
+	collector collectorWrapper,
+	startTime time.Time,
+	extensionID string,
+	enableListener bool,
+) (context.Context, *manager) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	sigs := make(chan os.Signal, 1)
@@ -68,24 +65,8 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 		logger.Info("received signal", zap.String("signal", s.String()))
 	}()
 
-	var extensionEvents []extensionapi.EventType
-	initType := lambdalifecycle.InitTypeFromEnv(lambdalifecycle.InitTypeEnvVar)
-	if initType == lambdalifecycle.LambdaManagedInstances {
-		extensionEvents = []extensionapi.EventType{extensionapi.Shutdown}
-	} else {
-		extensionEvents = []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
-	}
-
-	extensionClient := extensionapi.NewClient(logger, os.Getenv(RuntimeApiEnvVar), extensionEvents)
-	res, err := extensionClient.Register(ctx, extensionName)
-	if err != nil {
-		logger.Fatal("Cannot register extension", zap.Error(err))
-	}
-
-	writeAccountIDSymlink(logger, res.AccountID)
-
 	var listener *telemetryapi.Listener
-	if initType != lambdalifecycle.LambdaManagedInstances {
+	if enableListener {
 		listener = telemetryapi.NewListener(logger)
 		addr, err := listener.Start()
 		if err != nil {
@@ -93,7 +74,7 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 		}
 
 		telemetryClient := telemetryapi.NewClient(logger)
-		_, err = telemetryClient.Subscribe(ctx, []telemetryapi.EventType{telemetryapi.Platform}, res.ExtensionID, addr)
+		_, err = telemetryClient.Subscribe(ctx, []telemetryapi.EventType{telemetryapi.Platform}, extensionID, addr)
 		if err != nil {
 			logger.Fatal("Cannot register Telemetry API client", zap.Error(err))
 		}
@@ -101,14 +82,11 @@ func NewManager(ctx context.Context, logger *zap.Logger, version string, startTi
 
 	lm := &manager{
 		logger:          logger.Named("lifecycle.manager"),
-		extensionClient: extensionClient,
+		extensionClient: extensionapi.NewClient(logger, extensionID),
 		listener:        listener,
-		initType:        initType,
 		startTime:       startTime,
+		collector:       collector,
 	}
-
-	factories, _ := lambdacomponents.Components(res.ExtensionID)
-	lm.collector = collector.NewCollector(logger, factories, version)
 
 	return ctx, lm
 }
@@ -200,17 +178,6 @@ func (lm *manager) notifyEnvironmentShutdown() {
 	}
 }
 
-func (lm *manager) AddListener(listener lambdalifecycle.Listener) {
+func (lm *manager) AddListener(listener awslambdaextension.Listener) {
 	lm.lifecycleListeners = append(lm.lifecycleListeners, listener)
-}
-
-func writeAccountIDSymlink(logger *zap.Logger, accountID string) {
-	if accountID == "" {
-		return
-	}
-	// Remove any stale symlink from a previous execution environment reuse.
-	os.Remove(accountIDSymlinkPath)
-	if err := os.Symlink(accountID, accountIDSymlinkPath); err != nil {
-		logger.Warn("Failed to create account ID symlink", zap.Error(err))
-	}
 }

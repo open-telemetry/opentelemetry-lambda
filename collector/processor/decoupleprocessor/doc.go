@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+//go:generate go tool -modfile=../../internal/tools/go.mod mdatagen metadata.yaml
+
 // Package decoupleprocessor allows the receiver and export sides of a pipeline to be decoupled and allow the
 // receiver to return while the export side is still executing.
 package decoupleprocessor // import "github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor"
