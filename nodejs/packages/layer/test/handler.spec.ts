@@ -3,11 +3,7 @@ import path from 'path';
 import assert from 'assert';
 
 import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
-import {
-  BatchSpanProcessor,
-  InMemorySpanExporter,
-  ReadableSpan,
-} from '@opentelemetry/sdk-trace';
+import { InMemorySpanExporter, ReadableSpan } from '@opentelemetry/sdk-trace';
 import { Context } from 'aws-lambda';
 
 import { init, wrap, unwrap } from '../src/wrapper';
@@ -36,16 +32,6 @@ describe('when loading ESM module', async () => {
     process.env._HANDLER = handler;
     process.env.OTEL_METRICS_EXPORTER = 'none';
     process.env.OTEL_LOGS_EXPORTER = 'none';
-
-    global.configureTracer = _ => {
-      return {
-        spanProcessors: [new BatchSpanProcessor({ exporter: memoryExporter })],
-      };
-    };
-    global.configureMeter = _ => {
-      return {} as any;
-    };
-
     await wrap();
   };
 

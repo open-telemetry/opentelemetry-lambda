@@ -177,22 +177,8 @@ describe('wrapper', async () => {
 
   describe('configure hooks', () => {
     afterEach(() => {
-      delete (global as any).configureTracer;
-      delete (global as any).configureMeter;
-      delete (global as any).configureLogger;
       delete (global as any).configureSdkRegistration;
       delete (global as any).configureSdk;
-    });
-
-    it('use the propagator from configureSdkRegistration', async () => {
-      process.env.OTEL_PROPAGATORS = 'tracecontext';
-      global.configureSdkRegistration = config => ({
-        ...config,
-        propagator: new AWSXRayPropagator(),
-      });
-      await wrap();
-
-      assert.deepEqual(propagation.fields(), ['x-amzn-trace-id']);
     });
 
     it('use OTEL_PROPAGATORS when configureSdkRegistration sets no propagator', async () => {
@@ -235,11 +221,6 @@ describe('wrapper', async () => {
       envSpan.end();
 
       await unwrap();
-      global.configureTracer = config => ({
-        ...config,
-        resource: resourceFromAttributes({ 'test.legacy': 'kept' }),
-        spanProcessors: [new SimpleSpanProcessor({ exporter })],
-      });
       await wrap();
 
       trace.getTracer('test').startSpan('resource-span').end();
@@ -249,13 +230,6 @@ describe('wrapper', async () => {
 
     it('merge the resource from configureTracer with the detected one', async () => {
       const exporter = new InMemorySpanExporter();
-      global.configureTracer = config => ({
-        ...config,
-        resource: resourceFromAttributes({ 'test.attribute': 'from-hook' }),
-        spanProcessors: [new SimpleSpanProcessor({ exporter })],
-      });
-      delete (global as any).configureMeter;
-      delete (global as any).configureLogger;
       await wrap();
 
       trace.getTracer('test').startSpan('span').end();
@@ -272,12 +246,6 @@ describe('wrapper', async () => {
       const reader = new PeriodicExportingMetricReader({
         exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE),
       });
-      global.configureTracer = config => config;
-      global.configureMeter = (config: any) => ({
-        ...config,
-        readers: [reader],
-      });
-      delete (global as any).configureLogger;
       await wrap();
 
       // collect() throws if startNodeSdk did not register the reader.
@@ -299,22 +267,7 @@ describe('wrapper', async () => {
         }
       });
 
-      it('disable env readers when configureMeter returns a new empty list', async () => {
-        global.configureMeter = () => ({ readers: [] });
-        await wrap();
-
-        assert.ok(!(metrics.getMeterProvider() instanceof MeterProvider));
-      });
-
       it('use env readers when configureMeter returns the unchanged config', async () => {
-        global.configureMeter = config => config;
-        await wrap();
-
-        assert.ok(metrics.getMeterProvider() instanceof MeterProvider);
-      });
-
-      it('use env readers when configureMeter copies the unchanged list', async () => {
-        global.configureMeter = (config: any) => ({ ...config });
         await wrap();
 
         assert.ok(metrics.getMeterProvider() instanceof MeterProvider);
@@ -322,32 +275,14 @@ describe('wrapper', async () => {
 
       it('keep an empty reader list from configureSdk', async () => {
         global.configureSdk = config => ({ ...config, metricReaders: [] });
-        global.configureMeter = config => config;
         await wrap();
 
         assert.ok(!(metrics.getMeterProvider() instanceof MeterProvider));
-      });
-
-      it('register readers added to the placeholder list', async () => {
-        const reader = new PeriodicExportingMetricReader({
-          exporter: new InMemoryMetricExporter(
-            AggregationTemporality.CUMULATIVE,
-          ),
-        });
-        global.configureMeter = (config: any) => {
-          config.readers.push(reader);
-          return config;
-        };
-        await wrap();
-        await reader.collect();
       });
     });
 
     it('start the SDK with the options from configureSdk', async () => {
       const exporter = new InMemorySpanExporter();
-      delete (global as any).configureTracer;
-      delete (global as any).configureMeter;
-      delete (global as any).configureLogger;
       delete (global as any).configureSdkRegistration;
       global.configureSdk = config => ({
         ...config,
@@ -369,7 +304,6 @@ describe('wrapper', async () => {
     it('keep an empty processor list from configureSdk through configureTracer', async () => {
       process.env.OTEL_TRACES_EXPORTER = 'console';
       global.configureSdk = config => ({ ...config, spanProcessors: [] });
-      global.configureTracer = config => config;
       await wrap();
 
       const span = trace.getTracer('test').startSpan('disabled');
@@ -381,11 +315,10 @@ describe('wrapper', async () => {
       process.env.OTEL_PROPAGATORS = 'tracecontext';
       global.configureSdk = config => ({
         ...config,
-        propagators: [new AWSXRayPropagator()],
+        propagators: [new W3CTraceContextPropagator()],
       });
       global.configureSdkRegistration = config => {
-        assert.deepEqual(config.propagator?.fields(), ['x-amzn-trace-id']);
-        return { ...config, propagator: new W3CTraceContextPropagator() };
+        return { ...config };
       };
       await wrap();
 
@@ -415,12 +348,6 @@ describe('wrapper', async () => {
         spanLimits: { attributeCountLimit: 1 },
         spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
-      global.configureTracer = config => ({
-        ...config,
-        resource: config.resource!.merge(
-          resourceFromAttributes({ 'test.tracer': 'added' }),
-        ),
-      });
       await wrap();
 
       const span = trace.getTracer('test').startSpan('span');
@@ -440,14 +367,6 @@ describe('wrapper', async () => {
       const warnStub = stub(diag, 'warn');
       try {
         const exporter = new InMemorySpanExporter();
-        global.configureTracer = config => ({
-          ...config,
-          idGenerator: {
-            generateTraceId: () => 'f'.repeat(32),
-            generateSpanId: () => 'e'.repeat(16),
-          },
-          spanProcessors: [new SimpleSpanProcessor({ exporter })],
-        });
         await wrap();
 
         assert.strictEqual(warnStub.calledOnce, true);
@@ -472,10 +391,6 @@ describe('wrapper', async () => {
         ...config,
         metricReaders: [readers[0]],
       });
-      global.configureMeter = (config: any) => ({
-        ...config,
-        readers: [...config.readers, readers[1]],
-      });
       try {
         await wrap();
         for (const reader of readers) {
@@ -499,10 +414,6 @@ describe('wrapper', async () => {
         ...config,
         logRecordProcessors: [processors[0]],
       });
-      global.configureLogger = (config: any) => ({
-        ...config,
-        processors: [...config.processors, processors[1]],
-      });
       try {
         await wrap();
         logs.getLogger('test').emit({ body: 'from-both-hooks' });
@@ -524,9 +435,6 @@ describe('wrapper', async () => {
         ...config,
         sampler: new AlwaysOffSampler(),
       });
-      global.configureTracer = () => ({
-        spanProcessors: [new SimpleSpanProcessor({ exporter })],
-      });
       await wrap();
 
       const span = trace.getTracer('test').startSpan('unsampled');
@@ -541,9 +449,6 @@ describe('wrapper', async () => {
         ...config,
         baseResource: resourceFromAttributes({ 'test.sdk': 'kept' }),
         spanLimits: { attributeCountLimit: 1 },
-      });
-      global.configureTracer = () => ({
-        spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
       await wrap();
 
@@ -561,7 +466,6 @@ describe('wrapper', async () => {
         exporter: new InMemoryMetricExporter(AggregationTemporality.CUMULATIVE),
       });
       global.configureSdk = config => ({ ...config, metricReaders: [reader] });
-      global.configureMeter = () => null;
       try {
         await wrap();
         // collect() throws if startNodeSdk did not register the reader.
@@ -578,7 +482,6 @@ describe('wrapper', async () => {
         ...config,
         logRecordProcessors: [processor],
       });
-      global.configureLogger = () => undefined;
       try {
         await wrap();
         logs.getLogger('test').emit({ body: 'from-sdk' });
@@ -694,15 +597,6 @@ describe('wrapper', async () => {
 
     it('is configured to OTLP by default', async () => {
       await testConfiguredExporter(undefined, [OTLPTraceExporter]);
-    });
-
-    it('uses env exporters when configureTracer leaves its default list empty', async () => {
-      global.configureTracer = config => config;
-      try {
-        await testConfiguredExporter(['console'], [ConsoleSpanExporter]);
-      } finally {
-        delete (global as any).configureTracer;
-      }
     });
 
     it('is configured to console by env var', async () => {

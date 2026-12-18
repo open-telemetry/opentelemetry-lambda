@@ -23,7 +23,6 @@ import {
   type StartSdkFromConfigOptions,
   type StartSdkFromEnvOptions,
 } from '@opentelemetry/sdk-node';
-import type { TracerProviderOptions } from '@opentelemetry/sdk-trace';
 import {
   processDetector,
   resourceAttributesEnvDetector,
@@ -69,23 +68,9 @@ declare global {
   function configureSdk(defaultConfig: SdkConfig): SdkConfig;
 
   /** @deprecated Use configureSdk. */
-  function configureTracer(
-    defaultConfig: TracerProviderOptions,
-  ): TracerProviderOptions;
-  /** @deprecated Use configureSdk. */
   function configureSdkRegistration(
     defaultSdkRegistration: SDKRegistrationConfig,
   ): SDKRegistrationConfig;
-
-  // No explicit metric type here, but "unknown" type.
-  // Because metric packages are important dynamically.
-  /** @deprecated Use configureSdk. */
-  function configureMeter(defaultConfig: unknown): unknown;
-
-  // No explicit logger type here, but "unknown" type.
-  // Because logger packages are important dynamically.
-  /** @deprecated Use configureSdk. */
-  function configureLogger(defaultConfig: unknown): unknown;
 }
 
 function getActiveInstrumentations(): Set<string> {
@@ -296,80 +281,10 @@ async function initializeSdk() {
     sdkConfig = configureSdk(sdkConfig);
   }
 
-  // Deprecated hooks update the SDK options only when defined.
-  if (typeof configureTracer === 'function') {
-    const tracerConfig = configureTracer({
-      resource: sdkConfig.baseResource,
-      sampler: sdkConfig.sampler,
-      spanLimits: sdkConfig.spanLimits,
-      spanProcessors: sdkConfig.spanProcessors ?? [],
-    });
-    if (Object.hasOwn(tracerConfig, 'resource')) {
-      sdkConfig.baseResource = tracerConfig.resource;
-    }
-    if (Object.hasOwn(tracerConfig, 'sampler')) {
-      sdkConfig.sampler = tracerConfig.sampler;
-    }
-    if (Object.hasOwn(tracerConfig, 'spanLimits')) {
-      sdkConfig.spanLimits = tracerConfig.spanLimits;
-    }
-    if (tracerConfig.idGenerator !== undefined) {
-      diag.warn(
-        'configureTracer "idGenerator" option is not supported by startNodeSdk and will be ignored.',
-      );
-    }
-    if (Object.hasOwn(tracerConfig, 'spanProcessors')) {
-      sdkConfig.spanProcessors =
-        sdkConfig.spanProcessors === undefined
-          ? nonEmpty(tracerConfig.spanProcessors)
-          : tracerConfig.spanProcessors;
-    }
-  }
-
-  // Only readers and views are supported from the deprecated meter hook.
-  if (typeof configureMeter === 'function') {
-    const readers = sdkConfig.metricReaders ?? [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const meterConfig: any =
-      configureMeter({
-        readers,
-        views: sdkConfig.views,
-      }) ?? {};
-    if (Object.hasOwn(meterConfig, 'readers')) {
-      sdkConfig.metricReaders =
-        sdkConfig.metricReaders === undefined && meterConfig.readers === readers
-          ? nonEmpty(meterConfig.readers)
-          : meterConfig.readers;
-    }
-    if (Object.hasOwn(meterConfig, 'views')) {
-      sdkConfig.views = meterConfig.views;
-    }
-  }
-
-  // Only processors are supported from the deprecated logger hook.
-  if (typeof configureLogger === 'function') {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const loggerConfig: any =
-      configureLogger({
-        processors: sdkConfig.logRecordProcessors ?? [],
-      }) ?? {};
-    if (Object.hasOwn(loggerConfig, 'processors')) {
-      sdkConfig.logRecordProcessors =
-        sdkConfig.logRecordProcessors === undefined
-          ? nonEmpty(loggerConfig.processors)
-          : loggerConfig.processors;
-    }
-  }
-
   let legacySdkConfig: Partial<NodeSDKConfiguration> = {};
   if (typeof configureSdkRegistration === 'function') {
-    let currentPropagator = toSinglePropagator(sdkConfig.propagators);
-    const sdkRegistrationConfig = configureSdkRegistration({
-      propagator: currentPropagator,
-    });
-    if (Object.hasOwn(sdkRegistrationConfig, 'propagator')) {
-      currentPropagator = sdkRegistrationConfig.propagator ?? currentPropagator;
-    }
+    const currentPropagator = toSinglePropagator(sdkConfig.propagators);
+    const sdkRegistrationConfig = configureSdkRegistration({});
     if (Object.hasOwn(sdkRegistrationConfig, 'contextManager')) {
       // NodeSDK treats null as "leave the context manager unset", as register() did.
       legacySdkConfig = {
@@ -385,8 +300,6 @@ async function initializeSdk() {
         contextManager: sdkRegistrationConfig.contextManager as ContextManager,
         textMapPropagator: currentPropagator,
       };
-    } else {
-      sdkConfig.propagators = currentPropagator ? [currentPropagator] : [];
     }
   }
 
@@ -434,10 +347,6 @@ function toSinglePropagator(
     return propagators[0];
   }
   return new CompositePropagator({ propagators });
-}
-
-function nonEmpty<T>(list: T[] | undefined): T[] | undefined {
-  return list && list.length ? list : undefined;
 }
 
 export async function wrap() {
