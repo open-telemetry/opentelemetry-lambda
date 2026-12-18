@@ -64,7 +64,7 @@ autolabeler:
   - labels:
       - distro/python-lambda
     files:
-      - python/src/otel/**
+      - python/distros/otel/**
 
   - labels:
       - distro/nodejs-lambda

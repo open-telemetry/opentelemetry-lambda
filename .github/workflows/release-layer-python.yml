@@ -25,7 +25,7 @@ jobs:
       - uses: $/.github/actions/load-manifest
         id: manifest
         with:
-          manifest-path: python/src/manifest.yaml
+          manifest-path: python/distros/otel/manifest.yaml
 
       - uses: $/.github/actions/build-python-layer
         id: build

@@ -5,10 +5,10 @@ ADD . /workspace
 WORKDIR /workspace
 
 RUN mkdir -p /build && \
-  python3 -m pip install -r otel_sdk/requirements.txt -t /build/python && \
-  mv otel_sdk/otel_wrapper.py /build/python && \
-  mv otel_sdk/otel-instrument /build && \
-  mv otel_sdk/otel-handler /build && \
+  python3 -m pip install -r requirements.txt -t /build/python && \
+  mv src/otel_wrapper.py /build/python && \
+  mv layer/otel-instrument /build && \
+  mv layer/otel-handler /build && \
   chmod 755 /build/otel-instrument && \
   chmod 755 /build/otel-handler && \
   rm -rf /build/python/boto* && \
