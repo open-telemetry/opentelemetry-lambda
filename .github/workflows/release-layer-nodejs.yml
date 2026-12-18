@@ -10,23 +10,10 @@ permissions:
   contents: read
 
 jobs:
-  create-release:
-    permissions:
-      contents: write
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Create Release
-        run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build-layer:
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-26.04
-    needs: create-release
     outputs:
       component-version: ${{ steps.manifest.outputs.component-version }}
       layer-name: ${{ steps.manifest.outputs.layer-name }}
@@ -51,12 +38,6 @@ jobs:
           name: ${{ steps.manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.artifact-path }}
 
-      - name: Add Binary to Release
-        run: gh release upload "$GITHUB_REF_NAME" "$STEPS_BUILD_OUTPUTS_ARTIFACT_PATH"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          STEPS_BUILD_OUTPUTS_ARTIFACT_PATH: ${{ steps.build.outputs.artifact-path }}
-
   integration-test:
     permissions:
       contents: read
@@ -69,12 +50,29 @@ jobs:
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 
+  create-release:
+    permissions:
+      contents: write
+    runs-on: ubuntu-26.04
+    needs: [build-layer, integration-test]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build-layer.outputs.artifact-name }}
+
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          files: ${{ needs.build-layer.outputs.artifact-name }}
+
   publish-layer:
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
     uses: $/.github/workflows/layer-publish.yml
-    needs: [build-layer, integration-test]
+    needs: [build-layer, create-release]
     strategy:
       fail-fast: false
       matrix:
