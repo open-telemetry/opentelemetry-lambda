@@ -1,32 +1,22 @@
 plugins {
-    id("com.diffplug.spotless")
+    base
 }
 
-allprojects {
-    group = "io.opentelemetry.lambda"
+listOf("clean", "assemble", "check", "build").forEach { taskName ->
+    tasks.named(taskName) {
+        dependsOn(gradle.includedBuilds.map { it.task(":$taskName") })
+    }
+}
 
-    plugins.apply("com.diffplug.spotless")
+val spotlessBuilds = listOf("awssdk-autoconfigure", "aws-sdk", "okhttp", "sqs")
+listOf("spotlessApply", "spotlessCheck").forEach { taskName ->
+    tasks.register(taskName) {
+        dependsOn(spotlessBuilds.map { gradle.includedBuild(it).task(":$taskName") })
+    }
+}
 
-    plugins.withId("java") {
-        configure<JavaPluginExtension> {
-            sourceCompatibility = JavaVersion.VERSION_1_8
-            targetCompatibility = JavaVersion.VERSION_1_8
-        }
-
-        spotless {
-            java {
-                googleJavaFormat()
-            }
-        }
-
-        dependencies {
-            afterEvaluate {
-                configurations.configureEach {
-                    if (!isCanBeResolved && !isCanBeConsumed) {
-                        add(name, enforcedPlatform(this@dependencies.project(":dependencyManagement")))
-                    }
-                }
-            }
-        }
+if (gradle.startParameter.isWriteDependencyLocks) {
+    tasks.named("dependencies") {
+        dependsOn(gradle.includedBuilds.map { it.task(":dependencies") })
     }
 }

@@ -19,11 +19,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/confmap/confmaptest"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
 
 func TestLoadConfig(t *testing.T) {
@@ -38,6 +39,7 @@ func TestLoadConfig(t *testing.T) {
 			Types:                types,
 			MetricsTemporality:   "",
 			ExportIntervalMs:     60000,
+			MaxReadRetries:       3,
 		}
 	}
 
@@ -138,6 +140,13 @@ func TestValidate(t *testing.T) {
 				Types: []string{"invalid"},
 			},
 			expectedErr: fmt.Errorf("unknown extension type: invalid"),
+		},
+		{
+			desc: "negative max read retries",
+			cfg: &Config{
+				MaxReadRetries: -1,
+			},
+			expectedErr: fmt.Errorf("max_read_retries value must be greater than or equal to 0"),
 		},
 	}
 

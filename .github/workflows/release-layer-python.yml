@@ -25,7 +25,7 @@ jobs:
       - uses: $/.github/actions/load-manifest
         id: manifest
         with:
-          manifest-path: python/src/manifest.yaml
+          manifest-path: python/distros/otel/manifest.yaml
 
       - uses: $/.github/actions/build-python-layer
         id: build
@@ -54,24 +54,16 @@ jobs:
     runs-on: ubuntu-26.04
     needs: [build-layer, integration-test]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Create Release
-        run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.build-layer.outputs.artifact-name }}
 
-      - name: Add Binary to Release
-        run: gh release upload "$GITHUB_REF_NAME" "$ARTIFACT_NAME"
-        env:
-          ARTIFACT_NAME: ${{ needs.build-layer.outputs.artifact-name }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          files: ${{ needs.build-layer.outputs.artifact-name }}
 
   publish-layer:
     permissions: # required by the reusable workflow

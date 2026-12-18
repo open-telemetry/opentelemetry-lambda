@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+source 'https://rubygems.org'
+
+group :development do
+  gem 'rubocop', '~> 1.93.0'
+  gem 'rubocop-performance', '~> 1.27.0'
+end

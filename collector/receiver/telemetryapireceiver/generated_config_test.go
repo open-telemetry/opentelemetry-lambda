@@ -27,3 +27,10 @@ func TestConfigValidate_MinimumExportIntervalMs(t *testing.T) {
 
 	require.ErrorContains(t, cfg.Validate(), "export_interval_ms value must be greater than or equal to 0")
 }
+
+func TestConfigValidate_MinimumMaxReadRetries(t *testing.T) {
+	cfg := createDefaultConfig().(*Config)
+	cfg.MaxReadRetries = 0 - 1
+
+	require.ErrorContains(t, cfg.Validate(), "max_read_retries value must be greater than or equal to 0")
+}

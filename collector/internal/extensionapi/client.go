@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package extensionapi
+package extensionapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 
 import (
 	"bytes"
@@ -69,9 +69,9 @@ const (
 const runtimeAPIEnvVar = "AWS_LAMBDA_RUNTIME_API"
 
 const (
-	extensionNameHeader         = "Lambda-Extension-Name"
-	extensionIdentiferHeader    = "Lambda-Extension-Identifier"
-	extensionErrorType          = "Lambda-Extension-Function-Error-Type"
+	extensionNameHeader          = "Lambda-Extension-Name"
+	extensionIdentiferHeader     = "Lambda-Extension-Identifier"
+	extensionErrorType           = "Lambda-Extension-Function-Error-Type"
 	extensionAcceptFeatureHeader = "Lambda-Extension-Accept-Feature"
 )
 
@@ -192,7 +192,7 @@ func (e *Client) doRequest(req *http.Request, out interface{}) (*http.Response, 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return nil, fmt.Errorf("request failed with status %s", resp.Status)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err

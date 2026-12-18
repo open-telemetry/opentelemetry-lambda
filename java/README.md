@@ -74,6 +74,9 @@ For more information please read: https://opentelemetry.io/docs/specs/semconv/fa
 
 ## Building
 
+Run `./gradlew build` in the `java` directory to build all packages.
+To refresh all dependency locks, run `./gradlew :dependencies --write-locks` there.
+
 To build the Java Agent layer, run
 
 ```
@@ -89,6 +92,19 @@ To build the wrapper layer, run
 ```
 
 The layer zip file will be present at `./layer-wrapper/build/distributions/opentelemetry-javawrapper-layer.zip`.
+
+### Build a single layer in Docker
+
+Copy `gradlew` and `gradle/wrapper/` into the image, preserving their paths.
+Copy the directories for the layer you need and run the corresponding command.
+
+| Layer | Directories | Command |
+| --- | --- | --- |
+| Agent | `layer-javaagent/` | `./gradlew -p layer-javaagent assemble` |
+| Wrapper | `layer-wrapper/` and `awssdk-autoconfigure/` side by side | `./gradlew -p layer-wrapper assemble` |
+
+If the image includes the [Gradle version pinned by the wrapper](gradle/wrapper/gradle-wrapper.properties),
+skip copying the wrapper files and use `gradle` in place of `./gradlew`.
 
 ## Sample applications
 
