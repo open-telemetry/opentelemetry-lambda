@@ -5,6 +5,13 @@ on:
   push:
     tags:
       - layer-javaagent/**
+  pull_request:
+    paths:
+      - '.github/workflows/release-layer-java.yml'
+      - 'java/distros/otel_agent/release-drafter.yml'
+      - 'java/layer-wrapper/release-drafter.yml'
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -103,7 +110,17 @@ jobs:
           tag: ${{ github.ref_name }}
           dry-run: true
 
+      - name: Output release notes to job summary
+        env:
+          AGENT_NOTES: ${{ steps.agent-notes.outputs.body }}
+          WRAPPER_NOTES: ${{ steps.wrapper-notes.outputs.body }}
+        run: |
+          echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
+          echo "$AGENT_NOTES" >> "$GITHUB_STEP_SUMMARY"
+          echo "$WRAPPER_NOTES" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
@@ -117,6 +134,7 @@ jobs:
             opentelemetry-javawrapper-layer.tar.gz
 
   publish-javaagent-layer:
+    if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
@@ -172,6 +190,7 @@ jobs:
       PROD_LAMBDA_ROLE_ARN: ${{ secrets.PROD_LAMBDA_ROLE_ARN }}
 
   publish-javawrapper-layer:
+    if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow
       contents: read
       id-token: write

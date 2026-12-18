@@ -5,6 +5,12 @@ on:
   push:
     tags:
       - layer-python/**
+  pull_request:
+    paths:
+      - '.github/workflows/release-layer-python.yml'
+      - 'python/distros/otel/release-drafter.yml'
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -66,7 +72,15 @@ jobs:
           tag: ${{ github.ref_name }}
           dry-run: true
 
+      - name: Output release notes to job summary
+        env:
+          NOTES: ${{ steps.notes.outputs.body }}
+        run: |
+          echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
+          echo "$NOTES" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
@@ -75,6 +89,7 @@ jobs:
           files: ${{ needs.build-layer.outputs.artifact-name }}
 
   publish-layer:
+    if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
