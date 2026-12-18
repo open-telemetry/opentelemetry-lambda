@@ -27,7 +27,6 @@
       customType: 'jsonata',
       fileFormat: 'yaml',
       managerFilePatterns: [
-        '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
         '/^[^/]+\\/distros\\/[^/]+\\/manifest\\.yaml$/',
         '/^java\\/layer-(javaagent|wrapper)\\/manifest\\.yaml$/',
       ],
@@ -165,7 +164,7 @@
     {
       description: 'Group the Node.js manifest with npm updates',
       matchFileNames: [
-        'nodejs/packages/layer/manifest.yaml',
+        'nodejs/distros/*/manifest.yaml',
       ],
       matchUpdateTypes: [
         '!major',

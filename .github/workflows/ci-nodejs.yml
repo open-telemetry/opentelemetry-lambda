@@ -24,7 +24,7 @@ jobs:
     strategy:
       matrix:
         # If you add a Node.js version here, please make sure that the collector/Makefile publish and publish-layer targets,
-        # .github/workflows/publish-layer-collector.yml, and nodejs/packages/layer/manifest.yaml get updated as well
+        # .github/workflows/publish-layer-collector.yml, and nodejs/distros/otel/manifest.yaml get updated as well
         node: ['22', '24', '26']
 
     steps:

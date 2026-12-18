@@ -4,7 +4,7 @@ description: 'Builds the OpenTelemetry Node.js Lambda layer'
 outputs:
   artifact-path:
     description: 'Absolute path to the built layer zip'
-    value: ${{ github.workspace }}/nodejs/packages/layer/build/opentelemetry-nodejs-layer.zip
+    value: ${{ github.workspace }}/nodejs/distros/otel/build/opentelemetry-nodejs-layer.zip
 
 runs:
   using: composite
@@ -22,5 +22,5 @@ runs:
 
     - name: Rename layer zip
       shell: bash
-      working-directory: nodejs/packages/layer/build
+      working-directory: nodejs/distros/otel/build
       run: mv layer.zip opentelemetry-nodejs-layer.zip
