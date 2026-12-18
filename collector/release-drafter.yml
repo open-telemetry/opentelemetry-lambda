@@ -1,5 +1,6 @@
 
 tag-prefix: layer-collector/
+tag-template: 'layer-collector/$RESOLVED_VERSION'
 categories:
   - type: pre-include
     when:
