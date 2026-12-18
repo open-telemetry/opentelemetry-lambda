@@ -5,6 +5,8 @@ categories:
     when:
       labels:
         - distro/collector-lambda
+  - type: version-resolver
+    semver-increment: minor
   - title: Confmap
     exclusive: true
     when:
