@@ -80,10 +80,10 @@ To refresh all dependency locks, run `./gradlew :dependencies --write-locks` the
 To build the Java Agent layer, run
 
 ```
-./gradlew :layer-javaagent:build
+./gradlew :otel_agent:build
 ```
 
-The layer zip file will be present at `./layer-javaagent/build/distributions/opentelemetry-javaagent-layer.zip`.
+The layer zip file will be present at `./distros/otel_agent/build/distributions/opentelemetry-javaagent-layer.zip`.
 
 To build the wrapper layer, run
 
@@ -100,7 +100,7 @@ Copy the directories for the layer you need and run the corresponding command.
 
 | Layer | Directories | Command |
 | --- | --- | --- |
-| Agent | `layer-javaagent/` | `./gradlew -p layer-javaagent assemble` |
+| Agent | `distros/otel_agent/` | `./gradlew -p distros/otel_agent assemble` |
 | Wrapper | `layer-wrapper/` and `awssdk-autoconfigure/` side by side | `./gradlew -p layer-wrapper assemble` |
 
 If the image includes the [Gradle version pinned by the wrapper](gradle/wrapper/gradle-wrapper.properties),

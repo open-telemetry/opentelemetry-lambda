@@ -74,7 +74,7 @@ autolabeler:
   - labels:
       - distro/java-lambda_agent
     files:
-      - java/layer-javaagent/**
+      - java/distros/otel_agent/**
 
   - labels:
       - distro/java-lambda
