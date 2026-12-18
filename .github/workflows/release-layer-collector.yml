@@ -57,12 +57,23 @@ jobs:
           commitish: ${{ github.event.pull_request.head.sha || github.sha }}
           dry-run: true
 
-      - name: Output release notes to job summary
+      - name: Prepare release notes
+        id: release-notes
         env:
           NOTES: ${{ steps.notes.outputs.body }}
+          VERSION: ${{ steps.notes.outputs.resolved_version }}
         run: |
+          notes="$NOTES"
+          # Layer ARNs use the version with underscores, e.g. 0_26_0
+          notes="${notes//LAYER_VERSION/${VERSION//./_}}"
           echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
-          echo "$NOTES" >> "$GITHUB_STEP_SUMMARY"
+          echo "$notes" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="$(openssl rand -hex 16)"
+          {
+            echo "body<<${delimiter}"
+            echo "$notes"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
 
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
         if: startsWith(github.ref, 'refs/tags/')
@@ -70,7 +81,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           draft: true
-          body: ${{ steps.notes.outputs.body }}
+          body: ${{ steps.release-notes.outputs.body }}
           files: opentelemetry-collector-layer-*.zip
   publish-layer:
     if: startsWith(github.ref, 'refs/tags/')

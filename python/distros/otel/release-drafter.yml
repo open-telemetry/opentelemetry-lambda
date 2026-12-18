@@ -1,8 +1,22 @@
 tag-prefix: layer-python/
+tag-template: 'layer-python/$RESOLVED_VERSION'
 categories:
   - type: pre-include
     when:
       labels:
         - distro/python-lambda
+  - type: version-resolver
+    semver-increment: minor
 template: |
+  ## ARN
+  ```
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-python-LAYER_VERSION:1
+  ```
+
+  ## What's changed
   $CHANGES
+
+  ## New Contributors
+  $NEW_CONTRIBUTORS
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

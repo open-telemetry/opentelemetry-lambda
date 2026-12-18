@@ -14,6 +14,7 @@ categories:
       labels:
         - confmap/converter/disablequeuedretry
         - confmap/provider/awslambda
+        - confmap/provider/awslambdaprovider
   - title: Extensions
     exclusive: true
     when:
@@ -37,7 +38,7 @@ categories:
 template: |
   ## ARN
   ```
-  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-collector-<amd64|arm64>-$NEXT_MINOR_VERSION_MAJOR_$NEXT_MINOR_VERSION_MINOR_0:1
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-collector-<amd64|arm64>-LAYER_VERSION:1
   ```
 
   ## What's changed

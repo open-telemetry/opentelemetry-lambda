@@ -1,13 +1,27 @@
 # Both Java configs run for the layer-javaagent release and their notes are combined.
 tag-prefix: layer-javaagent/
+tag-template: 'layer-javaagent/$RESOLVED_VERSION'
 categories:
   - type: pre-include
     when:
       labels:
         - distro/java-lambda_agent
+  - type: version-resolver
+    semver-increment: minor
   - title: Java agent
     when:
       labels:
         - distro/java-lambda_agent
 template: |
+  ## ARN JavaAgent
+  ```
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-javaagent-LAYER_VERSION:1
+  ```
+
+  ## What's changed
   $CHANGES
+
+  ## New Contributors
+  $NEW_CONTRIBUTORS
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG
