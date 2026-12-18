@@ -1,0 +1,45 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :layer-wrapper:dependencies --write-locks
+com.fasterxml.jackson.core:jackson-annotations:2.23=runtimeClasspath,testRuntimeClasspath
+com.fasterxml.jackson.core:jackson-core:2.23.0=runtimeClasspath,testRuntimeClasspath
+com.fasterxml.jackson.core:jackson-databind:2.23.0=runtimeClasspath,testRuntimeClasspath
+com.fasterxml.jackson:jackson-bom:2.23.0=runtimeClasspath,testRuntimeClasspath
+com.squareup.okhttp3:okhttp-jvm:5.5.1=runtimeClasspath,testRuntimeClasspath
+com.squareup.okhttp3:okhttp:5.5.1=runtimeClasspath,testRuntimeClasspath
+com.squareup.okio:okio-jvm:3.18.1=runtimeClasspath,testRuntimeClasspath
+com.squareup.okio:okio:3.18.1=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.contrib:opentelemetry-aws-resources:1.63.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.contrib:opentelemetry-aws-xray-propagator:1.62.1-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-aws-lambda-core-1.0:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-3.11:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-common-2.2:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-api-incubator:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-api:2.34.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom:2.34.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.semconv:opentelemetry-semconv:1.45.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-api-incubator:1.68.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-api:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-bom-alpha:1.68.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-bom:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-common:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-context:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-exporter-common:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-exporter-logging:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-exporter-otlp-common:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-exporter-otlp:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-exporter-sender-okhttp:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-extension-trace-propagators:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk-common:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk-extension-autoconfigure-spi:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk-extension-autoconfigure:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk-logs:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk-metrics:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk-trace:1.68.0=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry:opentelemetry-sdk:1.68.0=runtimeClasspath,testRuntimeClasspath
+org.jetbrains.kotlin:kotlin-stdlib:2.2.21=runtimeClasspath,testRuntimeClasspath
+org.jetbrains:annotations:13.0=runtimeClasspath,testRuntimeClasspath
+empty=annotationProcessor,compileClasspath,testAnnotationProcessor,testCompileClasspath

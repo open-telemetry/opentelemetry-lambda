@@ -2,6 +2,17 @@ plugins {
     `java-library`
 }
 
+group = "io.opentelemetry.lambda"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 val agentClasspath = configurations.create("agentClasspath") {
     extendsFrom(configurations["implementation"])
     isCanBeConsumed = false
@@ -12,8 +23,7 @@ val agentClasspath = configurations.create("agentClasspath") {
 }
 
 dependencies {
-    // version set in dependencyManagement/build.gradle.kts
-    implementation("io.opentelemetry.javaagent:opentelemetry-javaagent")
+    implementation("io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0")
 }
 
 tasks {
