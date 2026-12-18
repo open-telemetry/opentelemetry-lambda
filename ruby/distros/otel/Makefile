@@ -5,6 +5,6 @@ build-OTelLayer:
 	bundle config set --local path 'ruby'
 	bundle install
 	cp -r ruby/ruby/3.3.0/* $(ARTIFACTS_DIR)/ruby/gems/3.3.0
-	cp otel-handler $(ARTIFACTS_DIR)/otel-handler
-	cp wrapper.rb $(ARTIFACTS_DIR)/wrapper.rb
+	cp layer/otel-handler $(ARTIFACTS_DIR)/otel-handler
+	cp lib/wrapper.rb $(ARTIFACTS_DIR)/wrapper.rb
 	rm -rf $(ARTIFACTS_DIR)/ruby/gems/3.3.0/cache

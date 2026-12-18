@@ -28,7 +28,7 @@
       fileFormat: 'yaml',
       managerFilePatterns: [
         '/^nodejs\\/packages\\/layer\\/manifest\\.yaml$/',
-        '/^ruby\\/src\\/manifest\\.yaml$/',
+        '/^ruby\\/distros\\/otel\\/manifest\\.yaml$/',
         '/^python\\/src\\/manifest\\.yaml$/',
         '/^java\\/layer-(javaagent|wrapper)\\/manifest\\.yaml$/',
       ],
@@ -176,7 +176,7 @@
     {
       description: 'Group the Ruby manifest with Bundler updates',
       matchFileNames: [
-        'ruby/src/manifest.yaml',
+        'ruby/distros/otel/manifest.yaml',
       ],
       matchUpdateTypes: [
         '!major',
