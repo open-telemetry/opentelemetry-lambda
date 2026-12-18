@@ -11,7 +11,6 @@ categories:
       labels:
         - confmap/converter/disablequeuedretry
         - confmap/provider/awslambda
-        - confmap/provider/awslambdaprovider
   - title: Extensions
     exclusive: true
     when:
@@ -28,9 +27,20 @@ categories:
     when:
       labels:
         - receiver/telemetry_api
-  - title: Collector
+  - title: Other
     when:
       labels:
         - distro/collector-lambda
 template: |
+  ## ARN
+  ```
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-collector-<amd64|arm64>-0_0_0:1
+  ```
+
+  ## What's changed
   $CHANGES
+
+  ## New Contributors
+  $NEW_CONTRIBUTORS
+
+  **Full Changelog**: https://github.com/open-telemetry/opentelemetry-lambda/compare/layer-collector/0.23.0...layer-collector/0.24.0
