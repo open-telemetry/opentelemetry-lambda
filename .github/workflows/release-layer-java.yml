@@ -31,7 +31,7 @@ jobs:
       - uses: $/.github/actions/load-manifest
         id: javaagent-manifest
         with:
-          manifest-path: java/layer-javaagent/manifest.yaml
+          manifest-path: java/distros/otel_agent/manifest.yaml
 
       - uses: $/.github/actions/load-manifest
         id: javawrapper-manifest

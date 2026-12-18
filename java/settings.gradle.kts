@@ -1,6 +1,6 @@
 rootProject.name = "opentelemetry-lambda-java"
 
-includeBuild("layer-javaagent")
+includeBuild("distros/otel_agent")
 includeBuild("layer-wrapper")
 includeBuild("awssdk-autoconfigure")
 includeBuild("sample-apps/aws-sdk")
