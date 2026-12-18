@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install tox testing package
-        working-directory: python
+        working-directory: python/distros/otel
         run: |
           pip install tox
           tox
