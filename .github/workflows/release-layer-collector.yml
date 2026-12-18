@@ -54,7 +54,7 @@ jobs:
         id: notes
         with:
           config-name: /collector/release-drafter.yml
-          tag: ${{ github.ref_name }}
+          commitish: ${{ github.event.pull_request.head.sha || github.sha }}
           dry-run: true
 
       - name: Output release notes to job summary
