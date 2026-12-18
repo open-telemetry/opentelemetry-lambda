@@ -22,6 +22,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -328,4 +329,26 @@ func TestListener_Wait_ContextCanceled(t *testing.T) {
 
 	err := listener.Wait(ctx, "any-req")
 	require.Equal(t, context.Canceled, err, "Context should have been canceled")
+}
+
+func TestListener_Wait_CanceledWhileBlocked(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		listener := NewListener(zaptest.NewLogger(t))
+		ctx, cancel := context.WithCancel(t.Context())
+		waitDone := make(chan error, 1)
+		go func() {
+			waitDone <- listener.Wait(ctx, "any-req")
+		}()
+
+		synctest.Wait()
+		require.Empty(t, waitDone)
+		cancel()
+
+		select {
+		case err := <-waitDone:
+			require.ErrorIs(t, err, context.Canceled)
+		case <-time.After(time.Second):
+			t.Fatal("Wait did not return after cancellation")
+		}
+	})
 }
