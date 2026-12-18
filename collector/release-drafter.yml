@@ -43,4 +43,4 @@ template: |
   ## New Contributors
   $NEW_CONTRIBUTORS
 
-  **Full Changelog**: https://github.com/open-telemetry/opentelemetry-lambda/compare/layer-collector/0.23.0...layer-collector/0.24.0
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG
