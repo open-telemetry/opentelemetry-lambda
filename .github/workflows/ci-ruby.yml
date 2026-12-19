@@ -47,7 +47,7 @@ jobs:
         run: bundle exec rubocop
 
   build-layer:
-    uses: ./.github/workflows/build-language-layer.yml
+    uses: $/.github/workflows/build-language-layer.yml
     with:
       working-directory: ruby/distros/otel
       upload-artifact: false

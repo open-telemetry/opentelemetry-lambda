@@ -54,7 +54,7 @@ jobs:
         run: uvx --with tox-uv tox -e py-test-instrumentation-aws-lambda
 
   build-layer:
-    uses: ./.github/workflows/build-language-layer.yml
+    uses: $/.github/workflows/build-language-layer.yml
     with:
       working-directory: python/distros/otel
       upload-artifact: false

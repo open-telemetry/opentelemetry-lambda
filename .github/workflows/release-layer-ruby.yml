@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-layer:
-    uses: ./.github/workflows/build-language-layer.yml
+    uses: $/.github/workflows/build-language-layer.yml
     with:
       working-directory: ruby/distros/otel
       upload-artifact: true
@@ -27,7 +27,7 @@ jobs:
       contents: read
       id-token: write
     needs: build-layer
-    uses: ./.github/workflows/integration-test.yml
+    uses: $/.github/workflows/integration-test.yml
     with:
       language: ruby
       use-existing-layer-artifact: true
@@ -84,7 +84,7 @@ jobs:
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
-    uses: ./.github/workflows/layer-publish.yml
+    uses: $/.github/workflows/layer-publish.yml
     needs: [build-layer, create-release]
     strategy:
       fail-fast: false

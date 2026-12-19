@@ -45,13 +45,13 @@ jobs:
 
       - name: Load manifest
         id: manifest
-        uses: ./.github/actions/load-manifest
+        uses: $/.github/actions/load-manifest
         with:
           manifest-path: ${{ inputs.working-directory }}/manifest.yaml
 
       - name: Build language layer
         id: build
-        uses: ./.github/actions/build-language-layer
+        uses: $/.github/actions/build-language-layer
         with:
           working-directory: ${{ inputs.working-directory }}
           artifact-name: ${{ steps.manifest.outputs.artifact-name }}
