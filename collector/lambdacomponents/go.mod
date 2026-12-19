@@ -374,8 +374,6 @@ require (
 // Force cloud.google.com/go to be at least v0.107.0, so that the metadata is not present.
 replace cloud.google.com/go => cloud.google.com/go v0.123.0
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector => ../
-
 replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../extension/awslambdaextension
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../processor/coldstartprocessor
@@ -383,5 +381,3 @@ replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/colds
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../processor/decoupleprocessor
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ../receiver/telemetryapireceiver
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../confmap/converter/disablequeuedretryconverter
