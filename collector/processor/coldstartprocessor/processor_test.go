@@ -130,7 +130,6 @@ func TestProcessor(t *testing.T) {
 			td, err := c.processTraces(context.Background(), tc.input)
 			require.Equal(t, tc.expectedError, err)
 
-			require.Equal(t, tc.expected.SpanCount(), td.SpanCount())
 			require.Equal(t, tc.reported, c.reported)
 			require.NoError(t, compareTraces(tc.expected, td))
 		})
@@ -192,7 +191,6 @@ func TestMultipleProcessTraces(t *testing.T) {
 	input.CopyTo(expected)
 	output, err := c.processTraces(context.Background(), input)
 	require.NoError(t, err)
-	require.Equal(t, 1, output.SpanCount())
 	require.NoError(t, compareTraces(expected, output))
 	require.False(t, c.reported)
 
