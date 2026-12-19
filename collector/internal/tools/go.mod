@@ -17,6 +17,19 @@ tool (
 )
 
 require (
+	github.com/golangci/golangci-lint/v2 v2.16.0
+	github.com/google/addlicense v1.2.0
+	github.com/jcchavezs/porto v0.7.0
+	go.opentelemetry.io/build-tools/checkapi v0.32.0
+	go.opentelemetry.io/build-tools/crosslink v0.32.0
+	go.opentelemetry.io/build-tools/multimod v0.32.0
+	go.opentelemetry.io/collector/cmd/builder v0.167.0
+	go.opentelemetry.io/collector/cmd/mdatagen v0.167.0
+	golang.org/x/tools v0.54.0
+	golang.org/x/vuln v1.11.0
+)
+
+require (
 	4d63.com/gocheckcompilerdirectives v1.4.0 // indirect
 	4d63.com/gochecknoglobals v0.2.2 // indirect
 	charm.land/lipgloss/v2 v2.1.1 // indirect
@@ -113,7 +126,6 @@ require (
 	github.com/golangci/dupl v0.0.0-20260401084720-c99c5cf5c202 // indirect
 	github.com/golangci/go-printf-func-name v0.1.1 // indirect
 	github.com/golangci/gofmt v0.0.0-20261215122153-fbcbd7b89b91 // indirect
-	github.com/golangci/golangci-lint/v2 v2.16.0 // indirect
 	github.com/golangci/golines v0.16.1 // indirect
 	github.com/golangci/misspell v0.8.0 // indirect
 	github.com/golangci/plugin-module-register v0.1.2 // indirect
@@ -121,7 +133,6 @@ require (
 	github.com/golangci/rowserrcheck v0.0.0-20261201160644-0dcc322030bc // indirect
 	github.com/golangci/swaggoswag v0.0.0-20250504205917-77f2aca3143e // indirect
 	github.com/golangci/unconvert v0.0.0-20250410112200-a129a6e6413e // indirect
-	github.com/google/addlicense v1.2.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/jsonschema-go v0.4.4 // indirect
 	github.com/gordonklaus/ineffassign v0.2.0 // indirect
@@ -138,7 +149,6 @@ require (
 	github.com/iimos/ucum v0.0.5 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99 // indirect
-	github.com/jcchavezs/porto v0.7.0 // indirect
 	github.com/jgautheron/goconst v1.11.0 // indirect
 	github.com/jjti/go-spancheck v0.6.5 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
@@ -252,12 +262,7 @@ require (
 	go.augendre.info/arangolint v0.4.0 // indirect
 	go.augendre.info/fatcontext v0.10.1 // indirect
 	go.opentelemetry.io/build-tools v0.32.0 // indirect
-	go.opentelemetry.io/build-tools/checkapi v0.32.0 // indirect
-	go.opentelemetry.io/build-tools/crosslink v0.32.0 // indirect
-	go.opentelemetry.io/build-tools/multimod v0.32.0 // indirect
 	go.opentelemetry.io/collector/client v1.73.0 // indirect
-	go.opentelemetry.io/collector/cmd/builder v0.167.0 // indirect
-	go.opentelemetry.io/collector/cmd/mdatagen v0.167.0 // indirect
 	go.opentelemetry.io/collector/component v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configoptional v1.73.0 // indirect
 	go.opentelemetry.io/collector/config/configretry v1.73.0 // indirect
@@ -296,8 +301,6 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/telemetry v0.0.0-20261215134728-49050232f262 // indirect
 	golang.org/x/text v0.45.0 // indirect
-	golang.org/x/tools v0.54.0 // indirect
-	golang.org/x/vuln v1.11.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261214173527-5f09e1c32006 // indirect
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
