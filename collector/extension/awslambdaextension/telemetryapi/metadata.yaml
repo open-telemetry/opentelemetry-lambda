@@ -1,7 +1,7 @@
 display_name: AWS Lambda Telemetry API
 type: telemetryapi
 description: |
-  This package provides a client and types for subscribing to the AWS Lambda Telemetry API.
+  This package provides a client, listener, and types for subscribing to the AWS Lambda Telemetry API.
 
 github_project: open-telemetry/opentelemetry-lambda
 

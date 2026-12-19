@@ -29,7 +29,6 @@ import (
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
-	telemetrylistener "github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 )
 
 type collectorWrapper interface {
@@ -41,7 +40,7 @@ type manager struct {
 	logger             *zap.Logger
 	collector          collectorWrapper
 	extensionClient    *extensionapi.Client
-	listener           *telemetrylistener.Listener
+	listener           *telemetryapi.Listener
 	wg                 sync.WaitGroup
 	lifecycleListeners []awslambdaextension.Listener
 	startTime          time.Time
@@ -65,9 +64,9 @@ func NewManager(
 		logger.Info("received signal", zap.String("signal", s.String()))
 	}()
 
-	var listener *telemetrylistener.Listener
+	var listener *telemetryapi.Listener
 	if enableListener {
-		listener = telemetrylistener.NewListener(logger)
+		listener = telemetryapi.NewListener(logger)
 		addr, err := listener.Start()
 		if err != nil {
 			logger.Fatal("Cannot start Telemetry API Listener", zap.Error(err))

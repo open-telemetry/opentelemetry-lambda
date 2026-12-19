@@ -14,5 +14,5 @@
 
 //go:generate go tool -modfile=../../../internal/tools/go.mod mdatagen metadata.yaml
 
-// Package telemetryapi provides a client and types for the AWS Lambda Telemetry API.
+// Package telemetryapi provides a client, listener, and types for the AWS Lambda Telemetry API.
 package telemetryapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"

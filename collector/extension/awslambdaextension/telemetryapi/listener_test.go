@@ -27,8 +27,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zaptest"
-
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 )
 
 func withEnv(t *testing.T, key, value string) {
@@ -50,7 +48,7 @@ func setupListener(t *testing.T) (*Listener, string) {
 	return listener, address
 }
 
-func submitEvents(t *testing.T, address string, events []telemetryapi.Event) {
+func submitEvents(t *testing.T, address string, events []Event) {
 	t.Helper()
 	body, err := json.Marshal(events)
 	require.NoError(t, err)
@@ -91,8 +89,8 @@ func NewTestEventBuilder(requestID string) *TestEventBuilder {
 	}
 }
 
-func (b *TestEventBuilder) PlatformStart() telemetryapi.Event {
-	return telemetryapi.Event{
+func (b *TestEventBuilder) PlatformStart() Event {
+	return Event{
 		Type: "platform.start",
 		Time: b.timestamp.Format(time.RFC3339),
 		Record: map[string]interface{}{
@@ -102,8 +100,8 @@ func (b *TestEventBuilder) PlatformStart() telemetryapi.Event {
 	}
 }
 
-func (b *TestEventBuilder) PlatformRuntimeDone() telemetryapi.Event {
-	return telemetryapi.Event{
+func (b *TestEventBuilder) PlatformRuntimeDone() Event {
+	return Event{
 		Type: "platform.runtimeDone",
 		Time: b.timestamp.Format(time.RFC3339),
 		Record: map[string]interface{}{
@@ -113,8 +111,8 @@ func (b *TestEventBuilder) PlatformRuntimeDone() telemetryapi.Event {
 	}
 }
 
-func (b *TestEventBuilder) FunctionLog(logLevel, message string) telemetryapi.Event {
-	return telemetryapi.Event{
+func (b *TestEventBuilder) FunctionLog(logLevel, message string) Event {
+	return Event{
 		Type: "function",
 		Time: b.timestamp.Format(time.RFC3339),
 		Record: map[string]interface{}{
@@ -207,19 +205,19 @@ func TestListener_httpHandler(t *testing.T) {
 
 	testCases := []struct {
 		name          string
-		events        []telemetryapi.Event
+		events        []Event
 		expectedCount int64
 	}{
 		{
 			name: "single event",
-			events: []telemetryapi.Event{
+			events: []Event{
 				eventBuilder.PlatformStart(),
 			},
 			expectedCount: 1,
 		},
 		{
 			name: "multiple events",
-			events: []telemetryapi.Event{
+			events: []Event{
 				eventBuilder.PlatformStart(),
 				eventBuilder.FunctionLog("INFO", "Received request"),
 				eventBuilder.FunctionLog("INFO", "Processing request"),
@@ -230,7 +228,7 @@ func TestListener_httpHandler(t *testing.T) {
 		},
 		{
 			name:          "empty events array",
-			events:        []telemetryapi.Event{},
+			events:        []Event{},
 			expectedCount: 0,
 		},
 	}
@@ -270,11 +268,11 @@ func TestListener_Wait_Success(t *testing.T) {
 
 	testCases := []struct {
 		name   string
-		events []telemetryapi.Event
+		events []Event
 	}{
 		{
 			name: "simple request",
-			events: []telemetryapi.Event{
+			events: []Event{
 				eventBuilder.PlatformStart(),
 				eventBuilder.FunctionLog("INFO", "Received request"),
 				eventBuilder.FunctionLog("INFO", "Processing request"),
@@ -284,7 +282,7 @@ func TestListener_Wait_Success(t *testing.T) {
 		},
 		{
 			name: "skips wrong request id",
-			events: []telemetryapi.Event{
+			events: []Event{
 				NewTestEventBuilder("other-request-1").PlatformRuntimeDone(),
 				eventBuilder.PlatformStart(),
 				eventBuilder.FunctionLog("INFO", "Received request"),
@@ -310,7 +308,7 @@ func TestListener_Wait_Success(t *testing.T) {
 
 			assertWaitBlocks(t, waitDone, 50*time.Millisecond)
 			for i, event := range test.events {
-				submitEvents(t, address, []telemetryapi.Event{event})
+				submitEvents(t, address, []Event{event})
 				if i < len(test.events)-1 {
 					assertWaitBlocks(t, waitDone, 50*time.Millisecond)
 				} else {
