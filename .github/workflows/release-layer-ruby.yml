@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build-layer:
-    uses: $/.github/workflows/build-language-layer.yml
+    uses:  $/.github/workflows/distro-build.yml
     with:
       working-directory: ruby/distros/otel
       upload-artifact: true

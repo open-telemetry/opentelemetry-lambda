@@ -5,30 +5,18 @@ on:
     paths:
       - 'python/**'
       - '.github/workflows/ci-python.yml'
-      - '.github/workflows/build-language-layer.yml'
-      - '.github/actions/build-language-layer/**'
-      - '.github/actions/load-manifest/**'
     branches:
       - main
   pull_request:
     paths:
       - 'python/**'
       - '.github/workflows/ci-python.yml'
-      - '.github/workflows/build-language-layer.yml'
-      - '.github/actions/build-language-layer/**'
-      - '.github/actions/load-manifest/**'
     branches:
       - main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
-
-env:
-  AWS_REGION: us-east-1
-  # Copied this CORE_REPO_SHA from
-  # https://github.com
-  CORE_REPO_SHA: v1.19.0
 
 permissions:
   contents: read
@@ -52,9 +40,3 @@ jobs:
       - name: Run tests
         working-directory: python/distros/otel
         run: uvx --with tox-uv tox -e py-test-instrumentation-aws-lambda
-
-  build-layer:
-    uses: $/.github/workflows/build-language-layer.yml
-    with:
-      working-directory: python/distros/otel
-      upload-artifact: false

@@ -5,18 +5,12 @@ on:
     paths:
       - 'ruby/**'
       - '.github/workflows/ci-ruby.yml'
-      - '.github/workflows/build-language-layer.yml'
-      - '.github/actions/build-language-layer/**'
-      - '.github/actions/load-manifest/**'
     branches:
       - main
   pull_request:
     paths:
       - 'ruby/**'
       - '.github/workflows/ci-ruby.yml'
-      - '.github/workflows/build-language-layer.yml'
-      - '.github/actions/build-language-layer/**'
-      - '.github/actions/load-manifest/**'
     branches:
       - main
 
@@ -45,9 +39,3 @@ jobs:
       - name: Run RuboCop
         working-directory: ruby
         run: bundle exec rubocop
-
-  build-layer:
-    uses: $/.github/workflows/build-language-layer.yml
-    with:
-      working-directory: ruby/distros/otel
-      upload-artifact: false
