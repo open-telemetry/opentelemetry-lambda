@@ -15,23 +15,23 @@ on:
     outputs:
       artifact-name:
         description: 'Name of the built layer zip artifact'
-        value: ${{ jobs.build-layer.outputs.artifact-name }}
+        value: ${{ jobs.language-docker.outputs.artifact-name }}
       layer-name:
         description: 'Name of the Lambda layer'
-        value: ${{ jobs.build-layer.outputs.layer-name }}
+        value: ${{ jobs.language-docker.outputs.layer-name }}
       component-version:
         description: 'Version of the OpenTelemetry component'
-        value: ${{ jobs.build-layer.outputs.component-version }}
+        value: ${{ jobs.language-docker.outputs.component-version }}
       runtimes:
         description: 'Compatible Lambda runtimes'
-        value: ${{ jobs.build-layer.outputs.runtimes }}
+        value: ${{ jobs.language-docker.outputs.runtimes }}
 
 permissions:
   contents: read
 
 jobs:
-  build-layer:
-    name: ${{ inputs.working-directory }}
+  language-docker:
+    name: docker build [language]
     runs-on: ubuntu-26.04
     outputs:
       artifact-name: ${{ steps.manifest.outputs.artifact-name }}
