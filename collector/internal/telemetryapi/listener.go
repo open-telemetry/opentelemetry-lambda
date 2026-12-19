@@ -26,6 +26,8 @@ import (
 
 	"github.com/golang-collections/go-datastructures/queue"
 	"go.uber.org/zap"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 )
 
 const (
@@ -107,7 +109,7 @@ func (s *Listener) httpHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Parse and put the log messages into the queue
-	var slice []Event
+	var slice []telemetryapi.Event
 	_ = json.Unmarshal(body, &slice)
 
 	for _, el := range slice {
@@ -147,7 +149,7 @@ func (s *Listener) Wait(ctx context.Context, reqID string) error {
 			}
 
 			for _, item := range items {
-				i, ok := item.(Event)
+				i, ok := item.(telemetryapi.Event)
 				if !ok {
 					s.logger.Warn("non-Event found in queue", zap.Any("item", item))
 					continue

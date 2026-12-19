@@ -23,13 +23,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
-
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
+	telemetrylistener "github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 )
 
 type collectorWrapper interface {
@@ -41,7 +41,7 @@ type manager struct {
 	logger             *zap.Logger
 	collector          collectorWrapper
 	extensionClient    *extensionapi.Client
-	listener           *telemetryapi.Listener
+	listener           *telemetrylistener.Listener
 	wg                 sync.WaitGroup
 	lifecycleListeners []awslambdaextension.Listener
 	startTime          time.Time
@@ -65,9 +65,9 @@ func NewManager(
 		logger.Info("received signal", zap.String("signal", s.String()))
 	}()
 
-	var listener *telemetryapi.Listener
+	var listener *telemetrylistener.Listener
 	if enableListener {
-		listener = telemetryapi.NewListener(logger)
+		listener = telemetrylistener.NewListener(logger)
 		addr, err := listener.Start()
 		if err != nil {
 			logger.Fatal("Cannot start Telemetry API Listener", zap.Error(err))
