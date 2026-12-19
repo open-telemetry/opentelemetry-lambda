@@ -11,13 +11,13 @@ Scripts and files used to build AWS Lambda Layers for running OpenTelemetry on A
 
 **Building Lambda Ruby Layer With OpenTelemetry Ruby Dependencies**
 
-1. Run build script
+1. Run build script from `distros/otel`
 
 ```bash
 ./build.sh
 ```
 
-Layer is stored in `src/build` folder
+Layer is stored in `distros/otel/build` folder
 
 **Default GEM_PATH**
 
@@ -58,13 +58,13 @@ Resources:
 
 Method 2: directly update the environmental variable in lambda console: Configuration -> Environemntal variables
 
-For more information about aws lambda wrapper and wrapper layer, check [aws lambda runtime-wrapper](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-modify.html#runtime-wrapper). We provide a sample wrapper file in `src/layer/otel-handler` as reference.
+For more information about aws lambda wrapper and wrapper layer, check [aws lambda runtime-wrapper](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-modify.html#runtime-wrapper). We provide a sample wrapper file in `distros/otel/layer/otel-handler` as reference.
 
 ### Sample App
 
-1. Make sure the requirements are met (e.g. sam, aws, docker, ruby version.). Current sample app only support testing Ruby 3.3.0. If you wish to play with other ruby version, please modify ruby version from Runtime in sample-apps/template.yml and src/otel/layer/Makefile.
+1. Make sure the requirements are met (e.g. sam, aws, docker, ruby version.). Current sample app only support testing Ruby 3.3.0. If you wish to play with other ruby version, please modify ruby version from Runtime in sample-apps/template.yml and distros/otel/Makefile.
 
-2. Navigate to the path `cd ruby/src` to build layer
+2. Navigate to the path `cd ruby/distros/otel` to build layer
 
 ```bash
 sam build -u -t template.yml
@@ -88,9 +88,9 @@ sam local start-api --skip-pull-image
 curl http://127.0.0.1:3000
 # you should expect: Hello 1.4.1
 ```
-In this sample-apps, we use `src/layer/otel-handler` as default `AWS_LAMBDA_EXEC_WRAPPER`; to change it, please edit in `sample-apps/template.yml`
+In this sample-apps, we use `distros/otel/layer/otel-handler` as default `AWS_LAMBDA_EXEC_WRAPPER`; to change it, please edit in `sample-apps/template.yml`
 
-In `ruby/sample-apps/template.yml`, the OTelLayer -> Properties -> ContentUri is pointing to `ruby/src/layer/`. This is for local testing purpose. If you wish to deploy (e.g. `sam deploy`), please point it to correct location or zip file.
+In `ruby/sample-apps/template.yml`, the OTelLayer -> Properties -> ContentUri is pointing to `ruby/distros/otel/`. This is for local testing purpose. If you wish to deploy (e.g. `sam deploy`), please point it to correct location or zip file.
 
 ### Test with Jaeger Endpoint
 

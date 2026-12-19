@@ -1,11 +1,31 @@
 plugins {
     java
-    id("com.gradleup.shadow")
+    id("com.diffplug.spotless") version "8.12.0"
+    id("com.gradleup.shadow") version "9.6.1"
+}
+
+group = "io.opentelemetry.lambda"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+spotless {
+    java {
+        googleJavaFormat()
+    }
+}
+
+dependencyLocking {
+    lockAllConfigurations()
 }
 
 dependencies {
-    implementation("com.amazonaws:aws-lambda-java-core")
-    implementation("com.amazonaws:aws-lambda-java-events")
+    implementation(platform("org.apache.logging.log4j:log4j-bom:2.26.1"))
+
+    implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
+    implementation("com.amazonaws:aws-lambda-java-events:3.17.0")
     implementation("org.apache.logging.log4j:log4j-core")
 
     runtimeOnly("org.apache.logging.log4j:log4j-slf4j-impl")

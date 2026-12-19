@@ -21,8 +21,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -38,6 +36,12 @@ import (
 
 const startupCompleteMsg = "OpenTelemetry Lambda extension startup complete"
 
+// newTestClient returns an extension API client for the runtime API at host.
+func newTestClient(t *testing.T, logger *zap.Logger, host string) *extensionapi.Client {
+	t.Setenv("AWS_LAMBDA_RUNTIME_API", host)
+	return extensionapi.NewClient(logger, "")
+}
+
 func TestRunLogsStartupDuration(t *testing.T) {
 	shutdownServer := func(t *testing.T) *httptest.Server {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -50,7 +54,6 @@ func TestRunLogsStartupDuration(t *testing.T) {
 		t.Cleanup(server.Close)
 		return server
 	}
-	extensionEventTypes := []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
 
 	t.Run("emits a single startup-complete log with a startup_duration field", func(t *testing.T) {
 		core, logs := observer.New(zap.InfoLevel)
@@ -64,7 +67,7 @@ func TestRunLogsStartupDuration(t *testing.T) {
 			collector:       &MockCollector{},
 			logger:          logger,
 			listener:        telemetryapi.NewListener(logger),
-			extensionClient: extensionapi.NewClient(logger, u.Host, extensionEventTypes),
+			extensionClient: newTestClient(t, logger, u.Host),
 			startTime:       time.Now(),
 		}
 		require.NoError(t, lm.Run(context.Background()))
@@ -91,7 +94,7 @@ func TestRunLogsStartupDuration(t *testing.T) {
 		lm := manager{
 			collector:       &MockCollector{err: fmt.Errorf("test start error")},
 			logger:          logger,
-			extensionClient: extensionapi.NewClient(logger, "", extensionEventTypes),
+			extensionClient: newTestClient(t, logger, ""),
 			startTime:       time.Now(),
 		}
 		require.Error(t, lm.Run(context.Background()))
@@ -125,12 +128,11 @@ func TestRun(t *testing.T) {
 	u, err := url.Parse(server.URL)
 	require.NoError(t, err)
 
-	extensionEventTypes := []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}
 	// test with an error
 	lm := manager{
 		collector:       &MockCollector{err: fmt.Errorf("test start error")},
 		logger:          logger,
-		extensionClient: extensionapi.NewClient(logger, "", extensionEventTypes),
+		extensionClient: newTestClient(t, logger, ""),
 	}
 	require.Error(t, lm.Run(ctx))
 	// test with no waitgroup
@@ -138,7 +140,7 @@ func TestRun(t *testing.T) {
 		collector:       &MockCollector{},
 		logger:          logger,
 		listener:        telemetryapi.NewListener(logger),
-		extensionClient: extensionapi.NewClient(logger, u.Host, extensionEventTypes),
+		extensionClient: newTestClient(t, logger, u.Host),
 	}
 	require.NoError(t, lm.Run(ctx))
 	// test with waitgroup counter incremented
@@ -161,7 +163,7 @@ func TestRun(t *testing.T) {
 	defer synchronizedServer.Close()
 	synchronizedURL, err := url.Parse(synchronizedServer.URL)
 	require.NoError(t, err)
-	lm.extensionClient = extensionapi.NewClient(logger, synchronizedURL.Host, extensionEventTypes)
+	lm.extensionClient = newTestClient(t, logger, synchronizedURL.Host)
 	lm.wg.Add(1)
 	runErr := make(chan error, 1)
 	go func() {
@@ -229,7 +231,7 @@ func TestProcessEvents(t *testing.T) {
 				collector:       &MockCollector{err: tc.collectorError},
 				logger:          logger,
 				listener:        telemetryapi.NewListener(logger),
-				extensionClient: extensionapi.NewClient(logger, u.Host, []extensionapi.EventType{extensionapi.Invoke, extensionapi.Shutdown}),
+				extensionClient: newTestClient(t, logger, u.Host),
 			}
 			lm.wg.Add(1)
 			if tc.err != nil {
@@ -242,61 +244,4 @@ func TestProcessEvents(t *testing.T) {
 		})
 	}
 
-}
-
-func TestWriteAccountIDSymlink(t *testing.T) {
-	// Use a temp directory so we don't conflict with the real path.
-	tmpDir := t.TempDir()
-	symlinkPath := filepath.Join(tmpDir, ".otel-aws-account-id")
-
-	// Temporarily override the package-level constant via a helper approach:
-	// We call the function directly and verify the symlink at the real path,
-	// but to avoid touching /tmp we'll test the logic inline.
-	logger := zaptest.NewLogger(t)
-
-	t.Run("creates symlink with correct target", func(t *testing.T) {
-		path := filepath.Join(tmpDir, "symlink-test-1")
-		// Inline the logic to test with a custom path
-		accountID := "123456789012"
-		os.Remove(path)
-		err := os.Symlink(accountID, path)
-		require.NoError(t, err)
-
-		target, err := os.Readlink(path)
-		require.NoError(t, err)
-		assert.Equal(t, "123456789012", target)
-	})
-
-	t.Run("preserves leading zeros", func(t *testing.T) {
-		path := filepath.Join(tmpDir, "symlink-test-2")
-		accountID := "000123456789"
-		os.Remove(path)
-		err := os.Symlink(accountID, path)
-		require.NoError(t, err)
-
-		target, err := os.Readlink(path)
-		require.NoError(t, err)
-		assert.Equal(t, "000123456789", target)
-	})
-
-	t.Run("replaces stale symlink", func(t *testing.T) {
-		path := filepath.Join(tmpDir, "symlink-test-3")
-		// Create an initial symlink
-		require.NoError(t, os.Symlink("old-account-id", path))
-
-		// Overwrite it
-		os.Remove(path)
-		require.NoError(t, os.Symlink("999888777666", path))
-
-		target, err := os.Readlink(path)
-		require.NoError(t, err)
-		assert.Equal(t, "999888777666", target)
-	})
-
-	t.Run("skips when accountID is empty", func(t *testing.T) {
-		// writeAccountIDSymlink should be a no-op for empty accountID
-		writeAccountIDSymlink(logger, "")
-		_, err := os.Readlink(symlinkPath)
-		assert.True(t, os.IsNotExist(err), "symlink should not exist for empty accountID")
-	})
 }

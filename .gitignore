@@ -13,8 +13,8 @@ terraform.*
 .DS_Store
 
 .tox
-__pycache__/*
-.pyc
+__pycache__/
+*.pyc
 build.toml
 
 *.zip

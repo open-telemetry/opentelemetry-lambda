@@ -16,6 +16,9 @@ package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -30,7 +33,76 @@ import (
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
+
+func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
+	const body = "invalid json"
+
+	for _, captureBody := range []bool{false, true} {
+		t.Run(fmt.Sprintf("capture_body_%t", captureBody), func(t *testing.T) {
+			core, observedLogs := observer.New(zap.ErrorLevel)
+			r := &telemetryAPIReceiver{
+				logger:         zap.New(core),
+				logRequestBody: captureBody,
+			}
+
+			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+			response := httptest.NewRecorder()
+			r.httpHandler(response, request)
+
+			require.Equal(t, http.StatusOK, response.Code)
+			require.Len(t, observedLogs.All(), 1)
+			fields := observedLogs.All()[0].ContextMap()
+			require.EqualValues(t, len(body), fields["http.request.body.size"])
+			require.Equal(t, "encoding/json.SyntaxError", fields["exception.type"])
+			require.Contains(t, fields, "json.decode.offset")
+			if captureBody {
+				require.Equal(t, body, fields["http.request.body.content"])
+			} else {
+				require.NotContains(t, fields, "http.request.body.content")
+			}
+		})
+	}
+}
+
+func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
+	cfg := createDefaultConfig().(*Config)
+	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+	for i := 1; i <= 4; i++ {
+		request := httptest.NewRequest(http.MethodPost, "/", nil)
+		request.Body = errorReadCloser{}
+		response := httptest.NewRecorder()
+		r.httpHandler(response, request)
+
+		if i <= 3 {
+			require.Equal(t, http.StatusBadRequest, response.Code)
+		} else {
+			require.Equal(t, http.StatusOK, response.Code)
+		}
+	}
+
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("[]"))
+	response := httptest.NewRecorder()
+	r.httpHandler(response, request)
+	require.Equal(t, http.StatusOK, response.Code)
+
+	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request.Body = errorReadCloser{}
+	response = httptest.NewRecorder()
+	r.httpHandler(response, request)
+	require.Equal(t, http.StatusBadRequest, response.Code)
+}
+
+type errorReadCloser struct{}
+
+func (errorReadCloser) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
+func (errorReadCloser) Close() error             { return nil }
 
 func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {
@@ -62,7 +134,9 @@ func TestBindListener(t *testing.T) {
 	t.Setenv("AWS_SAM_LOCAL", "true")
 
 	t.Run("dynamic port allocation", func(t *testing.T) {
-		r, err := newTelemetryAPIReceiver(&Config{Port: 0}, receivertest.NewNopSettings(Type))
+		cfg := defaultTestConfig()
+		cfg.Port = 0
+		r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 		require.NoError(t, err)
 		listener, addr, err := r.bindListener()
 		require.NoError(t, err)
@@ -73,7 +147,9 @@ func TestBindListener(t *testing.T) {
 	})
 
 	t.Run("specific port", func(t *testing.T) {
-		r, err := newTelemetryAPIReceiver(&Config{Port: 4325}, receivertest.NewNopSettings(Type))
+		cfg := defaultTestConfig()
+		cfg.Port = 4325
+		r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 		require.NoError(t, err)
 		listener, addr, err := r.bindListener()
 		require.NoError(t, err)
@@ -86,6 +162,10 @@ func TestBindListener(t *testing.T) {
 type mockConsumer struct {
 	consumed      int
 	metricBatches []pmetric.Metrics
+}
+
+func defaultTestConfig() *Config {
+	return createDefaultConfig().(*Config)
 }
 
 func (c *mockConsumer) ConsumeTraces(ctx context.Context, td ptrace.Traces) error {
@@ -108,7 +188,7 @@ func (c *mockConsumer) Capabilities() consumer.Capabilities {
 
 func TestRecordMetrics(t *testing.T) {
 	r, err := newTelemetryAPIReceiver(
-		&Config{},
+		defaultTestConfig(),
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -164,9 +244,48 @@ func TestRecordMetrics(t *testing.T) {
 	require.True(t, foundDuration)
 }
 
-func TestMetricTimestampMatchesEventTime(t *testing.T) {
+func TestRecordMetricsRespectsDisabledMetric(t *testing.T) {
+	config := metadata.NewDefaultMetricsBuilderConfig()
+	config.Metrics.FaasColdstarts.Enabled = false
+	cfg := defaultTestConfig()
+	cfg.MetricsBuilderConfig = config
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 60000},
+		cfg,
+		receivertest.NewNopSettings(Type),
+	)
+	require.NoError(t, err)
+
+	r.recordMetrics([]event{{
+		Type:   "platform.initStart",
+		Record: map[string]any{},
+	}})
+	c := &mockConsumer{}
+	r.registerMetricsConsumer(c)
+	require.NoError(t, r.flushMetrics(context.Background()))
+
+	require.Empty(t, c.metricBatches)
+}
+
+func TestNewTelemetryAPIReceiverPreservesAllMetricsDisabled(t *testing.T) {
+	cfg := defaultTestConfig()
+	cfg.Metrics.FaasColdstarts.Enabled = false
+	cfg.Metrics.FaasErrors.Enabled = false
+	cfg.Metrics.FaasInitDuration.Enabled = false
+	cfg.Metrics.FaasInvocations.Enabled = false
+	cfg.Metrics.FaasInvokeDuration.Enabled = false
+	cfg.Metrics.FaasMemUsage.Enabled = false
+	cfg.Metrics.FaasTimeouts.Enabled = false
+
+	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+	require.Equal(t, metadata.MetricsConfig{}, r.metricsConfig)
+}
+
+func TestMetricTimestampMatchesEventTime(t *testing.T) {
+	cfg := defaultTestConfig()
+	cfg.ExportIntervalMs = 60000
+	r, err := newTelemetryAPIReceiver(
+		cfg,
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -226,8 +345,10 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 
 func TestFlushMetricsIntervalImmediate(t *testing.T) {
 	// Test immediate flush when interval = 0
+	cfg := defaultTestConfig()
+	cfg.ExportIntervalMs = 0
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 0},
+		cfg,
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -241,8 +362,10 @@ func TestFlushMetricsIntervalImmediate(t *testing.T) {
 
 func TestFlushMetricsIntervalDelayed(t *testing.T) {
 	// Test delayed flush when interval > 0
+	cfg := defaultTestConfig()
+	cfg.ExportIntervalMs = 60000
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 60000},
+		cfg,
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -259,8 +382,10 @@ func TestFlushMetricsIntervalDelayed(t *testing.T) {
 }
 
 func TestShutdownFlushesMetrics(t *testing.T) {
+	cfg := defaultTestConfig()
+	cfg.ExportIntervalMs = 60000
 	r, err := newTelemetryAPIReceiver(
-		&Config{ExportInterval: 60000},
+		cfg,
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -278,7 +403,7 @@ func TestShutdownFlushesMetrics(t *testing.T) {
 
 func TestFlushMetricsNilConsumer(t *testing.T) {
 	r, err := newTelemetryAPIReceiver(
-		&Config{},
+		defaultTestConfig(),
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -299,7 +424,7 @@ func TestFlushMetricsNilConsumer(t *testing.T) {
 
 func TestFlushMetricsNoData(t *testing.T) {
 	r, err := newTelemetryAPIReceiver(
-		&Config{},
+		defaultTestConfig(),
 		receivertest.NewNopSettings(Type),
 	)
 	require.NoError(t, err)
@@ -348,7 +473,7 @@ func TestHandler(t *testing.T) {
 		t.Run(tc.desc, func(t *testing.T) {
 			consumer := mockConsumer{}
 			r, err := newTelemetryAPIReceiver(
-				&Config{},
+				defaultTestConfig(),
 				receivertest.NewNopSettings(Type),
 			)
 			require.NoError(t, err)
@@ -395,7 +520,7 @@ func TestCreatePlatformInitSpan(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
 			r, err := newTelemetryAPIReceiver(
-				&Config{},
+				defaultTestConfig(),
 				receivertest.NewNopSettings(Type),
 			)
 			require.NoError(t, err)
@@ -973,10 +1098,10 @@ func TestCreateLogs(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
+			cfg := defaultTestConfig()
+			cfg.LogReport = true
 			r, err := newTelemetryAPIReceiver(
-				&Config{
-					LogReport: true,
-				},
+				cfg,
 				receivertest.NewNopSettings(Type),
 			)
 			require.NoError(t, err)
@@ -995,6 +1120,7 @@ func TestCreateLogs(t *testing.T) {
 
 			for i, expected := range tc.expectedLogs {
 				logRecord := scopeLog.LogRecords().At(i)
+				require.Equal(t, "faas.invocation.update", logRecord.EventName())
 
 				attr, ok := logRecord.Attributes().Get("type")
 				require.True(t, ok)
@@ -1023,6 +1149,21 @@ func TestCreateLogs(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCreateLogsRespectsDisabledEvent(t *testing.T) {
+	cfg := defaultTestConfig()
+	cfg.Events.FaasInvocationUpdate.Enabled = false
+	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+	require.NoError(t, err)
+
+	logs, err := r.createLogs([]event{{
+		Time:   "2022-10-12T00:03:50.000Z",
+		Type:   "function",
+		Record: "log line",
+	}})
+	require.NoError(t, err)
+	require.Zero(t, logs.LogRecordCount())
 }
 
 func TestCreateLogsWithLogReport(t *testing.T) {
@@ -1256,8 +1397,10 @@ func TestCreateLogsWithLogReport(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
+			cfg := defaultTestConfig()
+			cfg.LogReport = tc.logReport
 			r, err := newTelemetryAPIReceiver(
-				&Config{LogReport: tc.logReport},
+				cfg,
 				receivertest.NewNopSettings(Type),
 			)
 			require.NoError(t, err)
