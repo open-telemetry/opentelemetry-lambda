@@ -32,7 +32,6 @@ runs:
         working-directory: ruby/distros/otel
         artifact-name: opentelemetry-ruby-layer.zip
 
-
     - if: ${{ inputs.language == 'javaagent' || inputs.language == 'javawrapper' }}
       id: java
       uses: $/.github/actions/build-java-layer
