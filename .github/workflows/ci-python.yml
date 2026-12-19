@@ -1,4 +1,4 @@
-name: "Continuous Build (Python)"
+name: "Python CI"
 
 on:
   push:
@@ -23,6 +23,7 @@ permissions:
 
 jobs:
   review:
+    name: review [python ${{ matrix.python }}]
     runs-on: ubuntu-26.04
     strategy:
       matrix:
