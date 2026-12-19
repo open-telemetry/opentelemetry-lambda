@@ -47,12 +47,14 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run Pylint
         working-directory: python
-        shell: bash
         run: |
-          uv export --project sample-apps/function --locked --no-emit-project --format requirements-txt |
-            uv run --project distros/otel --locked --only-group test --isolated \
-              --with-requirements - --with pylint==4.2.0 \
-              pylint --recursive=y --ignore=.tox,.venv,build .
+          uv export --locked --only-group lint \
+            --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uv export --project sample-apps/function --locked --no-dev --no-emit-project \
+            --format requirements-txt >> "$RUNNER_TEMP/requirements.txt"
+          uv run --project distros/otel --locked --only-group test --isolated \
+            --with-requirements "$RUNNER_TEMP/requirements.txt" \
+            python -m pylint .
       - name: Run tests
         working-directory: python/distros/otel
         run: uvx --with tox-uv tox -e py-test-instrumentation-aws-lambda
