@@ -1,0 +1,25 @@
+name: "Lambda Layer CI"
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel)'
+        required: true
+        type: string
+      upload-artifact:
+        description: 'Whether to upload the built layer zip as a workflow artifact'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    uses: $/.github/workflows/distro-build.yml
+    with:
+      working-directory: ${{ inputs.working-directory }}
+      upload-artifact: ${{ inputs.upload-artifact }}

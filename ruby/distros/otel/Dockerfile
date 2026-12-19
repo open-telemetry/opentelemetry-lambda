@@ -24,7 +24,7 @@ FROM --platform=linux/arm64 public.ecr.aws/sam/build-ruby4.0:1.175.0@sha256:b4f8
 COPY Gemfile Gemfile.lock install-gems.sh /build/
 RUN /build/install-gems.sh
 
-FROM public.ecr.aws/sam/build-ruby3.3:1.175.0@sha256:0756aa2a9b27c3019f39cb53366526e4befc6e4935c6a7b2b1118c9f63ad58c0
+FROM public.ecr.aws/sam/build-ruby3.3:1.175.0@sha256:0756aa2a9b27c3019f39cb53366526e4befc6e4935c6a7b2b1118c9f63ad58c0 AS builder
 WORKDIR /build
 COPY --from=ruby3.3-amd64 /gems/ruby/ amd64/
 COPY --from=ruby3.4-amd64 /gems/ruby/ amd64/
@@ -44,5 +44,11 @@ RUN mkdir -p ruby/gems \
 COPY layer/otel-handler ./
 COPY lib/wrapper.rb ./
 RUN zip -qr opentelemetry-ruby-layer.zip ruby/ otel-handler wrapper.rb
+
+
+FROM scratch AS export
+COPY --from=builder /build/opentelemetry-ruby-layer.zip /opentelemetry-ruby-layer.zip
+
+FROM builder
 
 CMD ["cp", "/build/opentelemetry-ruby-layer.zip", "/out/opentelemetry-ruby-layer.zip"]
