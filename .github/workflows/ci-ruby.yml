@@ -1,4 +1,4 @@
-name: "Continuous Build (Ruby)"
+name: "Ruby CI"
 
 on:
   push:
@@ -23,6 +23,7 @@ permissions:
 
 jobs:
   review:
+    name: review [ruby ${{ matrix.ruby }}]
     runs-on: ubuntu-26.04
     strategy:
       matrix:
