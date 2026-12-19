@@ -11,6 +11,7 @@ RUN mkdir -p /build && \
   mv layer/otel-handler /build && \
   chmod 755 /build/otel-instrument && \
   chmod 755 /build/otel-handler && \
+  rm -f /build/python/.lock && \
   rm -rf /build/python/boto* && \
   rm -rf /build/python/urllib3* && \
   cd /build && \

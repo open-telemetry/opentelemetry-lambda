@@ -6,5 +6,6 @@ build-OTelLayer:
 	cp -r layer/* src/* $(ARTIFACTS_DIR)/python
 	chmod 755 $(ARTIFACTS_DIR)/python/otel-instrument
 	chmod 755 $(ARTIFACTS_DIR)/python/otel-handler
+	rm -f $(ARTIFACTS_DIR)/python/.lock
 	rm -rf $(ARTIFACTS_DIR)/python/boto*
 	rm -rf $(ARTIFACTS_DIR)/python/urllib3*
