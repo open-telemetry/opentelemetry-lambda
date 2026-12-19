@@ -19,7 +19,9 @@ In this way the response times of the Lambda function is not impacted by the nee
 
 The decouple processor should always be the last processor in the list to ensure that there are no issues with data being sent while the environment is about to be frozen, which could result in lost data.
 
-When combined with the batch processor, the number of exports required can be significantly reduced and therefore the cost of running the lambda. This is with the trade-off that the data will not be available at your chosen endpoint until some time after the invocation, up to a maximum of 5 minutes (the timeout that the environment is shutdown when no further invocations are received).
+When combined with the batch processor, the number of exports required can be significantly reduced and therefore the cost of running the lambda. This is with the trade-off that the data will not be available at your chosen endpoint until some time after the invocation, up to a maximum of 5 minutes (the timeout that the environment is shutdown when no further invocations are received). The same applies to the `queue_batch` processor that replaces the deprecated `batch` processor.
+
+Note that this processor only drains its own queue when an invocation finishes. Data still held upstream by a `batch`/`queue_batch` processor, or downstream in an exporter's `sending_queue` batcher, is not flushed at that point; it is sent on the next invocation or at shutdown. Batching inside this processor, flushed when an invocation finishes, is not implemented yet.
 
 ## Auto-Configuration
 
@@ -31,6 +33,8 @@ When running the Collector for the Lambda Layer, the configuration is converted 
 2. There is no decouple processor already defined after the batch processor.
 
 This automatic configuration helps prevent the data loss scenarios that can occur when the Lambda environment is frozen as the batch processor continues aggregating data. The decouple processor allows the Lambda function invocation to complete while the collector continues exporting the data asynchronously.
+
+When using `queue_batch`, configure `decouple` explicitly as the last processor in your pipeline.
 
 ## Processor Configuration
 

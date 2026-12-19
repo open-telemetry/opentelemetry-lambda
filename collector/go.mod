@@ -306,6 +306,7 @@ require (
 	go.opentelemetry.io/collector/processor/processorhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/processorhelper/xprocessorhelper v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/processortest v0.167.0 // indirect
+	go.opentelemetry.io/collector/processor/queuebatchprocessor v0.167.0 // indirect
 	go.opentelemetry.io/collector/processor/xprocessor v0.167.0 // indirect
 	go.opentelemetry.io/collector/receiver v1.73.0 // indirect
 	go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0 // indirect
