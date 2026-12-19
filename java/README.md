@@ -101,7 +101,7 @@ Copy the directories for the layer you need and run the corresponding command.
 | Layer | Directories | Command |
 | --- | --- | --- |
 | Agent | `distros/otel_agent/` | `./gradlew -p distros/otel_agent assemble` |
-| Wrapper | `layer-wrapper/` and `awssdk-autoconfigure/` side by side | `./gradlew -p layer-wrapper assemble` |
+| Wrapper | `layer-wrapper/` | `./gradlew -p layer-wrapper assemble` |
 
 If the image includes the [Gradle version pinned by the wrapper](gradle/wrapper/gradle-wrapper.properties),
 skip copying the wrapper files and use `gradle` in place of `./gradlew`.

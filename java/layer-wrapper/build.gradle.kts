@@ -16,7 +16,7 @@ dependencyLocking {
 dependencies {
     runtimeOnly(platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha"))
 
-    runtimeOnly("io.opentelemetry.lambda:awssdk-autoconfigure")
+    runtimeOnly("io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2-autoconfigure")
 
     runtimeOnly("io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-3.11")
     runtimeOnly("io.opentelemetry:opentelemetry-exporter-logging")
