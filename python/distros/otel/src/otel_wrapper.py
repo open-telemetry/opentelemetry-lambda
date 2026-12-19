@@ -45,7 +45,8 @@ def modify_module_name(module_name):
 
 
 class HandlerError(Exception):
-    pass
+    """The original Lambda handler is missing or malformed."""
+
 
 path = os.environ.get("ORIG_HANDLER")
 
@@ -55,8 +56,7 @@ if path is None:
 try:
     (mod_name, handler_name) = path.rsplit(".", 1)
 except ValueError as e:
-    raise HandlerError("Bad path '{}' for ORIG_HANDLER: {}".format(path, str(e)))
+    raise HandlerError(f"Bad path '{path}' for ORIG_HANDLER: {e}") from e
 
-modified_mod_name = modify_module_name(mod_name)
-handler_module = import_module(modified_mod_name)
+handler_module = import_module(modify_module_name(mod_name))
 lambda_handler = getattr(handler_module, handler_name)
