@@ -82,6 +82,10 @@ addlicense: install-tools
 goporto:
 	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../..
 
+.PHONY: checkapi
+checkapi:
+	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool checkapi -folder $(BASE_SPACE) -config $(BASE_SPACE)/.checkapi.yaml
+
 APIDIFF_BASE ?= origin/main
 APIDIFF_MODULE := confmap/converter/disablequeuedretryconverter
 APIDIFF := $(GOCMD) tool -modfile="$(BASE_SPACE)/$(TOOLS_MOD_DIR)/go.mod" apidiff -m
