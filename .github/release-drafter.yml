@@ -69,12 +69,12 @@ autolabeler:
   - labels:
       - distro/nodejs-lambda
     files:
-      - nodejs/packages/layer/**
+      - nodejs/distros/otel/**
 
   - labels:
       - distro/java-lambda_agent
     files:
-      - java/layer-javaagent/**
+      - java/distros/otel_agent/**
 
   - labels:
       - distro/java-lambda

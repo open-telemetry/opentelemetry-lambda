@@ -1,4 +1,0 @@
-# Dependencies used in tests only
-opentelemetry-test-utils==0.67b1
-opentelemetry-instrumentation-aws-lambda==0.67b1
-opentelemetry-semantic-conventions ==0.67b1

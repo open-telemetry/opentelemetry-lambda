@@ -1,0 +1,50 @@
+[project]
+name = "opentelemetry-lambda-layer"
+version = "0.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "opentelemetry-sdk==1.46.1",
+    "opentelemetry-exporter-otlp-proto-http==1.46.1",
+    "opentelemetry-distro==0.67b1",
+    "opentelemetry-semantic-conventions==0.67b1",
+    "opentelemetry-sdk-extension-aws==2.1.0",
+
+    # Instrumentation dependencies
+    "opentelemetry-instrumentation-aiohttp-client==0.67b1",
+    "opentelemetry-util-http==0.67b1",
+    "opentelemetry-instrumentation-asgi==0.67b1",
+    "opentelemetry-instrumentation-asyncpg==0.67b1",
+    "opentelemetry-instrumentation-aws-lambda==0.67b1",
+    "opentelemetry-instrumentation-boto3sqs==0.67b1",
+    "opentelemetry-instrumentation-botocore==0.67b1",
+    "opentelemetry-instrumentation-celery==0.67b1",
+    "opentelemetry-instrumentation-dbapi==0.67b1",
+    "opentelemetry-instrumentation-django==0.67b1",
+    "opentelemetry-instrumentation-fastapi==0.67b1",
+    "opentelemetry-instrumentation-falcon==0.67b1",
+    "opentelemetry-instrumentation-flask==0.67b1",
+    "opentelemetry-instrumentation-grpc==0.67b1",
+    "opentelemetry-instrumentation-jinja2==0.67b1",
+    "opentelemetry-instrumentation-mysql==0.67b1",
+    "opentelemetry-instrumentation-psycopg2==0.67b1",
+    "opentelemetry-instrumentation-pymemcache==0.67b1",
+    "opentelemetry-instrumentation-pymongo==0.67b1",
+    "opentelemetry-instrumentation-pymysql==0.67b1",
+    "opentelemetry-instrumentation-pyramid==0.67b1",
+    "opentelemetry-instrumentation-redis==0.67b1",
+    "opentelemetry-instrumentation-requests==0.67b1",
+    "opentelemetry-instrumentation-sqlalchemy==0.67b1",
+    "opentelemetry-instrumentation-sqlite3==0.67b1",
+    "opentelemetry-instrumentation-starlette==0.67b1",
+    "opentelemetry-instrumentation-tornado==0.67b1",
+    "opentelemetry-instrumentation-wsgi==0.67b1",
+]
+
+[dependency-groups]
+test = [
+    "pytest",
+    "opentelemetry-test-utils==0.67b1",
+    "opentelemetry-instrumentation-aws-lambda==0.67b1",
+    "opentelemetry-semantic-conventions==0.67b1",
+    "opentelemetry-sdk-extension-aws==2.1.0",
+]

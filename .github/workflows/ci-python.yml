@@ -26,27 +26,25 @@ permissions:
 jobs:
   review:
     runs-on: ubuntu-26.04
-
     strategy:
       matrix:
         # If you add a python version here, please make sure that the collector/Makefile publish and publish-layer targets
         # get updated as well
         python: ['3.11', '3.12', '3.13', '3.14', '3.15']
-
     steps:
       - name: Checkout this repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Setup Python for OTel Python SDK
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          working-directory: python
           python-version: ${{ matrix.python }}
-      - name: Install tox testing package
+      - name: Run tests
         working-directory: python/distros/otel
-        run: |
-          pip install tox
-          tox
+        run: uvx --with tox-uv tox -e py-test-instrumentation-aws-lambda
+
   build:
     runs-on: ubuntu-26.04
     steps:

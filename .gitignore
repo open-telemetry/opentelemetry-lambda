@@ -13,6 +13,7 @@ terraform.*
 .DS_Store
 
 .tox
+/python/distros/otel/.venv
 __pycache__/
 *.pyc
 build.toml
