@@ -5,7 +5,8 @@ on:
     paths:
       - 'ruby/**'
       - '.github/workflows/ci-ruby.yml'
-      - '.github/actions/build-ruby-layer/**'
+      - '.github/workflows/build-language-layer.yml'
+      - '.github/actions/build-language-layer/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main
@@ -13,7 +14,8 @@ on:
     paths:
       - 'ruby/**'
       - '.github/workflows/ci-ruby.yml'
-      - '.github/actions/build-ruby-layer/**'
+      - '.github/workflows/build-language-layer.yml'
+      - '.github/actions/build-language-layer/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main
@@ -44,11 +46,8 @@ jobs:
         working-directory: ruby
         run: bundle exec rubocop
 
-  build:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build Ruby layer
-        uses: $/.github/actions/build-ruby-layer
+  build-layer:
+    uses: ./.github/workflows/build-language-layer.yml
+    with:
+      working-directory: ruby/distros/otel
+      upload-artifact: false

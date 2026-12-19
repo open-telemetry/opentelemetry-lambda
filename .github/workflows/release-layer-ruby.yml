@@ -17,37 +17,17 @@ permissions:
 
 jobs:
   build-layer:
-    runs-on: ubuntu-26.04
-    outputs:
-      component-version: ${{ steps.manifest.outputs.component-version }}
-      layer-name: ${{ steps.manifest.outputs.layer-name }}
-      artifact-name: ${{ steps.manifest.outputs.artifact-name }}
-      runtimes: ${{ steps.manifest.outputs.runtimes }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: $/.github/actions/load-manifest
-        id: manifest
-        with:
-          manifest-path: ruby/distros/otel/manifest.yaml
-
-      - uses: $/.github/actions/build-ruby-layer
-        id: build
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        name: Save assembled layer to build
-        with:
-          name: ${{ steps.manifest.outputs.artifact-name }}
-          path: ${{ steps.build.outputs.artifact-path }}
+    uses: ./.github/workflows/build-language-layer.yml
+    with:
+      working-directory: ruby/distros/otel
+      upload-artifact: true
 
   integration-test:
     permissions:
       contents: read
       id-token: write
     needs: build-layer
-    uses: $/.github/workflows/integration-test.yml
+    uses: ./.github/workflows/integration-test.yml
     with:
       language: ruby
       use-existing-layer-artifact: true
@@ -104,7 +84,7 @@ jobs:
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
-    uses: $/.github/workflows/layer-publish.yml
+    uses: ./.github/workflows/layer-publish.yml
     needs: [build-layer, create-release]
     strategy:
       fail-fast: false

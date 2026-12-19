@@ -5,12 +5,18 @@ on:
     paths:
       - 'python/**'
       - '.github/workflows/ci-python.yml'
+      - '.github/workflows/build-language-layer.yml'
+      - '.github/actions/build-language-layer/**'
+      - '.github/actions/load-manifest/**'
     branches:
       - main
   pull_request:
     paths:
       - 'python/**'
       - '.github/workflows/ci-python.yml'
+      - '.github/workflows/build-language-layer.yml'
+      - '.github/actions/build-language-layer/**'
+      - '.github/actions/load-manifest/**'
     branches:
       - main
 
@@ -21,7 +27,7 @@ concurrency:
 env:
   AWS_REGION: us-east-1
   # Copied this CORE_REPO_SHA from
-  # https://github.com/open-telemetry/opentelemetry-python-contrib/blob/main/.github/workflows/test.yml#L9
+  # https://github.com
   CORE_REPO_SHA: v1.19.0
 
 permissions:
@@ -32,8 +38,6 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        # If you add a python version here, please make sure that the collector/Makefile publish and publish-layer targets
-        # get updated as well
         python: ['3.11', '3.12', '3.13', '3.14', '3.15']
     steps:
       - name: Checkout this repo
@@ -49,11 +53,8 @@ jobs:
         working-directory: python/distros/otel
         run: uvx --with tox-uv tox -e py-test-instrumentation-aws-lambda
 
-  build:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build Python layer
-        uses: $/.github/actions/build-python-layer
+  build-layer:
+    uses: ./.github/workflows/build-language-layer.yml
+    with:
+      working-directory: python/distros/otel
+      upload-artifact: false
