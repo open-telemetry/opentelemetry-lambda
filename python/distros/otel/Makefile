@@ -1,7 +1,7 @@
 
 build-OTelLayer:
 	mkdir -p $(ARTIFACTS_DIR)/python
-	uv export --locked > $(ARTIFACTS_DIR)/requirements.txt
+	uv export --locked --no-dev --no-emit-project --format requirements-txt --quiet --output-file $(ARTIFACTS_DIR)/requirements.txt
 	uv pip install --compile-bytecode --require-hashes --python "$$(command -v python3)" -r $(ARTIFACTS_DIR)/requirements.txt --target $(ARTIFACTS_DIR)/python
 	rm $(ARTIFACTS_DIR)/requirements.txt
 	uv pip freeze --python "$$(command -v python3)" --path $(ARTIFACTS_DIR)/python

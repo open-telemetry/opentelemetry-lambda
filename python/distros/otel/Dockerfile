@@ -5,7 +5,7 @@ ADD . /workspace
 WORKDIR /workspace
 
 RUN mkdir -p /build && \
-  uv export --locked > /tmp/requirements.txt && \
+  uv export --locked --no-dev --no-emit-project --format requirements-txt --quiet --output-file /tmp/requirements.txt && \
   uv pip install --compile-bytecode --require-hashes --python "$(command -v python3)" -r /tmp/requirements.txt --target /build/python && \
   mv src/otel_wrapper.py /build/python && \
   mv layer/otel-instrument /build && \
