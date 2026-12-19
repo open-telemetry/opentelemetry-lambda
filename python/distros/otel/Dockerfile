@@ -5,7 +5,7 @@ ADD . /workspace
 WORKDIR /workspace
 
 RUN mkdir -p /build && \
-  python3 -m pip install -r requirements.txt -t /build/python && \
+  uv pip install --python "$(command -v python3)" -r requirements.txt -t /build/python && \
   mv src/otel_wrapper.py /build/python && \
   mv layer/otel-instrument /build && \
   mv layer/otel-handler /build && \
