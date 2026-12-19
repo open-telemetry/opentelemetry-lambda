@@ -6,6 +6,7 @@ on:
       - 'python/distros/**'
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
+      - '.github/workflows/ci-layee.yml'
       - '.github/workflows/distro-build.yml'
       - '.github/actions/build-language-layer/**'
       - '.github/actions/load-manifest/**'
@@ -16,6 +17,7 @@ on:
       - 'python/distros/**'
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
+      - '.github/workflows/ci-layer.yml'
       - '.github/workflows/distro-build.yml'
       - '.github/actions/build-language-layer/**'
       - '.github/actions/load-manifest/**'
@@ -31,14 +33,14 @@ permissions:
 
 jobs:
   build:
-    name: Build [${{ matrix.working-directory }}]
+    name: ${{ matrix.working-directory }}
     strategy:
       fail-fast: false
       matrix:
         working-directory:
           - python/distros/otel
           - ruby/distros/otel
-    uses: $/.github/workflows/distro-build.yml
+    uses: $/.github/workflows/ci-layer.yml
     with:
       working-directory: ${{ matrix.working-directory }}
       upload-artifact: false
