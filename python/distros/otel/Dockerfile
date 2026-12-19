@@ -5,12 +5,13 @@ ADD . /workspace
 WORKDIR /workspace
 
 RUN mkdir -p /build && \
-  python3 -m pip install -r requirements.txt -t /build/python && \
+  uv pip install --compile-bytecode --python "$(command -v python3)" -r requirements.txt -t /build/python && \
   mv src/otel_wrapper.py /build/python && \
   mv layer/otel-instrument /build && \
   mv layer/otel-handler /build && \
   chmod 755 /build/otel-instrument && \
   chmod 755 /build/otel-handler && \
+  rm -f /build/python/.lock && \
   rm -rf /build/python/boto* && \
   rm -rf /build/python/urllib3* && \
   cd /build && \
