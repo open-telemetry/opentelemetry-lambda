@@ -22,9 +22,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
-	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zaptest"
 )
@@ -130,7 +130,6 @@ func TestNewListener(t *testing.T) {
 	require.NotNil(t, listener, "NewListener() returned nil listener")
 	require.Nil(t, listener.httpServer, "httpServer should be initially nil")
 	require.NotNil(t, listener.logger, "logger should not be nil")
-	require.NotNil(t, listener.queue, "queue should not be nil")
 }
 
 func TestListenOnAddress(t *testing.T) {
@@ -206,7 +205,7 @@ func TestListener_httpHandler(t *testing.T) {
 	testCases := []struct {
 		name          string
 		events        []Event
-		expectedCount int64
+		expectedCount int
 	}{
 		{
 			name: "single event",
@@ -238,9 +237,9 @@ func TestListener_httpHandler(t *testing.T) {
 			listener, address := setupListener(t)
 			defer listener.Shutdown()
 			submitEvents(t, address, test.events)
-			require.EventuallyWithT(t, func(c *assert.CollectT) {
-				require.Equal(c, test.expectedCount, listener.queue.Len())
-			}, 1*time.Second, 50*time.Millisecond)
+			listener.mu.Lock()
+			defer listener.mu.Unlock()
+			require.Len(t, listener.queue, test.expectedCount)
 		})
 	}
 }
@@ -259,8 +258,9 @@ func TestListener_httpHandler_InvalidJSON(t *testing.T) {
 	require.NoError(t, err, "Failed to post invalid JSON: %v", err)
 	require.NoError(t, resp.Body.Close(), "Failed to close response body")
 
-	time.Sleep(50 * time.Millisecond)
-	require.Equal(t, listener.queue.Len(), int64(0), "Queue should be empty after invalid JSON")
+	listener.mu.Lock()
+	defer listener.mu.Unlock()
+	require.Empty(t, listener.queue)
 }
 
 func TestListener_Wait_Success(t *testing.T) {
@@ -328,4 +328,26 @@ func TestListener_Wait_ContextCanceled(t *testing.T) {
 
 	err := listener.Wait(ctx, "any-req")
 	require.Equal(t, context.Canceled, err, "Context should have been canceled")
+}
+
+func TestListener_Wait_CanceledWhileBlocked(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		listener := NewListener(zaptest.NewLogger(t))
+		ctx, cancel := context.WithCancel(t.Context())
+		waitDone := make(chan error, 1)
+		go func() {
+			waitDone <- listener.Wait(ctx, "any-req")
+		}()
+
+		synctest.Wait()
+		require.Empty(t, waitDone)
+		cancel()
+
+		select {
+		case err := <-waitDone:
+			require.ErrorIs(t, err, context.Canceled)
+		case <-time.After(time.Second):
+			t.Fatal("Wait did not return after cancellation")
+		}
+	})
 }
