@@ -8,6 +8,7 @@ RUN mkdir -p /build && \
     npm run clean && \
     npm run compile && \
     npm run install-externals && \
-    zip -r /build/opentelemetry-nodejs-layer.zip build/workspace
+    cd build/workspace && \
+    zip -r /build/opentelemetry-nodejs-layer.zip .
 
 CMD cp /build/opentelemetry-nodejs-layer.zip /out/
