@@ -1,0 +1,22 @@
+tag-prefix: layer-ruby/
+tag-template: 'layer-ruby/$RESOLVED_VERSION'
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/ruby-lambda
+  - type: version-resolver
+    semver-increment: minor
+template: |
+  ## ARN
+  ```
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-ruby-LAYER_VERSION:1
+  ```
+
+  ## What's changed
+  $CHANGES
+
+  ## New Contributors
+  $NEW_CONTRIBUTORS
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG
