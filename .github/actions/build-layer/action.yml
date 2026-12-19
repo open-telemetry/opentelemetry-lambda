@@ -18,7 +18,6 @@ runs:
       id: nodejs
       uses: $/.github/actions/build-nodejs-layer
 
-    
     - if: ${{ inputs.language == 'python' }}
       id: python
       uses: $/.github/actions/build-language-layer
