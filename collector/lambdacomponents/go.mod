@@ -80,7 +80,6 @@ require (
 	github.com/elastic/go-grok v0.3.1 // indirect
 	github.com/elastic/lunes v0.2.2 // indirect
 	github.com/emicklei/go-restful/v3 v3.14.0 // indirect
-	github.com/expr-lang/expr v1.18.2 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/foxboron/go-tpm-keyfiles v0.0.0-20260902202739-8c9c2d1005f4 // indirect
@@ -182,7 +181,6 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/sampling v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/prometheus v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/prometheusremotewrite v0.167.0 // indirect
-	github.com/open-telemetry/opentelemetry-lambda/collector v0.98.0 // indirect
 	github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension v0.0.0-00010101000000-000000000000 // indirect
 	github.com/opencontainers/go-digest v1.0.0 // indirect
 	github.com/opencontainers/image-spec v1.1.1 // indirect
@@ -376,8 +374,6 @@ require (
 // Force cloud.google.com/go to be at least v0.107.0, so that the metadata is not present.
 replace cloud.google.com/go => cloud.google.com/go v0.123.0
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector => ../
-
 replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../extension/awslambdaextension
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../processor/coldstartprocessor
@@ -385,5 +381,3 @@ replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/colds
 replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../processor/decoupleprocessor
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ../receiver/telemetryapireceiver
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../confmap/converter/disablequeuedretryconverter

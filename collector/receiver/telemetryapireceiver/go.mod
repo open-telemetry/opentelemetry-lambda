@@ -6,7 +6,7 @@ require (
 	github.com/golang-collections/go-datastructures v0.0.0-20150211160725-59788d5eb259
 	github.com/google/go-cmp v0.7.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil v0.161.0
-	github.com/open-telemetry/opentelemetry-lambda/collector v0.98.0
+	github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension v0.0.0-00010101000000-000000000000
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/component v1.73.0
 	go.opentelemetry.io/collector/component/componenttest v0.167.0
@@ -59,14 +59,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector => ../../
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../../processor/decoupleprocessor
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../../processor/coldstartprocessor
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ../../lambdacomponents
-
 replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../../extension/awslambdaextension
-
-replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../../confmap/converter/disablequeuedretryconverter
