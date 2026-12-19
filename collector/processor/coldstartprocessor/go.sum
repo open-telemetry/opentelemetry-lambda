@@ -36,6 +36,10 @@ github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd/go.mod h1:6dJ
 github.com/modern-go/reflect2 v1.0.2/go.mod h1:yWuevngMOJpCy52FWWMvUC8ws7m/LJsjYzDa0/r8luk=
 github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee h1:W5t00kpgFdJifH4BDsTlE89Zl93FEloxaWZfGcifgq8=
 github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee/go.mod h1:yWuevngMOJpCy52FWWMvUC8ws7m/LJsjYzDa0/r8luk=
+github.com/open-telemetry/opentelemetry-collector-contrib/pkg/golden v0.167.0 h1:o+j3xdiGNcnRVafqMAZIsCRRCYGbn9MjQJ2r2M5/eIA=
+github.com/open-telemetry/opentelemetry-collector-contrib/pkg/golden v0.167.0/go.mod h1:LjzSyg3DJOWfBbrZ6aB+UeLxtDk1BXnXz5Yd1/TwS60=
+github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatatest v0.167.0 h1:R/I0oioZQ9f8xwA1b11fvXTSmnP24leczM6rAxoZcNw=
+github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatatest v0.167.0/go.mod h1:wJFLKS61SU4fZHLLjbC8uEG0/LYnue0JI3q9A6B2kaY=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
 github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UVUgZn+9EI=
@@ -69,6 +73,8 @@ go.opentelemetry.io/collector/pdata/pprofile v0.167.0 h1:cqFzVcmtqmJ8n/ZrDc/CLM7
 go.opentelemetry.io/collector/pdata/pprofile v0.167.0/go.mod h1:ANE5Upx5M/W1IJpnLSt3sXkxn7Lq8xw8yXPs/l2FGbI=
 go.opentelemetry.io/collector/pdata/testdata v0.167.0 h1:3a04vC9OCEoH1H5rskT7TUn8+OzGxsl4a6sOPbn7Nq0=
 go.opentelemetry.io/collector/pdata/testdata v0.167.0/go.mod h1:LGVlYis8mU6XlHNfzEqESvWZu3OiubBz3ZDWaPaaxnE=
+go.opentelemetry.io/collector/pdata/xpdata v0.167.0 h1:BaanKoclP7GPmCi1qgfovD5OH9/Bas4WZfaFTRqTUB4=
+go.opentelemetry.io/collector/pdata/xpdata v0.167.0/go.mod h1:HTEutBeSiw5rmBWcFVtt8YhJAXtigG8tHyigw4RxGBY=
 go.opentelemetry.io/collector/pipeline v1.73.0 h1:yASHcWzkhCTLq1kPpAzy8Wt61QTEJYOcU0b5xeiDZrE=
 go.opentelemetry.io/collector/pipeline v1.73.0/go.mod h1:4S7iD/7hGDNXg4yPi+5es5WTvwo/Uie2OoHio79xokI=
 go.opentelemetry.io/collector/processor v1.73.0 h1:sCZjN2Zcqc3ln4zGZSbiSmSx7M3Mo7grAy2Yfi1sqYQ=

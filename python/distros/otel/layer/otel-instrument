@@ -112,43 +112,31 @@ fi
 
 # - Set the Resource Detectors (Resource Attributes)
 #
-#   TODO: waiting on OTel Python support for configuring Resource Detectors from
-#   an environment variable. Replace the bottom code with the following when
-#   this is possible. We will have to download `opentelemetry-sdk-extension-aws`
-#   when that happens to get the resource detector.
-#
-#   export OTEL_RESOURCE_DETECTORS="aws_lambda";
-#
-#   In the meantime, if doing manual instrumentation, (which means we CANNOT use
-#   this script) we could do the following:
-#
-#   import opentelemetry.trace as trace
-#   from opentelemetry.sdk.trace import TracerProvider
-#   from opentelemetry.sdk.extension.aws.resource._lambda import (
-#       AwsLambdaResourceDetector,
-#   )
-#   from opentelemetry.sdk.resources import get_aggregated_resources
-#   trace.set_tracer_provider(
-#       TracerProvider(
-#           resource=get_aggregated_resources(
-#               [
-#                   AwsLambdaResourceDetector(),
-#               ]
-#           ),
-#       )
-#   )
+#   Use the AWS Lambda resource detector provided by
+#   `opentelemetry-sdk-extension-aws` instead of injecting the Lambda resource
+#   attributes through `OTEL_RESOURCE_ATTRIBUTES`. The SDK loads detectors that
+#   are registered under the `opentelemetry_resource_detector` entry point group
+#   from the comma-separated `OTEL_EXPERIMENTAL_RESOURCE_DETECTORS` environment
+#   variable.
 
-export LAMBDA_RESOURCE_ATTRIBUTES="cloud.region=$AWS_REGION,cloud.provider=aws,faas.name=$AWS_LAMBDA_FUNCTION_NAME,faas.version=$AWS_LAMBDA_FUNCTION_VERSION,faas.instance=$AWS_LAMBDA_LOG_STREAM_NAME";
+export AWS_LAMBDA_RESOURCE_DETECTOR="aws_lambda";
 
-if [ -z "${OTEL_RESOURCE_ATTRIBUTES}" ]; then
-    export OTEL_RESOURCE_ATTRIBUTES=$LAMBDA_RESOURCE_ATTRIBUTES;
-else
-    export OTEL_RESOURCE_ATTRIBUTES="$LAMBDA_RESOURCE_ATTRIBUTES,$OTEL_RESOURCE_ATTRIBUTES";
+if [ -z "${OTEL_EXPERIMENTAL_RESOURCE_DETECTORS}" ]; then
+    export OTEL_EXPERIMENTAL_RESOURCE_DETECTORS=$AWS_LAMBDA_RESOURCE_DETECTOR;
+elif [[ ",${OTEL_EXPERIMENTAL_RESOURCE_DETECTORS}," != *",${AWS_LAMBDA_RESOURCE_DETECTOR},"* ]]; then
+    export OTEL_EXPERIMENTAL_RESOURCE_DETECTORS="${AWS_LAMBDA_RESOURCE_DETECTOR},${OTEL_EXPERIMENTAL_RESOURCE_DETECTORS}";
 fi
+
+# - The Lambda resource detector does not detect `cloud.account.id`, so keep
+#   injecting it when the collector extension has made it available.
 
 CLOUD_ACCOUNT_ID=$(readlink /tmp/.otel-aws-account-id 2>/dev/null || true)
 if [[ -n "$CLOUD_ACCOUNT_ID" && $OTEL_RESOURCE_ATTRIBUTES != *"cloud.account.id="* ]]; then
-    export OTEL_RESOURCE_ATTRIBUTES="cloud.account.id=${CLOUD_ACCOUNT_ID},${OTEL_RESOURCE_ATTRIBUTES}"
+    if [ -z "${OTEL_RESOURCE_ATTRIBUTES}" ]; then
+        export OTEL_RESOURCE_ATTRIBUTES="cloud.account.id=${CLOUD_ACCOUNT_ID}"
+    else
+        export OTEL_RESOURCE_ATTRIBUTES="cloud.account.id=${CLOUD_ACCOUNT_ID},${OTEL_RESOURCE_ATTRIBUTES}"
+    fi
 fi
 
 # - Uses the default `OTEL_PROPAGATORS` which is set to `tracecontext,baggage`

@@ -5,6 +5,12 @@ on:
   push:
     tags:
       - layer-python/**
+  pull_request:
+    paths:
+      - '.github/workflows/release-layer-python.yml'
+      - 'python/distros/otel/release-drafter.yml'
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -51,6 +57,7 @@ jobs:
   create-release:
     permissions:
       contents: write
+      pull-requests: read # release drafter reads merged pull requests
     runs-on: ubuntu-26.04
     needs: [build-layer, integration-test]
     steps:
@@ -58,14 +65,42 @@ jobs:
         with:
           name: ${{ needs.build-layer.outputs.artifact-name }}
 
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        id: notes
+        with:
+          config-name: /python/distros/otel/release-drafter.yml
+          commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          dry-run: true
+
+      - name: Prepare release notes
+        id: release-notes
+        env:
+          NOTES: ${{ steps.notes.outputs.body }}
+          VERSION: ${{ steps.notes.outputs.resolved_version }}
+        run: |
+          notes="$NOTES"
+          # Layer ARNs use the version with underscores, e.g. 0_26_0
+          notes="${notes//LAYER_VERSION/${VERSION//./_}}"
+          echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
+          echo "$notes" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="$(openssl rand -hex 16)"
+          {
+            echo "body<<${delimiter}"
+            echo "$notes"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
       - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
+        if: startsWith(github.ref, 'refs/tags/')
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           draft: true
+          body: ${{ steps.release-notes.outputs.body }}
           files: ${{ needs.build-layer.outputs.artifact-name }}
 
   publish-layer:
+    if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
