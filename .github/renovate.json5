@@ -13,7 +13,7 @@
     'github-actions[bot]@users.noreply.github.com',
   ],
   prHourlyLimit: 15,
-  prConcurrentLimit: 15,
+  prConcurrentLimit: 20,
   ignorePaths: [
     '**/vendor/**',
     '**/dist/**',
@@ -21,6 +21,19 @@
     '**/coverage/**',
     '**/node_modules/**',
     '**/.cache/**',
+  ],
+  customManagers: [
+    {
+      customType: 'jsonata',
+      fileFormat: 'yaml',
+      managerFilePatterns: [
+        '/^[^/]+\\/distros\\/[^/]+\\/manifest\\.yaml$/',
+        '/^java\\/layer-wrapper\\/manifest\\.yaml$/',
+      ],
+      matchStrings: [
+        'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
+      ],
+    },
   ],
   packageRules: [
     {
@@ -31,25 +44,11 @@
       matchCategories: [
         'golang',
       ],
+      matchFileNames: [
+        '!collector/internal/tools/go.mod',
+      ],
       enabled: true,
       abandonmentThreshold: '50 years',
-    },
-    {
-      description: 'Disable the following digest updates as constraints are not applied',
-      matchDepTypes: [
-        'indirect',
-        'replace',
-      ],
-      matchCategories: [
-        'golang',
-      ],
-      matchUpdateTypes: [
-        'digest',
-      ],
-      matchPackageNames: [
-        'k8s.io/kube-openapi',
-      ],
-      enabled: false,
     },
     {
       groupName: 'collector-other',
@@ -66,6 +65,40 @@
         'gomodTidyAll',
         'gomodTidyE',
         'gomodUpdateImportPaths',
+      ],
+      semanticCommitType: 'build',
+      schedule: [
+        'before 8am on Monday',
+      ],
+    },
+    {
+      groupName: 'aws-deps-collector',
+      matchUpdateTypes: [
+        '!major',
+      ],
+      matchPackageNames: [
+        'github.com/aws{/,}**',
+      ],
+      matchCategories: [
+        'golang',
+      ],
+      semanticCommitType: 'build',
+      schedule: [
+        'before 8am on Monday',
+      ],
+    },
+    {
+      groupName: 'golang-deps-collector',
+      matchUpdateTypes: [
+        '!major',
+      ],
+      matchPackageNames: [
+        'github.com/golangci{/,}**',
+        'golang.org{/,}**',
+        'google.golang.org{/,}**',
+      ],
+      matchCategories: [
+        'golang',
       ],
       semanticCommitType: 'build',
       schedule: [
@@ -129,6 +162,36 @@
       semanticCommitType: 'build',
     },
     {
+      description: 'Group the Node.js manifest with npm updates',
+      matchFileNames: [
+        'nodejs/distros/*/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-js',
+    },
+    {
+      description: 'Group the Ruby manifest with Bundler updates',
+      matchFileNames: [
+        'ruby/distros/*/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-ruby',
+    },
+    {
+      description: 'Group the Python manifest with pip updates',
+      matchFileNames: [
+        'python/distros/*/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-python',
+    },
+    {
       matchPackageNames: [
         'io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha',
         'io.opentelemetry.contrib:opentelemetry-aws-resources',
@@ -136,6 +199,17 @@
       ],
       ignoreUnstable: false,
       allowedVersions: '!/\\-SNAPSHOT$/',
+    },
+    {
+      description: 'Group the Java manifests with Gradle updates',
+      matchFileNames: [
+        'java/distros/*/manifest.yaml',
+        'java/layer-wrapper/manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-java',
     },
     {
       groupName: 'actions',
@@ -228,8 +302,12 @@
         'golang',
       ],
       matchPackageNames: [
-        '!go.opentelemetry.io{/,}**',
+        '!github.com/aws{/,}**',
+        '!github.com/golangci{/,}**',
         '!github.com/open-telemetry{/,}**',
+        '!go.opentelemetry.io{/,}**',
+        '!golang.org{/,}**',
+        '!google.golang.org{/,}**',
       ],
       prBodyTemplate: '{{{header}}}{{{warnings}}}🔧 This Pull Request updates lock files to use the latest dependency versions.\n\n{{{notes}}}{{{configDescription}}}{{{controls}}}{{{footer}}}',
       schedule: [
@@ -308,6 +386,7 @@
     enabled: true,
     commitMessageAction: 'Lock file maintenance {{categories}}',
     branchTopic: 'lock-file-maintenance-{{categories}}',
+    minimumReleaseAge: "0",
     schedule: [
       'before 8am on Wednesday',
     ],

@@ -14,10 +14,10 @@ java {
 }
 
 dependencies {
-    implementation(platform("software.amazon.awssdk:bom:2.58.0"))
+    implementation(platform("software.amazon.awssdk:bom:2.61.1"))
     implementation("software.amazon.awssdk:sts")
     implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
-    implementation("com.amazonaws:aws-lambda-java-events:3.16.1")
+    implementation("com.amazonaws:aws-lambda-java-events:3.17.0")
 }
 
 tasks {

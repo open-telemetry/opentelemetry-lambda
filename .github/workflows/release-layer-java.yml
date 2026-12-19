@@ -5,35 +5,45 @@ on:
   push:
     tags:
       - layer-javaagent/**
+  pull_request:
+    paths:
+      - '.github/workflows/release-layer-java.yml'
+      - 'java/distros/otel_agent/release-drafter.yml'
+      - 'java/layer-wrapper/release-drafter.yml'
+    branches:
+      - main
 
 permissions:
   contents: read
 
 jobs:
-  create-release:
-    permissions:
-      contents: write
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Create Release
-        run: gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   build-layer:
     permissions:
-      contents: write
+      contents: read
     runs-on: ubuntu-26.04
-    needs: create-release
     outputs:
-      JAVAAGENT_VERSION: ${{ steps.build.outputs.javaagent-version }}
-      JAVAWRAPPER_VERSION: ${{ steps.build.outputs.javawrapper-version }}
+      javaagent-component-version: ${{ steps.javaagent-manifest.outputs.component-version }}
+      javaagent-layer-name: ${{ steps.javaagent-manifest.outputs.layer-name }}
+      javaagent-artifact-name: ${{ steps.javaagent-manifest.outputs.artifact-name }}
+      javaagent-runtimes: ${{ steps.javaagent-manifest.outputs.runtimes }}
+      javawrapper-component-version: ${{ steps.javawrapper-manifest.outputs.component-version }}
+      javawrapper-layer-name: ${{ steps.javawrapper-manifest.outputs.layer-name }}
+      javawrapper-artifact-name: ${{ steps.javawrapper-manifest.outputs.artifact-name }}
+      javawrapper-runtimes: ${{ steps.javawrapper-manifest.outputs.runtimes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: $/.github/actions/load-manifest
+        id: javaagent-manifest
+        with:
+          manifest-path: java/distros/otel_agent/manifest.yaml
+
+      - uses: $/.github/actions/load-manifest
+        id: javawrapper-manifest
+        with:
+          manifest-path: java/layer-wrapper/manifest.yaml
 
       - uses: $/.github/actions/build-java-layer
         id: build
@@ -41,13 +51,13 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save javaagent layer to build
         with:
-          name: opentelemetry-javaagent-layer.zip
+          name: ${{ steps.javaagent-manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.javaagent-artifact-path }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save javawrapper layer to build
         with:
-          name: opentelemetry-javawrapper-layer.zip
+          name: ${{ steps.javawrapper-manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.javawrapper-artifact-path }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -55,14 +65,6 @@ jobs:
         with:
           name: opentelemetry-javawrapper-layer.tar.gz
           path: ${{ steps.build.outputs.javawrapper-targz-artifact-path }}
-
-      - name: Add Binary to Release
-        run: |
-          gh release upload "$GITHUB_REF_NAME" "$STEPS_BUILD_OUTPUTS_JAVAWRAPPER_ARTIFACT_PATH" "$STEPS_BUILD_OUTPUTS_JAVAWRAPPER_TARGZ_ARTIFACT_PATH"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          STEPS_BUILD_OUTPUTS_JAVAWRAPPER_ARTIFACT_PATH: ${{ steps.build.outputs.javawrapper-artifact-path }}
-          STEPS_BUILD_OUTPUTS_JAVAWRAPPER_TARGZ_ARTIFACT_PATH: ${{ steps.build.outputs.javawrapper-targz-artifact-path }}
 
   integration-test:
     permissions:
@@ -79,13 +81,74 @@ jobs:
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 
+  create-release:
+    permissions:
+      contents: write
+      pull-requests: read # release drafter reads merged pull requests
+    runs-on: ubuntu-26.04
+    needs: [build-layer, integration-test]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build-layer.outputs.javawrapper-artifact-name }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: opentelemetry-javawrapper-layer.tar.gz
+
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        id: agent-notes
+        with:
+          config-name: /java/distros/otel_agent/release-drafter.yml
+          commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          dry-run: true
+
+      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+        id: wrapper-notes
+        with:
+          config-name: /java/layer-wrapper/release-drafter.yml
+          commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          dry-run: true
+
+      - name: Prepare release notes
+        id: release-notes
+        env:
+          AGENT_NOTES: ${{ steps.agent-notes.outputs.body }}
+          WRAPPER_NOTES: ${{ steps.wrapper-notes.outputs.body }}
+          VERSION: ${{ steps.agent-notes.outputs.resolved_version }}
+        run: |
+          notes="$(printf '%s\n\n%s' "$AGENT_NOTES" "$WRAPPER_NOTES")"
+          # Layer ARNs use the version with underscores, e.g. 0_26_0
+          notes="${notes//LAYER_VERSION/${VERSION//./_}}"
+          echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
+          echo "$notes" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="$(openssl rand -hex 16)"
+          {
+            echo "body<<${delimiter}"
+            echo "$notes"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6 # zizmor: ignore[superfluous-actions]
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          body: ${{ steps.release-notes.outputs.body }}
+          files: |
+            ${{ needs.build-layer.outputs.javawrapper-artifact-name }}
+            opentelemetry-javawrapper-layer.tar.gz
+
   publish-javaagent-layer:
+    if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
     uses: $/.github/workflows/layer-publish.yml
-    needs: [build-layer, integration-test]
+    needs: [build-layer, create-release]
     strategy:
+      fail-fast: false
       matrix:
         aws_region: 
           - af-south-1
@@ -123,13 +186,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: opentelemetry-javaagent-layer.zip
-      layer-name: opentelemetry-javaagent
-      component-version: ${{needs.build-layer.outputs.JAVAAGENT_VERSION}}
-      # architecture:
-      # If you add a java runtime here, please make sure that the collector/Makefile publish and publish-layer targets
-      # get updated as well
-      runtimes: java8.al2 java11 java17 java21
+      artifact-name: ${{ needs.build-layer.outputs.javaagent-artifact-name }}
+      layer-name: ${{ needs.build-layer.outputs.javaagent-layer-name }}
+      component-version: ${{ needs.build-layer.outputs.javaagent-component-version }}
+      runtimes: ${{ needs.build-layer.outputs.javaagent-runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:
@@ -137,12 +197,14 @@ jobs:
       PROD_LAMBDA_ROLE_ARN: ${{ secrets.PROD_LAMBDA_ROLE_ARN }}
 
   publish-javawrapper-layer:
+    if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow
       contents: read
       id-token: write
     uses: $/.github/workflows/layer-publish.yml
-    needs: [build-layer, integration-test]
+    needs: [build-layer, create-release]
     strategy:
+      fail-fast: false
       matrix:
         aws_region:
           - af-south-1
@@ -180,11 +242,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: opentelemetry-javawrapper-layer.zip
-      layer-name: opentelemetry-javawrapper
-      component-version: ${{needs.build-layer.outputs.JAVAWRAPPER_VERSION}}
-      # architecture:
-      runtimes: java8.al2 java11 java17
+      artifact-name: ${{ needs.build-layer.outputs.javawrapper-artifact-name }}
+      layer-name: ${{ needs.build-layer.outputs.javawrapper-layer-name }}
+      component-version: ${{ needs.build-layer.outputs.javawrapper-component-version }}
+      runtimes: ${{ needs.build-layer.outputs.javawrapper-runtimes }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:

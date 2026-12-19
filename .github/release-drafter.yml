@@ -1,0 +1,117 @@
+sync-labels: true
+autolabeler:
+  - labels:
+      - ci
+    files:
+      - .github/**
+      - integration-tests/**
+
+  - labels:
+      - docker
+    files:
+      - "**/Dockerfile"
+
+  - labels:
+      - documentations
+    files:
+      - docs/**
+
+  - labels:
+      - go
+    files:
+      - collector/**
+      - go/**
+
+  - labels:
+      - java
+    files:
+      - java/**
+      - integration-tests/**/java/**
+
+  - labels:
+      - javascript
+    files:
+      - nodejs/**
+      - integration-tests/**/nodejs/**
+
+  - labels:
+      - .NET
+    files:
+      - dotnet/**
+
+  - labels:
+      - python
+    files:
+      - python/**
+      - integration-tests/**/python/**
+
+  - labels:
+      - ruby
+    files:
+      - ruby/**
+      - integration-tests/**/ruby/**
+
+  - labels:
+      - terraform
+    files:
+      - "**/*.tf"
+
+  - labels:
+      - distro/collector-lambda
+    files:
+      - collector/**
+
+  - labels:
+      - distro/python-lambda
+    files:
+      - python/distros/otel/**
+
+  - labels:
+      - distro/nodejs-lambda
+    files:
+      - nodejs/distros/otel/**
+
+  - labels:
+      - distro/java-lambda_agent
+    files:
+      - java/distros/otel_agent/**
+
+  - labels:
+      - distro/java-lambda
+    files:
+      - java/layer-wrapper/**
+
+  - labels:
+      - distro/ruby-lambda
+    files:
+      - ruby/distros/otel/**
+
+  - labels:
+      - confmap/converter/disablequeuedretry
+    files:
+      - collector/confmap/converter/disablequeuedretryconverter/**
+
+  - labels:
+      - confmap/provider/awslambdaprovider
+    files:
+      - collector/confmap/provider/awslambdaprovider/**
+
+  - labels:
+      - extension/awslambda
+    files:
+      - collector/extension/awslambdaextension/**
+
+  - labels:
+      - processor/cold_start
+    files:
+      - collector/processor/coldstartprocessor/**
+
+  - labels:
+      - processor/decouple
+    files:
+      - collector/processor/decoupleprocessor/**
+
+  - labels:
+      - receiver/telemetry_api
+    files:
+      - collector/receiver/telemetryapireceiver/**

@@ -18,7 +18,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdalifecycle"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/consumer/consumertest"
@@ -26,7 +26,7 @@ import (
 )
 
 func TestNewFactory(t *testing.T) {
-	lambdalifecycle.SetNotifier(&MockLifecycleNotifier{})
+	awslambdaextension.SetNotifier(&MockLifecycleNotifier{})
 	testCases := []struct {
 		desc     string
 		testFunc func(*testing.T)
@@ -35,7 +35,7 @@ func TestNewFactory(t *testing.T) {
 			desc: "creates a new factory with correct type",
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
-				require.EqualValues(t, typeStr, factory.Type().String())
+				require.EqualValues(t, "decouple", factory.Type().String())
 			},
 		},
 		{
