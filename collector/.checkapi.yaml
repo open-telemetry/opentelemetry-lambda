@@ -1,6 +1,5 @@
 ignored_paths:
   - lambdacomponents
-  - confmap/converter/disablequeuedretryconverter # exports New() instead of NewFactory(); guarded by apidiff
   - receiver/telemetryapireceiver # exports NewFactoryWithExtensionID and metric builders
 
 allowed_functions:

@@ -62,7 +62,7 @@ func TestConvert(t *testing.T) {
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			c := New()
+			c := NewFactory().Create(confmap.ConverterSettings{})
 			err := c.Convert(context.Background(), tc.conf)
 			assert.Equal(t, err, tc.err)
 			assert.Equal(t, tc.conf, tc.expected)
