@@ -45,6 +45,14 @@ jobs:
         with:
           working-directory: python
           python-version: ${{ matrix.python }}
+      - name: Run Pylint
+        working-directory: python
+        shell: bash
+        run: |
+          uv export --project sample-apps/function --locked --no-emit-project --format requirements-txt |
+            uv run --project distros/otel --locked --only-group test --isolated \
+              --with-requirements - --with pylint==4.2.0 \
+              pylint --recursive=y --ignore=.tox,.venv,build .
       - name: Run tests
         working-directory: python/distros/otel
         run: uvx --with tox-uv tox -e py-test-instrumentation-aws-lambda
