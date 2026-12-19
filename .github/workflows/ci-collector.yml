@@ -71,6 +71,9 @@ jobs:
         working-directory: collector
         # The first parent of the PR merge commit is the base being tested.
         run: make apidiff APIDIFF_BASE=HEAD^1
+      - name: Check component API
+        working-directory: collector
+        run: make checkapi
       - name: Run golangci-lint
         working-directory: collector
         run: |
