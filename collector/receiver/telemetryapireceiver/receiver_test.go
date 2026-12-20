@@ -226,6 +226,7 @@ func TestRecordMetrics(t *testing.T) {
 	foundInvocation := false
 	foundDuration := false
 	rm := metrics.ResourceMetrics().At(0)
+	require.Zero(t, rm.Resource().Attributes().Len())
 	sm := rm.ScopeMetrics().At(0)
 	for i := 0; i < sm.Metrics().Len(); i++ {
 		m := sm.Metrics().At(i)
@@ -528,7 +529,9 @@ func TestCreatePlatformInitSpan(t *testing.T) {
 			if tc.expectError {
 				require.Error(t, err)
 			} else {
+				require.NoError(t, err)
 				require.Equal(t, tc.expected, td.SpanCount())
+				require.Zero(t, td.ResourceSpans().At(0).Resource().Attributes().Len())
 			}
 		})
 	}
@@ -1113,6 +1116,7 @@ func TestCreateLogs(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, 1, log.ResourceLogs().Len())
 			resourceLog := log.ResourceLogs().At(0)
+			require.Zero(t, resourceLog.Resource().Attributes().Len())
 			require.Equal(t, 1, resourceLog.ScopeLogs().Len())
 			scopeLog := resourceLog.ScopeLogs().At(0)
 			require.Equal(t, scopeName, scopeLog.Scope().Name())
