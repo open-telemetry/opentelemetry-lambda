@@ -74,7 +74,7 @@ jobs:
     strategy:
       matrix:
         flavor: [javaagent, javawrapper]
-    uses: $/.github/workflows/integration-test.yml
+    uses: $/.github/workflows/e2e-testing.yml
     with:
       language: ${{ matrix.flavor }}
       use-existing-layer-artifact: true

@@ -6,9 +6,11 @@ on:
       - 'python/distros/**'
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
-      - '.github/workflows/ci-layee.yml'
+      - '.github/workflows/ci-layer.yml'
       - '.github/workflows/distro-build.yml'
+      - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
+      - '.github/actions/build-collector-layer/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main
@@ -19,7 +21,9 @@ on:
       - '.github/workflows/ci-distro.yml'
       - '.github/workflows/ci-layer.yml'
       - '.github/workflows/distro-build.yml'
+      - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
+      - '.github/actions/build-collector-layer/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main
@@ -32,15 +36,37 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: ${{ matrix.working-directory }}
+  build-collector:
+    name: collector (${{ matrix.architecture }})
     strategy:
       fail-fast: false
       matrix:
-        working-directory:
-          - python/distros/otel
-          - ruby/distros/otel
+        architecture: [amd64, arm64]
+    uses: $/.github/workflows/distro-build.yml
+    with:
+      working-directory: collector
+      architecture: ${{ matrix.architecture }}
+      upload-artifact: true
+
+  build:
+    name: ${{ matrix.working-directory }}
+    needs: build-collector
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - working-directory: python/distros/otel
+            language: python
+          - working-directory: ruby/distros/otel
+            language: ruby
     uses: $/.github/workflows/ci-layer.yml
     with:
       working-directory: ${{ matrix.working-directory }}
-      upload-artifact: false
+      language: ${{ matrix.language }}
+      upload-artifact: true
+      collector-prebuilt: true
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}

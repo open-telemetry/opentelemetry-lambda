@@ -28,7 +28,7 @@ jobs:
       contents: read
       id-token: write
     needs: build-layer
-    uses: $/.github/workflows/integration-test.yml
+    uses: $/.github/workflows/e2e-testing.yml
     with:
       language: python
       use-existing-layer-artifact: true

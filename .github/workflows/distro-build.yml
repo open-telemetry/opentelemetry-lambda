@@ -3,8 +3,13 @@ name: "Build Language Lambda Layer"
 on:
   workflow_call:
     inputs:
+      architecture:
+        description: 'Target architecture (amd64 or arm64), only used when building the collector layer'
+        required: false
+        default: amd64
+        type: string
       working-directory:
-        description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel)'
+        description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel), or collector to build the collector layer'
         required: true
         type: string
       upload-artifact:
@@ -28,9 +33,30 @@ on:
 
 permissions:
   contents: read
+collector:
+  name: build collector
+  if: ${{ startsWith(inputs.working-directory, 'collector') }}
+  runs-on: ubuntu-26.04
+  steps:
+    - name: Checkout repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
+    - name: Build collector layer
+      id: build
+      uses: ./.github/actions/build-collector-layer
+      with:
+        architecture: ${{ inputs.architecture }}    
+    - name: Upload collector layer artifact
+      if: ${{ inputs.upload-artifact }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+          name: opentelemetry-collector-layer-${{ inputs.architecture }}.zip
+          path: ${{ steps.build.outputs.artifact-path }}
 jobs:
   language-docker:
+    if: ${{ !startsWith(inputs.working-directory, 'collector') }}
     name: docker build [language]
     runs-on: ubuntu-26.04
     outputs:
