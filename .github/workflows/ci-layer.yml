@@ -17,11 +17,6 @@ on:
         required: false
         default: false
         type: boolean
-      language:
-        description: 'Language to run the e2e tests for (e.g., python). Only used when collector-prebuilt is true'
-        required: false
-        default: ''
-        type: string
     secrets:
       INTEGRATION_TEST_ROLE_ARN:
         required: false
@@ -41,12 +36,17 @@ jobs:
     name: E2E
     if: ${{ inputs.collector-prebuilt }}
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
     permissions:
       contents: read
       id-token: write
     uses: $/.github/workflows/e2e-testing.yml
     with:
-      language: ${{ inputs.language }}
+      working-directory: ${{ inputs.working-directory }}
+      architecture: ${{ matrix.architecture }}
       use-existing-layer-artifact: true
       collector-prebuilt: true
     secrets:

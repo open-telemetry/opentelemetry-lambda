@@ -3,13 +3,8 @@ name: "Build Language Lambda Layer"
 on:
   workflow_call:
     inputs:
-      architecture:
-        description: 'Target architecture (amd64 or arm64), only used when building the collector layer'
-        required: false
-        default: amd64
-        type: string
       working-directory:
-        description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel), or collector to build the collector layer'
+        description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel), or collector to build the collector layer for amd64 and arm64'
         required: true
         type: string
       upload-artifact:
@@ -20,48 +15,28 @@ on:
     outputs:
       artifact-name:
         description: 'Name of the built layer zip artifact'
-        value: ${{ jobs.language-docker.outputs.artifact-name }}
+        value: ${{ jobs.build.outputs.artifact-name }}
       layer-name:
         description: 'Name of the Lambda layer'
-        value: ${{ jobs.language-docker.outputs.layer-name }}
+        value: ${{ jobs.build.outputs.layer-name }}
       component-version:
         description: 'Version of the OpenTelemetry component'
-        value: ${{ jobs.language-docker.outputs.component-version }}
+        value: ${{ jobs.build.outputs.component-version }}
       runtimes:
         description: 'Compatible Lambda runtimes'
-        value: ${{ jobs.language-docker.outputs.runtimes }}
+        value: ${{ jobs.build.outputs.runtimes }}
 
 permissions:
   contents: read
 
 jobs:
-  collector:
-    name: collector [${{ inputs.architecture }}]
-    if: ${{ startsWith(inputs.working-directory, 'collector') }}
+  build:
+    name: ${{ startsWith(inputs.working-directory, 'collector') && format('collector [{0}]', matrix.architecture) || 'docker build [language]' }}
     runs-on: ubuntu-26.04
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build collector layer
-        id: build
-        uses: $/.github/actions/build-collector-layer
-        with:
-          architecture: ${{ inputs.architecture }}
-
-      - name: Upload collector layer artifact
-        if: ${{ inputs.upload-artifact }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: opentelemetry-collector-layer-${{ inputs.architecture }}.zip
-          path: ${{ steps.build.outputs.artifact-path }}
-
-  language-docker:
-    name: docker build [language]
-    if: ${{ !startsWith(inputs.working-directory, 'collector') }}
-    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: ${{ fromJson(startsWith(inputs.working-directory, 'collector') && '["amd64", "arm64"]' || '["amd64"]') }}
     outputs:
       artifact-name: ${{ steps.manifest.outputs.artifact-name }}
       layer-name: ${{ steps.manifest.outputs.layer-name }}
@@ -73,22 +48,38 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Build collector layer
+        id: build-collector
+        if: ${{ startsWith(inputs.working-directory, 'collector') }}
+        uses: $/.github/actions/build-collector-layer
+        with:
+          architecture: ${{ matrix.architecture }}
+
+      - name: Upload collector layer artifact
+        if: ${{ startsWith(inputs.working-directory, 'collector') && inputs.upload-artifact }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opentelemetry-collector-layer-${{ matrix.architecture }}.zip
+          path: ${{ steps.build-collector.outputs.artifact-path }}
+
       - name: Load manifest
         id: manifest
+        if: ${{ !startsWith(inputs.working-directory, 'collector') }}
         uses: $/.github/actions/load-manifest
         with:
           manifest-path: ${{ inputs.working-directory }}/manifest.yaml
 
       - name: Build language layer
-        id: build
+        id: build-language
+        if: ${{ !startsWith(inputs.working-directory, 'collector') }}
         uses: $/.github/actions/build-language-layer
         with:
           working-directory: ${{ inputs.working-directory }}
           artifact-name: ${{ steps.manifest.outputs.artifact-name }}
 
       - name: Upload layer artifact
-        if: ${{ inputs.upload-artifact }}
+        if: ${{ !startsWith(inputs.working-directory, 'collector') && inputs.upload-artifact }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.manifest.outputs.artifact-name }}
-          path: ${{ steps.build.outputs.artifact-path }}
+          path: ${{ steps.build-language.outputs.artifact-path }}
