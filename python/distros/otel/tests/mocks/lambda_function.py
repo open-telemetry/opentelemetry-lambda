@@ -12,6 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+"""Lambda function used by the instrumentation tests."""
 
-def handler(event, context):
+
+def handler(event, context):  # pylint: disable=unused-argument
+    """Return a fixed response for any invocation."""
     return "200 ok"
