@@ -4,7 +4,7 @@ description: 'Builds the OpenTelemetry Java javaagent and javawrapper Lambda lay
 outputs:
   javaagent-artifact-path:
     description: 'Absolute path to the javaagent layer zip artifact'
-    value: ${{ github.workspace }}/java/layer-javaagent/build/distributions/opentelemetry-javaagent-layer.zip
+    value: ${{ github.workspace }}/java/distros/otel_agent/build/distributions/opentelemetry-javaagent-layer.zip
   javawrapper-artifact-path:
     description: 'Absolute path to the javawrapper layer zip artifact'
     value: ${{ github.workspace }}/java/layer-wrapper/build/distributions/opentelemetry-javawrapper-layer.zip
@@ -29,4 +29,4 @@ runs:
       shell: bash
       run: |
         cd java
-        ./gradlew :layer-javaagent:assemble :layer-wrapper:assemble --scan --stacktrace
+        ./gradlew :otel_agent:assemble :layer-wrapper:assemble --scan --stacktrace

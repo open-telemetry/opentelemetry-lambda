@@ -1,5 +1,3 @@
-//go:build lambdacomponents.custom && (lambdacomponents.all || lambdacomponents.processor.all || lambdacomponents.processor.span)
-
 // Copyright The OpenTelemetry Authors
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,15 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package processor // import "github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents/processor"
+//go:generate go tool -modfile=../../../internal/tools/go.mod mdatagen metadata.yaml
 
-import (
-	"github.com/open-telemetry/opentelemetry-collector-contrib/processor/spanprocessor"
-	"go.opentelemetry.io/collector/processor"
-)
-
-func init() {
-	Factories = append(Factories, func(extensionId string) processor.Factory {
-		return spanprocessor.NewFactory()
-	})
-}
+// Package telemetryapi provides a client, listener, and types for the AWS Lambda Telemetry API.
+package telemetryapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"

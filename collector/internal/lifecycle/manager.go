@@ -23,13 +23,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
-
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 )
 
 type collectorWrapper interface {

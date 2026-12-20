@@ -8,11 +8,17 @@ on:
     branches:
       - main
   pull_request:
+    # Label changes re-run the workflow so that breaking-changes takes effect without a new push.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - 'collector/**'
       - '.github/workflows/ci-collector.yml'
     branches:
       - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -60,10 +66,14 @@ jobs:
           make goporto
           git diff --exit-code
       - name: Check converter API compatibility
-        if: github.event_name == 'pull_request'
+        # The breaking-changes label marks an approved API break.
+        if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'breaking-changes') }}
         working-directory: collector
         # The first parent of the PR merge commit is the base being tested.
         run: make apidiff APIDIFF_BASE=HEAD^1
+      - name: Check component API
+        working-directory: collector
+        run: make checkapi
       - name: Run golangci-lint
         working-directory: collector
         run: |

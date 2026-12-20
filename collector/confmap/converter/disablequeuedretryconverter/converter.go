@@ -59,8 +59,12 @@ var exporters = map[string]struct{}{
 type converter struct {
 }
 
-// New returns a confmap.Converter, that ensures queued retry is disabled for all configured exporters.
-func New() confmap.Converter {
+// NewFactory returns a factory for a confmap.Converter, that ensures queued retry is disabled for all configured exporters.
+func NewFactory() confmap.ConverterFactory {
+	return confmap.NewConverterFactory(newConverter)
+}
+
+func newConverter(_ confmap.ConverterSettings) confmap.Converter {
 	return &converter{}
 }
 

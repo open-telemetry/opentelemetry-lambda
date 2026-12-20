@@ -1,0 +1,46 @@
+name: "Distro CI"
+
+on:
+  push:
+    paths:
+      - 'python/distros/**'
+      - 'ruby/distros/**'
+      - '.github/workflows/ci-distro.yml'
+      - '.github/workflows/ci-layee.yml'
+      - '.github/workflows/distro-build.yml'
+      - '.github/actions/build-language-layer/**'
+      - '.github/actions/load-manifest/**'
+    branches:
+      - main
+  pull_request:
+    paths:
+      - 'python/distros/**'
+      - 'ruby/distros/**'
+      - '.github/workflows/ci-distro.yml'
+      - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/distro-build.yml'
+      - '.github/actions/build-language-layer/**'
+      - '.github/actions/load-manifest/**'
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.working-directory }}
+    strategy:
+      fail-fast: false
+      matrix:
+        working-directory:
+          - python/distros/otel
+          - ruby/distros/otel
+    uses: $/.github/workflows/ci-layer.yml
+    with:
+      working-directory: ${{ matrix.working-directory }}
+      upload-artifact: false

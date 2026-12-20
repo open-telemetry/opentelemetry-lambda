@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package telemetryapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
+package telemetryapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 
 // EventType represents the type of log events in Lambda
 type EventType string

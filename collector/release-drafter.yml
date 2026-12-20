@@ -1,0 +1,50 @@
+
+tag-prefix: layer-collector/
+tag-template: 'layer-collector/$RESOLVED_VERSION'
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/collector-lambda
+  - type: version-resolver
+    semver-increment: minor
+  - title: Confmap
+    exclusive: true
+    when:
+      labels:
+        - confmap/converter/disablequeuedretry
+        - confmap/provider/awslambda
+        - confmap/provider/awslambdaprovider
+  - title: Extensions
+    exclusive: true
+    when:
+      labels:
+        - extension/awslambda
+  - title: Processors
+    exclusive: true
+    when:
+      labels:
+        - processor/cold_start
+        - processor/decouple
+  - title: Receivers
+    exclusive: true
+    when:
+      labels:
+        - receiver/telemetry_api
+  - title: Other
+    when:
+      labels:
+        - distro/collector-lambda
+template: |
+  ## ARN
+  ```
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-collector-<amd64|arm64>-LAYER_VERSION:1
+  ```
+
+  ## What's changed
+  $CHANGES
+
+  ## New Contributors
+  $NEW_CONTRIBUTORS
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

@@ -41,7 +41,7 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
 
@@ -83,7 +83,6 @@ type telemetryAPIReceiver struct {
 	extensionID             string
 	port                    int
 	types                   []telemetryapi.EventType
-	resource                pcommon.Resource
 	faasFunctionVersion     string
 	faasName                string
 	faaSMetricBuilders      *FaaSMetricBuilders
@@ -197,7 +196,6 @@ func (r *telemetryAPIReceiver) flushMetrics(ctx context.Context) error {
 func (r *telemetryAPIReceiver) flushMetricsLocked(ctx context.Context) error {
 	metric := pmetric.NewMetrics()
 	resourceMetric := metric.ResourceMetrics().AppendEmpty()
-	r.resource.CopyTo(resourceMetric.Resource())
 	scopeMetric := resourceMetric.ScopeMetrics().AppendEmpty()
 	scopeMetric.Scope().SetName(scopeName)
 	scopeMetric.SetSchemaUrl(semconv.SchemaURL)
@@ -495,7 +493,6 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()
-	r.resource.CopyTo(resourceLog.Resource())
 	scopeLog := resourceLog.ScopeLogs().AppendEmpty()
 	scopeLog.Scope().SetName(scopeName)
 	for _, el := range slice {
@@ -786,7 +783,6 @@ func (r *telemetryAPIReceiver) registerLogsConsumer(next consumer.Logs) {
 func (r *telemetryAPIReceiver) createPlatformInitSpan(record map[string]any, start, end string) (ptrace.Traces, error) {
 	traceData := ptrace.NewTraces()
 	rs := traceData.ResourceSpans().AppendEmpty()
-	r.resource.CopyTo(rs.Resource())
 
 	ss := rs.ScopeSpans().AppendEmpty()
 	ss.Scope().SetName(scopeName)
@@ -840,35 +836,6 @@ func newTelemetryAPIReceiver(
 	cfg *Config,
 	set receiver.Settings,
 ) (*telemetryAPIReceiver, error) {
-	envResourceMap := map[string]string{
-		"AWS_LAMBDA_FUNCTION_MEMORY_SIZE": string(semconv.FaaSMaxMemoryKey),
-		"AWS_LAMBDA_FUNCTION_VERSION":     string(semconv.FaaSVersionKey),
-		"AWS_REGION":                      string(semconv.FaaSInvokedRegionKey),
-	}
-	r := pcommon.NewResource()
-	r.Attributes().PutStr(string(semconv.FaaSInvokedProviderKey), semconv.FaaSInvokedProviderAWS.Value.AsString())
-	if val, ok := os.LookupEnv("AWS_LAMBDA_FUNCTION_NAME"); ok {
-		r.Attributes().PutStr(string(semconv.ServiceNameKey), val)
-		r.Attributes().PutStr(string(semconv.FaaSNameKey), val)
-	} else {
-		r.Attributes().PutStr(string(semconv.ServiceNameKey), "unknown_service")
-	}
-
-	serviceInstanceID, ok := set.Resource.Attributes().Get(string(semconv.ServiceInstanceIDKey))
-	if ok {
-		r.Attributes().PutStr(string(semconv.ServiceInstanceIDKey), serviceInstanceID.Str())
-	}
-
-	if val, ok := os.LookupEnv("OTEL_SERVICE_NAME"); ok {
-		r.Attributes().PutStr(string(semconv.ServiceNameKey), val)
-	}
-
-	for env, resourceAttribute := range envResourceMap {
-		if val, ok := os.LookupEnv(env); ok {
-			r.Attributes().PutStr(resourceAttribute, val)
-		}
-	}
-
 	var subscribedTypes []telemetryapi.EventType
 	for _, val := range cfg.Types {
 		switch val {
@@ -888,7 +855,6 @@ func newTelemetryAPIReceiver(
 		queue:                  queue.New(initialQueueSize),
 		port:                   cfg.Port,
 		types:                  subscribedTypes,
-		resource:               r,
 		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
 		metricsConfig:          cfg.Metrics,
 		logsConfig:             cfg.LogsBuilderConfig,

@@ -1,4 +1,4 @@
-rootProject.name = "layer-javaagent"
+rootProject.name = "otel_agent"
 
 dependencyResolutionManagement {
     repositories {

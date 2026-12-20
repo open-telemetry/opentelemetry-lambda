@@ -1,0 +1,65 @@
+name: "Build Language Lambda Layer"
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel)'
+        required: true
+        type: string
+      upload-artifact:
+        description: 'Whether to upload the built layer zip as a workflow artifact'
+        required: false
+        default: false
+        type: boolean
+    outputs:
+      artifact-name:
+        description: 'Name of the built layer zip artifact'
+        value: ${{ jobs.language-docker.outputs.artifact-name }}
+      layer-name:
+        description: 'Name of the Lambda layer'
+        value: ${{ jobs.language-docker.outputs.layer-name }}
+      component-version:
+        description: 'Version of the OpenTelemetry component'
+        value: ${{ jobs.language-docker.outputs.component-version }}
+      runtimes:
+        description: 'Compatible Lambda runtimes'
+        value: ${{ jobs.language-docker.outputs.runtimes }}
+
+permissions:
+  contents: read
+
+jobs:
+  language-docker:
+    name: docker build [language]
+    runs-on: ubuntu-26.04
+    outputs:
+      artifact-name: ${{ steps.manifest.outputs.artifact-name }}
+      layer-name: ${{ steps.manifest.outputs.layer-name }}
+      component-version: ${{ steps.manifest.outputs.component-version }}
+      runtimes: ${{ steps.manifest.outputs.runtimes }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load manifest
+        id: manifest
+        uses: $/.github/actions/load-manifest
+        with:
+          manifest-path: ${{ inputs.working-directory }}/manifest.yaml
+
+      - name: Build language layer
+        id: build
+        uses: $/.github/actions/build-language-layer
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          artifact-name: ${{ steps.manifest.outputs.artifact-name }}
+
+      - name: Upload layer artifact
+        if: ${{ inputs.upload-artifact }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.manifest.outputs.artifact-name }}
+          path: ${{ steps.build.outputs.artifact-path }}
