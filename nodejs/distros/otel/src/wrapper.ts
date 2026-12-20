@@ -126,6 +126,7 @@ async function initializeSdk() {
       resource: sdkConfig.baseResource,
       sampler: sdkConfig.sampler,
       spanLimits: sdkConfig.spanLimits,
+      idGenerator: sdkConfig.idGenerator,
       spanProcessors: sdkConfig.spanProcessors ?? [],
     });
     if (Object.hasOwn(tracerConfig, 'resource')) {
@@ -137,10 +138,8 @@ async function initializeSdk() {
     if (Object.hasOwn(tracerConfig, 'spanLimits')) {
       sdkConfig.spanLimits = tracerConfig.spanLimits;
     }
-    if (tracerConfig.idGenerator !== undefined) {
-      diag.warn(
-        'configureTracer "idGenerator" option is not supported by startNodeSdk and will be ignored.',
-      );
+    if (Object.hasOwn(tracerConfig, 'idGenerator')) {
+      sdkConfig.idGenerator = tracerConfig.idGenerator;
     }
     if (Object.hasOwn(tracerConfig, 'spanProcessors')) {
       sdkConfig.spanProcessors =
@@ -202,6 +201,7 @@ async function initializeSdk() {
         autoDetectResources: true,
         sampler: sdkConfig.sampler,
         spanLimits: sdkConfig.spanLimits,
+        idGenerator: sdkConfig.idGenerator,
         spanProcessors: sdkConfig.spanProcessors,
         metricReaders: sdkConfig.metricReaders,
         logRecordProcessors: sdkConfig.logRecordProcessors,
