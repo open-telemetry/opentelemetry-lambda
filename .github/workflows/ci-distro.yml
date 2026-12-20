@@ -37,7 +37,7 @@ permissions:
 
 jobs:
   build-collector:
-    name: collector (${{ matrix.architecture }})
+    name: Pre-build
     strategy:
       fail-fast: false
       matrix:
