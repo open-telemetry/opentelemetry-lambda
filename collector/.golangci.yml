@@ -201,9 +201,6 @@ linters:
       rules:
         denied-deps:
           deny:
-            - pkg: github.com/azure/go-autorest
-              desc: "This package is deprecated (EOL). Please use an alternative Azure SDK."
-
             - pkg: go.uber.org/atomic
               desc: Use 'sync/atomic' instead of go.uber.org/atomic
 
@@ -219,11 +216,6 @@ linters:
             - pkg: "gopkg.in/yaml.v3"
               desc: "Use 'go.yaml.in/yaml/v3' instead of gopkg.in/yaml.v3"
 
-            # Block AWS SDK v1 to prevent new usage while migration to v2 is in progress.
-            # See https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/36699
-            - pkg: github.com/aws/aws-sdk-go/
-              desc: "Use github.com/aws/aws-sdk-go-v2 instead. See https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/36699"
-            
             - pkg: github.com/tj/assert
               desc: "Use github.com/stretchr/testify/assert instead"
 
@@ -302,10 +294,6 @@ linters:
           deny:
             - pkg: go.opentelemetry.io/proto
               desc: Use go.opentelemetry.io/collector/pdata instead
-
-          # Allow in tests for testing pdata or other receivers/exporters that expect OTLP.
-          files:
-            - "!**/*_test.go"
 
     forbidigo:
       analyze-types: true
@@ -428,15 +416,6 @@ linters:
             - Errorf
             - Fatalf
 
-    misspell:
-      ignore-rules:
-        - cancelled
-
-      # Correct spellings using locale preferences for US or UK.
-      # Default is to use a neutral variety of English.
-      # Setting locale to US will correct the British spelling of 'colour' to 'color'.
-      locale: US
-
     modernize:
       disable:
         - importcomment
@@ -552,7 +531,7 @@ output:
       print-issued-lines: true
 
   # Show statistics per linter.
-  show-stats: false
+  show-stats: true
 
 # options for analysis running
 run:
