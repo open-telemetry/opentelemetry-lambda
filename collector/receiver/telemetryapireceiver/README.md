@@ -22,6 +22,14 @@ Supported events:
 * `platform.initStart` - The receiver uses this event to record the start time of the function initialization period. Once both start and end times are recorded, the receiver generates a span named `platform.initRuntimeDone` to record the event.
 * `platform.initRuntimeDone` - The receiver uses this event to record the end time of the function initialization period. Once both start and end times are recorded, the receiver generates a span named `platform.initRuntimeDone` to record the event.
 
+## Resource attributes
+
+The Telemetry API receiver does not populate resource attributes.
+To detect AWS Lambda resource attributes, configure the
+[Resource Detection Processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/resourcedetectionprocessor#aws-lambda)
+with the `lambda` detector in each Collector pipeline that uses this receiver.
+If you need `service.name` or `service.instance.id`, set them separately.
+
 ## Logs metadata reserved fields
 
 The following field names are reserved for internal use in logs metadata and must not be used as custom metadata keys:
