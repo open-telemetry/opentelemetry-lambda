@@ -135,8 +135,6 @@ github.com/envoyproxy/go-control-plane/envoy v1.40.1-0.20261014170222-9c4befd3c4
 github.com/envoyproxy/go-control-plane/envoy v1.40.1-0.20261014170222-9c4befd3c419/go.mod h1:UZVGjwWu2QV8PkGSlXmqWiSgqCGZe16TgIu4jDl3T5w=
 github.com/envoyproxy/protoc-gen-validate v1.3.3 h1:MVQghNeW+LZcmXe7SY1V36Z+WFMDjpqGAGacLe2T0ds=
 github.com/envoyproxy/protoc-gen-validate v1.3.3/go.mod h1:TsndJ/ngyIdQRhMcVVGDDHINPLWB7C82oDArY51KfB0=
-github.com/expr-lang/expr v1.18.2 h1:GKxKdrmk6zPdYUPR4jgQgkKSuoKcZRv0RWd9njNFbrc=
-github.com/expr-lang/expr v1.18.2/go.mod h1:8/vRC7+7HBzESEqt5kKpYXxrxkr31SaO8r40VO/1IT4=
 github.com/fatih/color v1.13.0/go.mod h1:kLAiJbzzSOZDVNGyDpeOxJ47H46qBXwg5ILebYFFOfk=
 github.com/fatih/color v1.19.0 h1:Zp3PiM21/9Ld6FzSKyL5c/BULoe/ONr9KlbYVOfG8+w=
 github.com/fatih/color v1.19.0/go.mod h1:zNk67I0ZUT1bEGsSGyCZYZNrHuTkJJB+r6Q9VuMi0LE=
@@ -432,18 +430,12 @@ github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/prometh
 github.com/open-telemetry/opentelemetry-collector-contrib/pkg/translator/prometheusremotewrite v0.167.0/go.mod h1:R6sUfUyeSavL67pCi8Hm6GGk+NT5P1DJUtbNiF3eRbo=
 github.com/open-telemetry/opentelemetry-collector-contrib/pkg/xk8stest v0.167.0 h1:aRxn1BtSYHWaA9m7P5cRtg6/eJow6QAHqTbDPU8aM8A=
 github.com/open-telemetry/opentelemetry-collector-contrib/pkg/xk8stest v0.167.0/go.mod h1:QJcCdAsB8GC/qJuEm93/sToBa6S+06NBNy/D3MFb9M8=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/attributesprocessor v0.167.0 h1:/IMpoi/XoYV3OpiSN+Lpux2yvlJ3839/l3SlKvnS0Fg=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/attributesprocessor v0.167.0/go.mod h1:jP7pbYRYtnV2Egdj2omM5CdbHXf+Sy2hZtuUflkO8Mk=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.167.0 h1:oMZqcMqROeAuCDUqMq9ye0yxPWR2MPXkJtmsJRczcZM=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.167.0/go.mod h1:4s9Ht1QnPnItNF/dreOSV4mWXAx6Xbh/a/Kz4iOzsek=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0 h1:BoR2ojrYKAcD5wBkPiIm4LT4r/3o+jlrdCd8MyuDvR4=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0/go.mod h1:7WCh7kMn0lBipmdEegJm0MAqPZdOzjxQt1kvJ5cofbk=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.167.0 h1:cmdQy1rDqSauMK1ZkE4mB3tm8GGVm8HicTWVkcl/7RY=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.167.0/go.mod h1:wEY8XD0T5w4YSfjVOw0j0cRVu+wdmBDr2ZVIAaC1OKA=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.167.0 h1:5NVYDB0pxBl/+M4t3TXsP8bLZVv6I0D+NcZ2yOLJcAk=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.167.0/go.mod h1:8hJkJUWVCy4Nb47BkIXfA9wRg9/kkRWALMrPkamF3TU=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/spanprocessor v0.167.0 h1:ewODsSmN1tut56+NAho3LL7uMDecY/i9+AbBnS2ziXk=
-github.com/open-telemetry/opentelemetry-collector-contrib/processor/spanprocessor v0.167.0/go.mod h1:r68vnCo4Gyo2BjXSDb8hy2fAqKh7kuQqKun2Qi2HW68=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0 h1:qpCyup2dUVgrzy9+p4z5nqOtg0sNPCvmH1OkgDLzfaI=
 github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0/go.mod h1:nOvqI+BTHbYktYjKGlAMD+4UIVmalvxq2Cag9Md68Xs=
 github.com/opencontainers/go-digest v1.0.0 h1:apOUWs51W5PlhuyGyz9FCeeBIOUDA/6nW8Oi/yOhh5U=

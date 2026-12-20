@@ -1,0 +1,22 @@
+tag-prefix: layer-nodejs/
+tag-template: 'layer-nodejs/$RESOLVED_VERSION'
+categories:
+  - type: pre-include
+    when:
+      labels:
+        - distro/nodejs-lambda
+  - type: version-resolver
+    semver-increment: minor
+template: |
+  ## ARN
+  ```
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-nodejs-LAYER_VERSION:1
+  ```
+
+  ## What's changed
+  $CHANGES
+
+  ## New Contributors
+  $NEW_CONTRIBUTORS
+
+  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

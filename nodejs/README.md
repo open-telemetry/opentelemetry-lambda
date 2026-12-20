@@ -97,7 +97,7 @@ Then build the project:
 npm run build
 ```
 
-You'll find the generated layer zip file at `./packages/layer/build/layer.zip`.
+You'll find the generated layer zip file at `./distros/otel/build/layer.zip`.
 
 ## Sample applications
 

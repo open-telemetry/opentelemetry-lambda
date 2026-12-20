@@ -10,6 +10,8 @@ Resources:
       OpenApiVersion: 3.0.2
   function:
     Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: python-uv
     Properties:
       Handler: lambda_function.lambda_handler
       Runtime: python3.10

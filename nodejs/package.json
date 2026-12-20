@@ -16,7 +16,7 @@
     "lint:fix": "npm run lint:fix --workspaces"
   },
   "workspaces": [
-    "packages/*",
+    "distros/*",
     "sample-apps/*"
   ],
   "keywords": [

@@ -1,28 +1,29 @@
-name: "Continuous Build (Ruby)"
+name: "Ruby CI"
 
 on:
   push:
     paths:
       - 'ruby/**'
       - '.github/workflows/ci-ruby.yml'
-      - '.github/actions/build-ruby-layer/**'
-      - '.github/actions/load-manifest/**'
     branches:
       - main
   pull_request:
     paths:
       - 'ruby/**'
       - '.github/workflows/ci-ruby.yml'
-      - '.github/actions/build-ruby-layer/**'
-      - '.github/actions/load-manifest/**'
     branches:
       - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   review:
+    name: review [ruby ${{ matrix.ruby }}]
     runs-on: ubuntu-26.04
     strategy:
       matrix:
@@ -39,12 +40,3 @@ jobs:
       - name: Run RuboCop
         working-directory: ruby
         run: bundle exec rubocop
-
-  build:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build Ruby layer
-        uses: $/.github/actions/build-ruby-layer

@@ -82,6 +82,10 @@ addlicense: install-tools
 goporto:
 	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../..
 
+.PHONY: checkapi
+checkapi:
+	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool checkapi -folder $(BASE_SPACE) -config $(BASE_SPACE)/.checkapi.yaml
+
 APIDIFF_BASE ?= origin/main
 APIDIFF_MODULE := confmap/converter/disablequeuedretryconverter
 APIDIFF := $(GOCMD) tool -modfile="$(BASE_SPACE)/$(TOOLS_MOD_DIR)/go.mod" apidiff -m
@@ -110,10 +114,6 @@ crosslink: install-tools
 golint: install-tools
 	@$(MAKE) for-all-target TARGET="lint"
 
-.PHONY: goimpi
-goimpi: install-tools
-	@$(MAKE) for-all-target TARGET="impi"
-
 .PHONY: goimports
 goimports:
 	cd $(TOOLS_MOD_DIR) && $(GOCMD) build -o "$(BUILD_SPACE)/goimports" golang.org/x/tools/cmd/goimports
@@ -139,9 +139,3 @@ ocbgenerate: install-tools
 .PHONY: install-tools
 install-tools:
 	GOWORK=off $(GOCMD) -C ./internal/tools install tool
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/pavius/impi/cmd/impi
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/tcnksm/ghr
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install github.com/wadey/gocovmerge
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/chloggen
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/semconvgen
-	cd $(TOOLS_MOD_DIR) && $(GOCMD) install go.opentelemetry.io/build-tools/multimod

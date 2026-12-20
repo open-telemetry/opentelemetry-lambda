@@ -1,7 +1,0 @@
-# frozen_string_literal: true
-
-source 'https://rubygems.org'
-
-gem 'opentelemetry-exporter-otlp', '~> 0.37.0'
-gem 'opentelemetry-instrumentation-all', '~> 0.103.0'
-gem 'opentelemetry-sdk', '~> 1.14.0'
