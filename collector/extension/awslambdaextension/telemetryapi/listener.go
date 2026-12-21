@@ -32,9 +32,9 @@ import (
 type Listener struct {
 	httpServer *http.Server
 	logger     *zap.Logger
-	mu         sync.Mutex
-	queue      []Event
 	ready      chan struct{}
+	queue      []Event
+	mu         sync.Mutex
 }
 
 func NewListener(logger *zap.Logger) *Listener {
