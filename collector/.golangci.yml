@@ -104,7 +104,7 @@ linters:
       # Only explicit discards and shadowing, so the default errcheck and govet checks stay on.
       - linters:
           - errcheck
-        path: ^(extension/awslambdaextension/|main\.go$|receiver/telemetryapireceiver/)
+        path: ^(extension/awslambdaextension/|receiver/telemetryapireceiver/)
         source: \b_\s*:?=
       - linters:
           - govet
