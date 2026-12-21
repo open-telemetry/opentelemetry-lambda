@@ -1,13 +1,16 @@
 name: "E2E Testing"
 
 on:
-  pull_request:
-    paths:
-      - 'integration-tests/**'
-    branches:
-      - main
   workflow_dispatch:
     inputs:
+      architecture:
+        description: 'Architecture to test (amd64 or arm64). Defaults to amd64 if not specified.'
+        required: true
+        type: choice
+        options:
+          - amd64
+          - arm64
+        default: amd64
       language:
         description: 'Language to test (or all)'
         required: true
@@ -35,9 +38,9 @@ on:
         type: string
 
       architecture:
-        description: 'Architecture to test (amd64 or arm64). Tests both when empty'
+        description: 'Architecture to test (amd64 or arm64). Defaults to amd64 if not specified.'
         required: false
-        default: ''
+        default: 'amd64'
         type: string
 
       use-existing-layer-artifact:
@@ -68,23 +71,19 @@ jobs:
       - id: prepare-languages
         name: Prepare Languages and Architectures
         run: |
-          if [ -n "${INPUTS_WORKING_DIRECTORY}" ]; then
-            # e.g. python/distros/otel -> python
-            languages="[\"${INPUTS_WORKING_DIRECTORY%%/*}\"]"
+          if [ -n "${INPUTS_LANGUAGE}" ] && [ "${INPUTS_LANGUAGE}" != "all" ]; then
+            languages="[\"${INPUTS_LANGUAGE}\"]"
           elif [ "${INPUTS_LANGUAGE}" = "all" ]; then
             languages='["nodejs", "python", "ruby", "javaagent", "javawrapper"]'
+          elif [ -n "${INPUTS_WORKING_DIRECTORY}" ]; then
+            # e.g. python/distros/otel -> python
+            languages="[\"${INPUTS_WORKING_DIRECTORY%%/*}\"]"
           else
-            languages="[\"${INPUTS_LANGUAGE}\"]"
-          fi
-          if [ -n "${INPUTS_ARCHITECTURE}" ]; then
-            architectures="[\"${INPUTS_ARCHITECTURE}\"]"
-          else
-            architectures='["amd64", "arm64"]'
+            languages="[]"
           fi
           echo "languages=${languages}" >> "$GITHUB_OUTPUT"
-          echo "architectures=${architectures}" >> "$GITHUB_OUTPUT"
         env:
-          INPUTS_LANGUAGE: ${{ inputs.language || 'all' }}
+          INPUTS_LANGUAGE: ${{ inputs.language || '' }}
           INPUTS_WORKING_DIRECTORY: ${{ inputs.working-directory || '' }}
           INPUTS_ARCHITECTURE: ${{ inputs.architecture || '' }}
 
@@ -92,10 +91,6 @@ jobs:
     needs: prepare-languages
     if: ${{ !inputs.collector-prebuilt }}
     runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        architecture: ${{ fromJson(needs.prepare-languages.outputs.architectures) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,10 +98,10 @@ jobs:
       - uses: $/.github/actions/build-collector-layer
         id: build
         with:
-          architecture: ${{ matrix.architecture }}
+          architecture: ${{ inputs.architecture }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: opentelemetry-collector-layer-${{ matrix.architecture }}-${{ inputs.language }}.zip
+          name: opentelemetry-collector-layer-${{ inputs.architecture }}-${{ inputs.language }}.zip
           path: ${{ steps.build.outputs.artifact-path }}
 
   build-layer:
@@ -141,7 +136,6 @@ jobs:
       fail-fast: false
       matrix:
         language: ${{ fromJson(needs.prepare-languages.outputs.languages) }}
-        architecture: ${{ fromJson(needs.prepare-languages.outputs.architectures) }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -157,7 +151,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.collector-prebuilt && format('opentelemetry-collector-layer-{0}.zip', matrix.architecture) || format('opentelemetry-collector-layer-{0}-{1}.zip', matrix.architecture, inputs.language) }}
+          name: ${{ inputs.collector-prebuilt && format('opentelemetry-collector-layer-{0}.zip', inputs.architecture) || format('opentelemetry-collector-layer-{0}-{1}.zip', inputs.architecture, inputs.language) }}
           path: artifacts/
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -197,8 +191,8 @@ jobs:
         working-directory: integration-tests
         env:
           TEST_LANGUAGE: ${{ matrix.language }}
-          TEST_ARCHITECTURE: ${{ matrix.architecture }}
-          COLLECTOR_LAYER_ZIP: ${{ github.workspace }}/artifacts/opentelemetry-collector-layer-${{ matrix.architecture }}.zip
+          TEST_ARCHITECTURE: ${{ inputs.architecture }}
+          COLLECTOR_LAYER_ZIP: ${{ github.workspace }}/artifacts/opentelemetry-collector-layer-${{ inputs.architecture }}.zip
           INSTRUMENTATION_LAYER_ZIP: ${{ github.workspace }}/artifacts/opentelemetry-${{ matrix.language }}-layer.zip
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}

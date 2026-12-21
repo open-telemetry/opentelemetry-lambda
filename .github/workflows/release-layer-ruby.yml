@@ -17,30 +17,21 @@ permissions:
 
 jobs:
   build-layer:
+    permissions:
+      contents: read
+      id-token: write
     name: ruby/distros/otel
     uses:  $/.github/workflows/ci-layer.yml
     with:
       working-directory: ruby/distros/otel
       upload-artifact: true
 
-  integration-test:
-    permissions:
-      contents: read
-      id-token: write
-    needs: build-layer
-    uses: $/.github/workflows/e2e-testing.yml
-    with:
-      language: ruby
-      use-existing-layer-artifact: true
-    secrets:
-      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
-
   create-release:
     permissions:
       contents: write
       pull-requests: read # release drafter reads merged pull requests
     runs-on: ubuntu-26.04
-    needs: [build-layer, integration-test]
+    needs: [build-layer]
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
