@@ -35,8 +35,8 @@ import (
 func TestRegister(t *testing.T) {
 	tests := []struct {
 		name               string
-		initType           InitType
 		wantEvents         []extensionapi.EventType
+		initType           InitType
 		wantEnableListener bool
 	}{
 		{

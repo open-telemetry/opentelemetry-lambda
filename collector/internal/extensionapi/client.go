@@ -37,11 +37,11 @@ type RegisterResponse struct {
 
 // NextEventResponse is the response for /event/next
 type NextEventResponse struct {
+	Tracing            Tracing   `json:"tracing"`
 	EventType          EventType `json:"eventType"`
-	DeadlineMs         int64     `json:"deadlineMs"`
 	RequestID          string    `json:"requestId"`
 	InvokedFunctionArn string    `json:"invokedFunctionArn"`
-	Tracing            Tracing   `json:"tracing"`
+	DeadlineMs         int64     `json:"deadlineMs"`
 }
 
 // Tracing is part of the response for /event/next
@@ -77,10 +77,10 @@ const (
 
 // Client is a simple client for the Lambda Extensions API.
 type Client struct {
-	baseURL     string
 	httpClient  *http.Client
-	extensionID string
 	logger      *zap.Logger
+	baseURL     string
+	extensionID string
 }
 
 // NewClient returns a Lambda Extensions API client for the runtime API in the

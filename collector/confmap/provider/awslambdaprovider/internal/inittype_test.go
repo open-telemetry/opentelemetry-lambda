@@ -23,15 +23,15 @@ import (
 
 func TestInitType_String(t *testing.T) {
 	tests := []struct {
-		initType InitType
 		expected string
+		initType InitType
 	}{
-		{OnDemand, "on-demand"},
-		{ProvisionedConcurrency, "provisioned-concurrency"},
-		{SnapStart, "snap-start"},
-		{LambdaManagedInstances, "lambda-managed-instances"},
-		{Unknown, "unknown"},
-		{InitType(99), "unknown"},
+		{initType: OnDemand, expected: "on-demand"},
+		{initType: ProvisionedConcurrency, expected: "provisioned-concurrency"},
+		{initType: SnapStart, expected: "snap-start"},
+		{initType: LambdaManagedInstances, expected: "lambda-managed-instances"},
+		{initType: Unknown, expected: "unknown"},
+		{initType: InitType(99), expected: "unknown"},
 	}
 
 	for _, tt := range tests {

@@ -178,11 +178,11 @@ func TestRun(t *testing.T) {
 
 func TestProcessEvents(t *testing.T) {
 	type test struct {
-		name           string
-		cancel         bool
 		err            error
-		serverResponse string
 		collectorError error
+		name           string
+		serverResponse string
+		cancel         bool
 	}
 	testCases := []test{
 		{

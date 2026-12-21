@@ -41,13 +41,13 @@ import (
 // same process as the executor.
 type Collector struct {
 	factories otelcol.Factories
-	cfgProSet otelcol.ConfigProviderSettings
 	svc       *otelcol.Collector
 	appDone   chan struct{}
-	stopped   bool
 	logger    *zap.Logger
-	version   string
 	coreFunc  func(zapcore.LevelEnabler) zapcore.Core
+	version   string
+	cfgProSet otelcol.ConfigProviderSettings
+	stopped   bool
 }
 
 func getConfig(logger *zap.Logger) string {
