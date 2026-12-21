@@ -25,6 +25,8 @@ jobs:
     with:
       working-directory: python/distros/otel
       upload-artifact: true
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 
   create-release:
     permissions:
