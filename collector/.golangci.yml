@@ -112,7 +112,6 @@ linters:
         text: "^shadow:"
       - linters:
           - forbidigo
-          - gosec
           - revive
         path: ^extension/awslambdaextension/
       - linters:

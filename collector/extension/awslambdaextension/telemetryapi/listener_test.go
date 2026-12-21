@@ -40,12 +40,22 @@ func setupListener(t *testing.T) (*Listener, string) {
 	return listener, address
 }
 
+// postJSON sends body to address. It builds the request explicitly so the
+// target URL is not passed straight to http.Post.
+func postJSON(t *testing.T, address string, body []byte) (*http.Response, error) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, address, bytes.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	return http.DefaultClient.Do(req)
+}
+
 func submitEvents(t *testing.T, address string, events []Event) {
 	t.Helper()
 	body, err := json.Marshal(events)
 	require.NoError(t, err)
 
-	resp, err := http.Post(address, "application/json", bytes.NewReader(body))
+	resp, err := postJSON(t, address, body)
 	require.NoError(t, err)
 	require.NoError(t, resp.Body.Close())
 }
@@ -171,7 +181,9 @@ func TestListener_StartAndShutdown(t *testing.T) {
 	require.True(t, strings.HasPrefix(address, "http://"), "Address should start with http://")
 	require.NotNil(t, listener.httpServer, "httpServer should not be nil")
 
-	resp, err := http.Get(address)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, address, http.NoBody)
+	require.NoError(t, err)
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Errorf("Failed to connect to listener: %v", err)
 	} else {
@@ -244,7 +256,7 @@ func TestListener_httpHandler_InvalidJSON(t *testing.T) {
 	defer listener.Shutdown()
 
 	invalidJSON := []byte(`{"invalid": json}`)
-	resp, err := http.Post(address, "application/json", bytes.NewReader(invalidJSON))
+	resp, err := postJSON(t, address, invalidJSON)
 	require.NoError(t, err, "Failed to post invalid JSON: %v", err)
 	require.NoError(t, resp.Body.Close(), "Failed to close response body")
 
