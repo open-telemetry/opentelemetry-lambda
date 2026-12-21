@@ -104,11 +104,11 @@ linters:
       # Only explicit discards and shadowing, so the default errcheck and govet checks stay on.
       - linters:
           - errcheck
-        path: ^(extension/awslambdaextension/|receiver/telemetryapireceiver/)
+        path: ^extension/awslambdaextension/
         source: \b_\s*:?=
       - linters:
           - govet
-        path: ^(internal/lifecycle|receiver/telemetryapireceiver)/
+        path: ^internal/lifecycle/
         text: "^shadow:"
       - linters:
           - forbidigo
@@ -119,8 +119,6 @@ linters:
         path: ^internal/extensionapi/
       - linters:
           - forbidigo
-          - revive
-          - unparam
         path: ^receiver/telemetryapireceiver/
 
   # all available settings of specific linters
