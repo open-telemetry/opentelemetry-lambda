@@ -3,23 +3,29 @@ name: "Distro CI"
 on:
   push:
     paths:
-      - 'python/distros/**'
-      - 'ruby/distros/**'
-      - '.github/workflows/ci-distro.yml'
-      - '.github/workflows/ci-layee.yml'
-      - '.github/workflows/distro-build.yml'
-      - '.github/actions/build-language-layer/**'
-      - '.github/actions/load-manifest/**'
-    branches:
-      - main
-  pull_request:
-    paths:
+      - 'integration-tests/**'
       - 'python/distros/**'
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
       - '.github/workflows/ci-layer.yml'
       - '.github/workflows/distro-build.yml'
+      - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
+      - '.github/actions/build-collector-layer/**'
+      - '.github/actions/load-manifest/**'
+    branches:
+      - main
+  pull_request:
+    paths:
+      - 'integration-tests/**'
+      - 'python/distros/**'
+      - 'ruby/distros/**'
+      - '.github/workflows/ci-distro.yml'
+      - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/distro-build.yml'
+      - '.github/workflows/e2e-testing.yml'
+      - '.github/actions/build-language-layer/**'
+      - '.github/actions/build-collector-layer/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main
@@ -32,8 +38,19 @@ permissions:
   contents: read
 
 jobs:
+  build-collector:
+    name: Pre-build
+    uses: $/.github/workflows/distro-build.yml
+    with:
+      working-directory: collector
+      upload-artifact: true
+
   build:
     name: ${{ matrix.working-directory }}
+    needs: build-collector
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -43,4 +60,7 @@ jobs:
     uses: $/.github/workflows/ci-layer.yml
     with:
       working-directory: ${{ matrix.working-directory }}
-      upload-artifact: false
+      upload-artifact: true
+      collector-prebuilt: true
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}

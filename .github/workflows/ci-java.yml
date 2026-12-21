@@ -3,12 +3,14 @@ name: "Continuous Build (Java)"
 on:
   push:
     paths:
+      - 'integration-tests/**'
       - 'java/**'
       - '.github/workflows/ci-java.yml'
     branches:
       - main
   pull_request:
     paths:
+      - 'integration-tests/**'
       - 'java/**'
       - '.github/workflows/ci-java.yml'
     branches:
@@ -46,3 +48,26 @@ jobs:
         run: |
           cd java
           ./gradlew build --scan --stacktrace
+
+  integration-test:
+    permissions:
+      contents: read
+      id-token: write
+    needs: build
+    strategy:
+      matrix:
+        architecture: [amd64, arm64]
+        flavor: [java/distros/javaagent, java/layer-wrapper]
+        include:
+          - flavor: java/distros/javaagent
+            language: javaagent
+          - flavor: java/layer-wrapper
+            language: javawrapper
+    uses: $/.github/workflows/e2e-testing.yml
+    with:
+      architecture: ${{ matrix.architecture }}
+      language: ${{ matrix.language }}
+      use-existing-layer-artifact: false
+      working-directory: ${{ matrix.flavor }}
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
