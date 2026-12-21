@@ -27,8 +27,8 @@ import (
 func TestNewFactory(t *testing.T) {
 	awslambdaextension.SetNotifier(&MockLifecycleNotifier{})
 	testCases := []struct {
-		desc     string
 		testFunc func(*testing.T)
+		desc     string
 	}{
 		{
 			desc: "creates a new factory with correct type",

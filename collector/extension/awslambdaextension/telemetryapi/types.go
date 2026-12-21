@@ -100,16 +100,16 @@ type SchemaVersion string
 
 // Request body that is sent to the Telemetry API on subscribe
 type SubscribeRequest struct {
+	Destination   Destination   `json:"destination"`
 	SchemaVersion SchemaVersion `json:"schemaVersion"`
 	EventTypes    []EventType   `json:"types"`
 	BufferingCfg  BufferingCfg  `json:"buffering"`
-	Destination   Destination   `json:"destination"`
 }
 
 type Event struct {
+	Record map[string]any `json:"record"`
 	Time   string         `json:"time"`
 	Type   string         `json:"type"`
-	Record map[string]any `json:"record"`
 }
 
 // MetricType represents the type of metric in the platform.report event

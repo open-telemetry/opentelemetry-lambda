@@ -69,34 +69,34 @@ const (
 )
 
 type telemetryAPIReceiver struct {
-	httpServer              *http.Server
-	logger                  *zap.Logger
-	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
-	mu                      sync.Mutex
-	readFailureMu           sync.Mutex
-	consecutiveReadFailures int
+	nextLogs                consumer.Logs
 	nextTraces              consumer.Traces
 	nextMetrics             consumer.Metrics
-	nextLogs                consumer.Logs
-	lastPlatformStartTime   string
-	lastPlatformEndTime     string
-	extensionID             string
-	port                    int
-	types                   []telemetryapi.EventType
+	logger                  *zap.Logger
+	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
+	stopCh                  chan struct{}
+	faaSMetricBuilders      *FaaSMetricBuilders
+	httpServer              *http.Server
 	faasFunctionVersion     string
 	faasName                string
-	faaSMetricBuilders      *FaaSMetricBuilders
+	lastPlatformEndTime     string
+	extensionID             string
 	currentFaasInvocationID string
+	lastPlatformStartTime   string
+	types                   []telemetryapi.EventType
+	wg                      sync.WaitGroup
+	exportInterval          time.Duration
+	port                    int
+	maxReadRetries          int
+	consecutiveReadFailures int
+	lastEventTime           pcommon.Timestamp
+	mu                      sync.Mutex
+	readFailureMu           sync.Mutex
+	metricsConfig           metadata.MetricsConfig
+	logsConfig              metadata.LogsBuilderConfig
 	lambdaManagedInstances  bool
 	logReport               bool
 	logRequestBody          bool
-	maxReadRetries          int
-	metricsConfig           metadata.MetricsConfig
-	logsConfig              metadata.LogsBuilderConfig
-	exportInterval          time.Duration
-	stopCh                  chan struct{}
-	wg                      sync.WaitGroup
-	lastEventTime           pcommon.Timestamp
 }
 
 func (r *telemetryAPIReceiver) bindListener() (net.Listener, string, error) {

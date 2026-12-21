@@ -80,8 +80,8 @@ func assertWaitCompletes(t *testing.T, waitDone <-chan error, timeout time.Durat
 }
 
 type TestEventBuilder struct {
-	requestID string
 	timestamp time.Time
+	requestID string
 }
 
 func NewTestEventBuilder(requestID string) *TestEventBuilder {
@@ -139,8 +139,8 @@ func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {
 		name         string
 		envValue     string
-		setEnv       bool
 		expectedAddr string
+		setEnv       bool
 	}{
 		{
 			name:         "AWS_SAM_LOCAL not set",

@@ -53,14 +53,14 @@ func newHistogramDataPoint(attrs pcommon.Map, numBuckets int, startTime pcommon.
 }
 
 type HistogramMetricBuilder struct {
+	dataPoints  map[[16]byte]*histogramDataPoint
 	name        string
 	description string
 	unit        string
 	bounds      []float64
-	dataPoints  map[[16]byte]*histogramDataPoint
 	startTime   pcommon.Timestamp
-	temporality pmetric.AggregationTemporality
 	epoch       uint64 // current epoch counter
+	temporality pmetric.AggregationTemporality
 }
 
 func NewHistogramMetricBuilder(name, description, unit string, bounds []float64, startTime pcommon.Timestamp, temporality pmetric.AggregationTemporality) *HistogramMetricBuilder {
@@ -183,14 +183,14 @@ func newCounterDataPoint(attrs pcommon.Map, startTime pcommon.Timestamp, epoch u
 }
 
 type CounterMetricBuilder struct {
+	dataPoints  map[[16]byte]*counterDataPoint
 	name        string
 	description string
 	unit        string
-	dataPoints  map[[16]byte]*counterDataPoint
-	isMonotonic bool
-	temporality pmetric.AggregationTemporality
 	startTime   pcommon.Timestamp
 	epoch       uint64 // current epoch counter
+	temporality pmetric.AggregationTemporality
+	isMonotonic bool
 }
 
 func NewCounterMetricBuilder(name, description, unit string, isMonotonic bool, startTime pcommon.Timestamp, temporality pmetric.AggregationTemporality) *CounterMetricBuilder {
