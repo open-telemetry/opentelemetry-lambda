@@ -15,7 +15,6 @@
 package disablequeuedretryconverter // import "github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter"
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -63,9 +62,9 @@ func TestConvert(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := NewFactory().Create(confmap.ConverterSettings{})
-			err := c.Convert(context.Background(), tc.conf)
-			assert.Equal(t, err, tc.err)
-			assert.Equal(t, tc.conf, tc.expected)
+			err := c.Convert(t.Context(), tc.conf)
+			assert.Equal(t, tc.err, err)
+			assert.Equal(t, tc.expected, tc.conf)
 		})
 	}
 }
