@@ -3,7 +3,6 @@ import { init, wrap, unwrap } from '../src/wrapper';
 import {
   context,
   createContextKey,
-  diag,
   logs,
   metrics,
   propagation,
@@ -176,6 +175,11 @@ describe('wrapper', async () => {
   });
 
   describe('configure hooks', () => {
+    const idGenerator = {
+      generateTraceId: () => 'f'.repeat(32),
+      generateSpanId: () => 'e'.repeat(16),
+    };
+
     afterEach(() => {
       delete (global as any).configureTracer;
       delete (global as any).configureMeter;
@@ -219,7 +223,7 @@ describe('wrapper', async () => {
       );
     });
 
-    it('keep env exporters and baseResource when configureSdkRegistration sets contextManager', async () => {
+    it('keep env exporters and tracer options when configureSdkRegistration sets contextManager', async () => {
       process.env.OTEL_TRACES_EXPORTER = 'console';
       process.env.OTEL_METRICS_EXPORTER = 'none';
       process.env.OTEL_LOGS_EXPORTER = 'none';
@@ -238,6 +242,7 @@ describe('wrapper', async () => {
       global.configureTracer = config => ({
         ...config,
         resource: resourceFromAttributes({ 'test.legacy': 'kept' }),
+        idGenerator,
         spanProcessors: [new SimpleSpanProcessor({ exporter })],
       });
       await wrap();
@@ -245,6 +250,7 @@ describe('wrapper', async () => {
       trace.getTracer('test').startSpan('resource-span').end();
       const [span] = exporter.getFinishedSpans();
       assert.strictEqual(span.resource.attributes['test.legacy'], 'kept');
+      assert.strictEqual(span.spanContext().traceId, 'f'.repeat(32));
     });
 
     it('merge the resource from configureTracer with the detected one', async () => {
@@ -436,27 +442,19 @@ describe('wrapper', async () => {
       assert.deepEqual(finishedSpan.attributes, { first: 'kept' });
     });
 
-    it('warn and ignore idGenerator from configureTracer', async () => {
-      const warnStub = stub(diag, 'warn');
-      try {
-        const exporter = new InMemorySpanExporter();
-        global.configureTracer = config => ({
-          ...config,
-          idGenerator: {
-            generateTraceId: () => 'f'.repeat(32),
-            generateSpanId: () => 'e'.repeat(16),
-          },
-          spanProcessors: [new SimpleSpanProcessor({ exporter })],
-        });
-        await wrap();
+    it('use the idGenerator from configureTracer', async () => {
+      const exporter = new InMemorySpanExporter();
+      global.configureTracer = config => ({
+        ...config,
+        idGenerator,
+        spanProcessors: [new SimpleSpanProcessor({ exporter })],
+      });
+      await wrap();
 
-        assert.strictEqual(warnStub.calledOnce, true);
-        trace.getTracer('test').startSpan('span').end();
-        const [span] = exporter.getFinishedSpans();
-        assert.notStrictEqual(span.spanContext().traceId, 'f'.repeat(32));
-      } finally {
-        warnStub.restore();
-      }
+      trace.getTracer('test').startSpan('span').end();
+      const [span] = exporter.getFinishedSpans();
+      assert.strictEqual(span.spanContext().traceId, 'f'.repeat(32));
+      assert.strictEqual(span.spanContext().spanId, 'e'.repeat(16));
     });
 
     it('let configureMeter add to readers from configureSdk', async () => {
@@ -535,16 +533,18 @@ describe('wrapper', async () => {
       assert.deepEqual(exporter.getFinishedSpans(), []);
     });
 
-    it('keep the baseResource and spanLimits configureTracer leaves out', async () => {
+    it('keep the tracer options configureTracer leaves out', async () => {
       const exporter = new InMemorySpanExporter();
       global.configureSdk = config => ({
         ...config,
         baseResource: resourceFromAttributes({ 'test.sdk': 'kept' }),
         spanLimits: { attributeCountLimit: 1 },
+        idGenerator,
       });
-      global.configureTracer = () => ({
-        spanProcessors: [new SimpleSpanProcessor({ exporter })],
-      });
+      global.configureTracer = config => {
+        assert.strictEqual(config.idGenerator, idGenerator);
+        return { spanProcessors: [new SimpleSpanProcessor({ exporter })] };
+      };
       await wrap();
 
       const span = trace.getTracer('test').startSpan('span');
@@ -552,6 +552,7 @@ describe('wrapper', async () => {
       span.setAttribute('second', 'dropped');
       span.end();
       const [finishedSpan] = exporter.getFinishedSpans();
+      assert.strictEqual(finishedSpan.spanContext().traceId, 'f'.repeat(32));
       assert.strictEqual(finishedSpan.resource.attributes['test.sdk'], 'kept');
       assert.deepEqual(finishedSpan.attributes, { first: 'kept' });
     });

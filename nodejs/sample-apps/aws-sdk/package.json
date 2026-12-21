@@ -35,7 +35,7 @@
     "README.md"
   ],
   "devDependencies": {
-    "@aws-sdk/client-sts": "3.1189.0",
+    "@aws-sdk/client-sts": "3.1193.0",
     "@types/node": "25.9.13",
     "aws-cdk-lib": "2.279.0",
     "bestzip": "4.0.5",

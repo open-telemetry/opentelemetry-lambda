@@ -12,6 +12,14 @@ on:
         required: false
         default: false
         type: boolean
+      collector-prebuilt:
+        description: 'The collector layer was already built earlier in the run (as opentelemetry-collector-layer-<architecture>.zip), so the e2e tests are run against it'
+        required: false
+        default: false
+        type: boolean
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN:
+        required: false
 
 permissions:
   contents: read
@@ -23,3 +31,22 @@ jobs:
     with:
       working-directory: ${{ inputs.working-directory }}
       upload-artifact: ${{ inputs.upload-artifact }}
+
+  e2e:
+    name: E2E [${{ matrix.architecture }}]
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+    permissions:
+      contents: read
+      id-token: write
+    uses: $/.github/workflows/e2e-testing.yml
+    with:
+      working-directory: ${{ inputs.working-directory }}
+      architecture: ${{ matrix.architecture }}
+      use-existing-layer-artifact: true
+      collector-prebuilt: ${{ inputs.collector-prebuilt }}
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
