@@ -53,7 +53,10 @@ func main() {
 	ctx := context.Background()
 	_, extensionID, enableListener := awslambdaprovider.Register(ctx, logger)
 
-	factories, _ := lambdacomponents.Components(extensionID)
+	factories, err := lambdacomponents.Components(extensionID)
+	if err != nil {
+		logger.Fatal("Cannot create components", zap.Error(err))
+	}
 	lambdaCollector := collector.NewCollector(logger, factories, Version)
 
 	ctx, lm := lifecycle.NewManager(ctx, logger, lambdaCollector, startTime, extensionID, enableListener)
