@@ -49,7 +49,7 @@ func NewClient(logger *zap.Logger) *Client {
 	}
 }
 
-func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensionID string, listenerURI string) (string, error) {
+func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensionID, listenerURI string) (string, error) {
 	bufferingConfig := BufferingCfg{
 		MaxItems:  1000,
 		MaxBytes:  256 * 1024,
@@ -69,8 +69,8 @@ func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensio
 			EventTypes:    eventTypes,
 			BufferingCfg:  bufferingConfig,
 			Destination:   destination,
-		})
-
+		},
+	)
 	if err != nil {
 		return "", fmt.Errorf("failed to marshal SubscribeRequest: %w", err)
 	}
@@ -105,7 +105,7 @@ func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensio
 }
 
 func httpPutWithHeaders(ctx context.Context, client *http.Client, url string, data []byte, headers map[string]string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, "PUT", url, bytes.NewBuffer(data))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, url, bytes.NewBuffer(data))
 	if err != nil {
 		return nil, err
 	}

@@ -31,10 +31,7 @@ import (
 
 func withEnv(t *testing.T, key, value string) {
 	t.Helper()
-	require.NoError(t, os.Setenv(key, value))
-	t.Cleanup(func() {
-		require.NoError(t, os.Unsetenv(key))
-	})
+	t.Setenv(key, value)
 }
 
 func setupListener(t *testing.T) (*Listener, string) {
@@ -93,7 +90,7 @@ func (b *TestEventBuilder) PlatformStart() Event {
 	return Event{
 		Type: "platform.start",
 		Time: b.timestamp.Format(time.RFC3339),
-		Record: map[string]interface{}{
+		Record: map[string]any{
 			"requestId": b.requestID,
 			"version":   "$LATEST",
 		},
@@ -104,7 +101,7 @@ func (b *TestEventBuilder) PlatformRuntimeDone() Event {
 	return Event{
 		Type: "platform.runtimeDone",
 		Time: b.timestamp.Format(time.RFC3339),
-		Record: map[string]interface{}{
+		Record: map[string]any{
 			"requestId": b.requestID,
 			"status":    "success",
 		},
@@ -115,7 +112,7 @@ func (b *TestEventBuilder) FunctionLog(logLevel, message string) Event {
 	return Event{
 		Type: "function",
 		Time: b.timestamp.Format(time.RFC3339),
-		Record: map[string]interface{}{
+		Record: map[string]any{
 			"requestId": b.requestID,
 			"type":      logLevel,
 			"message":   message,
@@ -164,10 +161,7 @@ func TestListenOnAddress(t *testing.T) {
 			require.NoError(t, os.Unsetenv("AWS_SAM_LOCAL"))
 
 			if test.setEnv {
-				require.NoError(t, os.Setenv("AWS_SAM_LOCAL", test.envValue))
-				defer func() {
-					require.NoError(t, os.Unsetenv("AWS_SAM_LOCAL"))
-				}()
+				t.Setenv("AWS_SAM_LOCAL", test.envValue)
 			}
 
 			addr := listenOnAddress()
@@ -178,7 +172,7 @@ func TestListenOnAddress(t *testing.T) {
 
 func TestListener_StartAndShutdown(t *testing.T) {
 	listener, address := setupListener(t)
-	require.NotEqual(t, address, "", "Start() should not return an empty address")
+	require.NotEmpty(t, address, "Start() should not return an empty address")
 	require.True(t, strings.HasPrefix(address, "http://"), "Address should start with http://")
 	require.NotNil(t, listener.httpServer, "httpServer should not be nil")
 
@@ -260,7 +254,7 @@ func TestListener_httpHandler_InvalidJSON(t *testing.T) {
 	require.NoError(t, resp.Body.Close(), "Failed to close response body")
 
 	time.Sleep(50 * time.Millisecond)
-	require.Equal(t, listener.queue.Len(), int64(0), "Queue should be empty after invalid JSON")
+	require.Equal(t, int64(0), listener.queue.Len(), "Queue should be empty after invalid JSON")
 }
 
 func TestListener_Wait_Success(t *testing.T) {
@@ -302,7 +296,7 @@ func TestListener_Wait_Success(t *testing.T) {
 
 			waitDone := make(chan error, 1)
 			go func() {
-				ctx := context.Background()
+				ctx := t.Context()
 				waitDone <- listener.Wait(ctx, "target-request")
 			}()
 
@@ -323,7 +317,7 @@ func TestListener_Wait_ContextCanceled(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	listener := NewListener(logger)
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
 	err := listener.Wait(ctx, "any-req")
