@@ -99,7 +99,7 @@ func TestHistogramMetricBuilder_AppendDataPoint(t *testing.T) {
 			assert.Equal(t, startTime, dp.StartTimestamp())
 			assert.Equal(t, timestamp, dp.Timestamp())
 			assert.Equal(t, uint64(1), dp.Count())
-			assert.InDelta(t, tt.value, dp.Sum(), 0.0001)
+			assert.InDelta(t, tt.value, dp.Sum(), 0.000)
 
 			assert.Equal(t, len(tt.builder.bounds), dp.ExplicitBounds().Len())
 			assert.Equal(t, len(tt.builder.bounds)+1, dp.BucketCounts().Len())
@@ -798,17 +798,17 @@ func TestHistogramMetricBuilder_AggregationTemporality(t *testing.T) {
 
 		dp1 := scopeMetrics.Metrics().At(0).Histogram().DataPoints().At(0)
 		assert.Equal(t, uint64(1), dp1.Count())
-		assert.InDelta(t, 2.0, dp1.Sum(), 0.0001)
+		assert.InDelta(t, 2.0, dp1.Sum(), 0.000)
 		assert.Equal(t, startTime, dp1.StartTimestamp())
 
 		dp2 := scopeMetrics.Metrics().At(1).Histogram().DataPoints().At(0)
 		assert.Equal(t, uint64(2), dp2.Count())
-		assert.InDelta(t, 5.0, dp2.Sum(), 0.0001)
+		assert.InDelta(t, 5.0, dp2.Sum(), 0.000)
 		assert.Equal(t, startTime, dp2.StartTimestamp())
 
 		dp3 := scopeMetrics.Metrics().At(2).Histogram().DataPoints().At(0)
 		assert.Equal(t, uint64(3), dp3.Count())
-		assert.InDelta(t, 12.0, dp3.Sum(), 0.0001)
+		assert.InDelta(t, 12.0, dp3.Sum(), 0.000)
 		assert.Equal(t, startTime, dp3.StartTimestamp())
 	})
 
@@ -846,17 +846,17 @@ func TestHistogramMetricBuilder_AggregationTemporality(t *testing.T) {
 
 		dp1 := scopeMetrics.Metrics().At(0).Histogram().DataPoints().At(0)
 		assert.Equal(t, uint64(2), dp1.Count())
-		assert.InDelta(t, 5.0, dp1.Sum(), 0.0001)
+		assert.InDelta(t, 5.0, dp1.Sum(), 0.000)
 		assert.Equal(t, startTime, dp1.StartTimestamp())
 
 		dp2 := scopeMetrics.Metrics().At(1).Histogram().DataPoints().At(0)
 		assert.Equal(t, uint64(1), dp2.Count())
-		assert.InDelta(t, 7.0, dp2.Sum(), 0.0001)
+		assert.InDelta(t, 7.0, dp2.Sum(), 0.000)
 		assert.Equal(t, ts1, dp2.StartTimestamp())
 
 		dp3 := scopeMetrics.Metrics().At(2).Histogram().DataPoints().At(0)
 		assert.Equal(t, uint64(2), dp3.Count())
-		assert.InDelta(t, 9.5, dp3.Sum(), 0.0001)
+		assert.InDelta(t, 9.5, dp3.Sum(), 0.000)
 		assert.Equal(t, ts2, dp3.StartTimestamp())
 	})
 
