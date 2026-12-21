@@ -372,9 +372,6 @@ linters:
     testifylint:
       disable:
         - encoded-compare # has false positives that cannot be fixed with testifylint-fix
-        - float-compare
-        - require-error
-        - suite-subtest-run
 
       enable-all: true
 
