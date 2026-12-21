@@ -8,7 +8,6 @@ on:
   pull_request:
     paths:
       - '.github/workflows/release-layer-collector.yml'
-      - 'collector/release-drafter.yml'
     branches:
       - main
 

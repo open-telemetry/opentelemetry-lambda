@@ -1,0 +1,66 @@
+name: "Create GitHub Release"
+
+on:
+  workflow_call:
+    inputs:
+      dry-run:
+        description: 'Generate release notes without creating a release'
+        required: false
+        default: true
+        type: boolean
+      working-directory:
+        description: 'Directory containing release-drafter.yml'
+        required: true
+        type: string
+      artifact-path:
+        description: 'Name of the layer zip file and its workflow artifact'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  create-release:
+    permissions:
+      contents: write
+      pull-requests: read # release drafter reads merged pull requests
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact-path }}
+
+      - uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
+        id: notes
+        with:
+          config-name: /${{ inputs.working-directory }}/release-drafter.yml
+          commitish: ${{ github.event.pull_request.head.sha || github.sha }}
+          dry-run: true
+
+      - name: Prepare release notes
+        id: release-notes
+        env:
+          NOTES: ${{ steps.notes.outputs.body }}
+          VERSION: ${{ steps.notes.outputs.resolved_version }}
+        run: |
+          notes="$NOTES"
+          # Layer ARNs use the version with underscores, e.g. 0_26_0
+          notes="${notes//LAYER_VERSION/${VERSION//./_}}"
+          echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
+          echo "$notes" >> "$GITHUB_STEP_SUMMARY"
+          delimiter="$(openssl rand -hex 16)"
+          {
+            echo "body<<${delimiter}"
+            echo "$notes"
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
+        if: ${{ !inputs.dry-run && startsWith(github.ref, 'refs/tags/') }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          body: ${{ steps.release-notes.outputs.body }}
+          files: ${{ inputs.artifact-path }}
