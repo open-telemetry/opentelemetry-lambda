@@ -80,8 +80,9 @@ func (s *Listener) Start() (string, error) {
 	s.logger.Info("Listening for requests", zap.String("address", address))
 	mux := http.NewServeMux()
 	s.httpServer = &http.Server{
-		Addr:    address,
-		Handler: mux,
+		Addr:              address,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
 	}
 	mux.HandleFunc("/", s.httpHandler)
 
