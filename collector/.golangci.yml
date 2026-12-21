@@ -111,14 +111,6 @@ linters:
         path: ^(internal/lifecycle|receiver/telemetryapireceiver)/
         text: "^shadow:"
       - linters:
-          - gocritic
-          - gofumpt
-          - modernize
-          - revive
-          - testifylint
-          - usetesting
-        path: ^confmap/converter/disablequeuedretryconverter/
-      - linters:
           - forbidigo
           - forcetypeassert
           - gocritic
