@@ -5,7 +5,7 @@ requires-python = ">=3.11"
 
 [dependency-groups]
 lint = [
-    "pylint==4.2.0",
+    "pylint==4.2.1",
 ]
 
 [tool.uv]
