@@ -172,6 +172,98 @@ func TestPairingByInvocationID(t *testing.T) {
 	}
 }
 
+// TestInvocationSpanMarkedColdstart covers instrumentations that mark the first invocation span
+// with faas.coldstart in addition to its invocation ID. That span belongs to its own trace and must
+// not be held back as the cold start span and merged into the next invocation's trace.
+func TestInvocationSpanMarkedColdstart(t *testing.T) {
+	c := newColdstartProcessor(
+		nil,
+		nil,
+		processortest.NewNopSettings(Type),
+	)
+
+	first := ptrace.NewTraces()
+	rs := first.ResourceSpans().AppendEmpty()
+	rs.Resource().Attributes().PutStr("resource-attr", "faas-execution")
+	ss := rs.ScopeSpans().AppendEmpty()
+	ss.Scope().SetName("app/execution")
+	span := ss.Spans().AppendEmpty()
+	firstTraceID := getTraceID()
+	span.SetTraceID(firstTraceID)
+	span.Attributes().PutBool("faas.coldstart", true)
+	span.Attributes().PutStr("faas.invocation_id", "first-invocation")
+
+	expectedFirst := ptrace.NewTraces()
+	first.CopyTo(expectedFirst)
+
+	output, err := c.processTraces(t.Context(), first)
+	require.NoError(t, err)
+	require.NoError(t, compareTraces(expectedFirst, output))
+	require.False(t, c.reported)
+
+	second := ptrace.NewTraces()
+	rs = second.ResourceSpans().AppendEmpty()
+	rs.Resource().Attributes().PutStr("resource-attr", "faas-execution")
+	ss = rs.ScopeSpans().AppendEmpty()
+	ss.Scope().SetName("app/execution")
+	span = ss.Spans().AppendEmpty()
+	span.SetTraceID(getTraceID())
+	span.Attributes().PutStr("faas.invocation_id", "second-invocation")
+
+	expectedSecond := ptrace.NewTraces()
+	second.CopyTo(expectedSecond)
+
+	output, err = c.processTraces(t.Context(), second)
+	require.NoError(t, err)
+	require.NoError(t, compareTraces(expectedSecond, output))
+	require.False(t, c.reported)
+}
+
+// TestInvocationSpanMarkedColdstartPairsWithInitSpan verifies that an invocation span marked with
+// faas.coldstart is still recorded as the execution span, so a later init span can be paired with it.
+func TestInvocationSpanMarkedColdstartPairsWithInitSpan(t *testing.T) {
+	c := newColdstartProcessor(
+		nil,
+		nil,
+		processortest.NewNopSettings(Type),
+	)
+
+	executionTraceID := getTraceID()
+	invocation := ptrace.NewTraces()
+	rs := invocation.ResourceSpans().AppendEmpty()
+	rs.Resource().Attributes().PutStr("resource-attr", "faas-execution")
+	ss := rs.ScopeSpans().AppendEmpty()
+	ss.Scope().SetName("app/execution")
+	span := ss.Spans().AppendEmpty()
+	span.SetTraceID(executionTraceID)
+	span.Attributes().PutBool("faas.coldstart", true)
+	span.Attributes().PutStr("faas.invocation_id", "first-invocation")
+
+	output, err := c.processTraces(t.Context(), invocation)
+	require.NoError(t, err)
+	require.Equal(t, 1, output.SpanCount())
+	require.Equal(t, executionTraceID, output.ResourceSpans().At(0).ScopeSpans().At(0).Spans().At(0).TraceID())
+	require.False(t, c.reported)
+
+	initTraces := ptrace.NewTraces()
+	initSpan := initTraces.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
+	initSpan.SetTraceID(getTraceID())
+	initSpan.Attributes().PutBool("faas.coldstart", true)
+	initSpan.Attributes().PutBool("faas.initialization", true)
+
+	output, err = c.processTraces(t.Context(), initTraces)
+	require.NoError(t, err)
+	require.True(t, c.reported)
+	require.Equal(t, 1, output.SpanCount())
+
+	pairedSpan := output.ResourceSpans().At(0).ScopeSpans().At(0).Spans().At(0)
+	require.Equal(t, executionTraceID, pairedSpan.TraceID())
+	attr, ok := output.ResourceSpans().At(0).Resource().Attributes().Get("resource-attr")
+	require.True(t, ok)
+	require.Equal(t, "faas-execution", attr.AsString())
+	require.Equal(t, "app/execution", output.ResourceSpans().At(0).ScopeSpans().At(0).Scope().Name())
+}
+
 func TestMultipleProcessTraces(t *testing.T) {
 	c := newColdstartProcessor(
 		nil,

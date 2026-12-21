@@ -66,21 +66,11 @@ func (p *coldstartProcessor) processTraces(_ context.Context, td ptrace.Traces) 
 				if p.reported {
 					return false
 				}
-				if attr, ok := span.Attributes().Get(string(semconv.FaaSColdstartKey)); ok && attr.Bool() {
-					if p.faasExecution == nil {
-						sp := ptrace.NewSpan()
-						p.coldstartSpan = &sp
-						span.CopyTo(*p.coldstartSpan)
-						return true
-					}
-					p.faasExecution.scope.CopyTo(scope)
-					p.faasExecution.resource.CopyTo(resource)
-					span.SetParentSpanID(p.faasExecution.span.ParentSpanID())
-					span.SetTraceID(p.faasExecution.span.TraceID())
-					p.reported = true
-					return false
-				}
 				if _, ok := faasInvocationID(span); ok {
+					// A span with an invocation ID is an execution span even when it also
+					// carries faas.coldstart. Instrumentations mark the first invocation's
+					// span with faas.coldstart, so treating it as the cold start span would
+					// remove the invocation span from its trace.
 					if p.coldstartSpan == nil {
 						p.faasExecution = &faasExecution{
 							span:     ptrace.NewSpan(),
@@ -99,6 +89,21 @@ func (p *coldstartProcessor) processTraces(_ context.Context, td ptrace.Traces) 
 						p.reported = true
 						p.coldstartSpan = nil
 					}
+					return false
+				}
+				if attr, ok := span.Attributes().Get(string(semconv.FaaSColdstartKey)); ok && attr.Bool() {
+					if p.faasExecution == nil {
+						sp := ptrace.NewSpan()
+						p.coldstartSpan = &sp
+						span.CopyTo(*p.coldstartSpan)
+						return true
+					}
+					p.faasExecution.scope.CopyTo(scope)
+					p.faasExecution.resource.CopyTo(resource)
+					span.SetParentSpanID(p.faasExecution.span.ParentSpanID())
+					span.SetTraceID(p.faasExecution.span.TraceID())
+					p.reported = true
+					return false
 				}
 				return false
 			})
