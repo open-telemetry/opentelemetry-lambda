@@ -28,9 +28,7 @@ import (
 
 const accountIDSymlinkPath = "/tmp/.otel-aws-account-id"
 
-var (
-	extensionName = filepath.Base(os.Args[0]) // extension name has to match the filename
-)
+var extensionName = filepath.Base(os.Args[0]) // extension name has to match the filename
 
 // Register registers the extension with the Lambda Extensions API for the
 // events the init type needs and writes the account ID symlink. It returns the

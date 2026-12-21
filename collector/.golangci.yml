@@ -119,10 +119,6 @@ linters:
           - usetesting
         path: ^confmap/converter/disablequeuedretryconverter/
       - linters:
-          - gofumpt
-          - usetesting
-        path: ^confmap/provider/awslambdaprovider/
-      - linters:
           - forbidigo
           - forcetypeassert
           - gocritic
