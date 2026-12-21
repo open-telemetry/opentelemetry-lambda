@@ -126,7 +126,7 @@ func (r *telemetryAPIReceiver) Start(ctx context.Context, host component.Host) e
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", r.httpHandler)
-	r.httpServer = &http.Server{Addr: address, Handler: mux}
+	r.httpServer = &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		err := r.httpServer.Serve(listener)
 		if !errors.Is(err, http.ErrServerClosed) {

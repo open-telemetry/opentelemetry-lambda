@@ -133,7 +133,6 @@ linters:
         path: ^main\.go$
       - linters:
           - forbidigo
-          - gosec
           - revive
           - unparam
         path: ^receiver/telemetryapireceiver/
