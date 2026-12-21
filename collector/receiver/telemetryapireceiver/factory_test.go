@@ -34,7 +34,7 @@ func TestNewFactory(t *testing.T) {
 			desc: "creates a new factory with correct type",
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
-				require.EqualValues(t, "telemetryapi", factory.Type().String())
+				require.Equal(t, "telemetryapi", factory.Type().String())
 			},
 		},
 		{

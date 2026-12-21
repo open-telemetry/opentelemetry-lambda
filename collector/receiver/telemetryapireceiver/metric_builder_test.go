@@ -506,13 +506,13 @@ func TestHistogramMetricBuilder_CumulativeDataPoints(t *testing.T) {
 		scopeMetrics := rm.ScopeMetrics().AppendEmpty()
 
 		baseTime := time.Now()
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			ts := pcommon.NewTimestampFromTime(baseTime.Add(time.Duration(i) * time.Second))
 			builder.Record(float64(i) * 0.1)
 			builder.AppendDataPoints(scopeMetrics, ts)
 		}
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			dp := scopeMetrics.Metrics().At(i).Histogram().DataPoints().At(0)
 			assert.Equal(t, startTime, dp.StartTimestamp())
 		}
@@ -624,13 +624,13 @@ func TestCounterMetricBuilder_CumulativeDataPoints(t *testing.T) {
 		scopeMetrics := rm.ScopeMetrics().AppendEmpty()
 
 		baseTime := time.Now()
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			ts := pcommon.NewTimestampFromTime(baseTime.Add(time.Duration(i) * time.Second))
 			builder.Add(int64(i + 1))
 			builder.AppendDataPoints(scopeMetrics, ts)
 		}
 
-		for i := 0; i < 3; i++ {
+		for i := range 3 {
 			dp := scopeMetrics.Metrics().At(i).Sum().DataPoints().At(0)
 			assert.Equal(t, startTime, dp.StartTimestamp())
 		}

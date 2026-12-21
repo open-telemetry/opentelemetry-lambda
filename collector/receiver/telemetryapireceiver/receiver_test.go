@@ -74,7 +74,7 @@ func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
 	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 	require.NoError(t, err)
 	for i := 1; i <= 4; i++ {
-		request := httptest.NewRequest(http.MethodPost, "/", nil)
+		request := httptest.NewRequest(http.MethodPost, "/", http.NoBody)
 		request.Body = errorReadCloser{}
 		response := httptest.NewRecorder()
 		r.httpHandler(response, request)
@@ -91,7 +91,7 @@ func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
 	r.httpHandler(response, request)
 	require.Equal(t, http.StatusOK, response.Code)
 
-	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request = httptest.NewRequest(http.MethodPost, "/", http.NoBody)
 	request.Body = errorReadCloser{}
 	response = httptest.NewRecorder()
 	r.httpHandler(response, request)
@@ -112,7 +112,7 @@ func TestListenOnAddress(t *testing.T) {
 			desc: "listen on address without AWS_SAM_LOCAL env variable",
 			testFunc: func(t *testing.T) {
 				addr := listenOnAddress()
-				require.EqualValues(t, "sandbox.localdomain", addr)
+				require.Equal(t, "sandbox.localdomain", addr)
 			},
 		},
 		{
@@ -120,7 +120,7 @@ func TestListenOnAddress(t *testing.T) {
 			testFunc: func(t *testing.T) {
 				t.Setenv("AWS_SAM_LOCAL", "true")
 				addr := listenOnAddress()
-				require.EqualValues(t, "", addr)
+				require.Empty(t, addr)
 			},
 		},
 	}
@@ -325,7 +325,7 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 	expectedTS := pcommon.NewTimestampFromTime(expected)
 
 	sm := c.metricBatches[0].ResourceMetrics().At(0).ScopeMetrics().At(0)
-	require.Greater(t, sm.Metrics().Len(), 0)
+	require.Positive(t, sm.Metrics().Len())
 	for i := 0; i < sm.Metrics().Len(); i++ {
 		m := sm.Metrics().At(i)
 		switch m.Type() {
@@ -374,7 +374,7 @@ func TestFlushMetricsIntervalDelayed(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
-	require.Len(t, c.metricBatches, 0)
+	require.Empty(t, c.metricBatches)
 
 	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
@@ -394,7 +394,7 @@ func TestShutdownFlushesMetrics(t *testing.T) {
 
 	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
-	require.Len(t, c.metricBatches, 0)
+	require.Empty(t, c.metricBatches)
 
 	err = r.Shutdown(t.Context())
 	require.NoError(t, err)
@@ -433,7 +433,7 @@ func TestFlushMetricsNoData(t *testing.T) {
 
 	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
-	require.Len(t, c.metricBatches, 0)
+	require.Empty(t, c.metricBatches)
 }
 
 func TestHandler(t *testing.T) {
@@ -547,7 +547,7 @@ func TestCreateLogs(t *testing.T) {
 		containsRequestId bool
 		requestId         string
 		severityNumber    plog.SeverityNumber
-		attributes        map[string]interface{}
+		attributes        map[string]any
 	}
 
 	testCases := []struct {
@@ -1180,7 +1180,7 @@ func TestCreateLogsWithLogReport(t *testing.T) {
 		expectedType       string
 		expectedTimestamp  string
 		expectedBody       string
-		expectedAttributes map[string]interface{}
+		expectedAttributes map[string]any
 		expectError        bool
 	}{
 		{
@@ -1446,7 +1446,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 		requestId       string
 		functionVersion string
 		eventType       string
-		record          map[string]interface{}
+		record          map[string]any
 		expected        string
 	}{
 		{
@@ -1454,7 +1454,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.start",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "START RequestId: test-request-id Version: $LATEST",
 		},
 		{
@@ -1462,7 +1462,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "$LATEST",
 			eventType:       "platform.start",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1470,7 +1470,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "",
 			eventType:       "platform.start",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1478,7 +1478,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "v1.0.0",
 			eventType:       "platform.runtimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "END RequestId: test-request-id Version: v1.0.0",
 		},
 		{
@@ -1486,7 +1486,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "v1.0.0",
 			eventType:       "platform.runtimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1494,7 +1494,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "",
 			eventType:       "platform.runtimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1502,8 +1502,8 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record: map[string]interface{}{
-				"metrics": map[string]interface{}{
+			record: map[string]any{
+				"metrics": map[string]any{
 					"durationMs":       100.5,
 					"billedDurationMs": 101.0,
 					"memorySizeMB":     128.0,
@@ -1517,9 +1517,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs":       100.5,
 					"billedDurationMs": 101.0,
 					"memorySizeMB":     128.0,
@@ -1533,9 +1533,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "timeout",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs":       100.5,
 					"billedDurationMs": 101.0,
 					"memorySizeMB":     128.0,
@@ -1549,7 +1549,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "REPORT RequestId: test-request-id",
 		},
 		{
@@ -1557,7 +1557,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersion":    "python:3.9",
 				"runtimeVersionArn": "arn:aws:lambda:us-east-1::runtime:python:3.9",
 			},
@@ -1568,7 +1568,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersion": "nodejs:18",
 			},
 			expected: "INIT_START Runtime Version: nodejs:18 Runtime Version ARN: ",
@@ -1578,7 +1578,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersionArn": "arn:aws:lambda:us-east-1::runtime:go:1.x",
 			},
 			expected: "INIT_START Runtime Version:  Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:go:1.x",
@@ -1588,7 +1588,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1596,7 +1596,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
 			},
 			expected: "INIT_RUNTIME_DONE Status: success",
@@ -1606,7 +1606,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "failure",
 			},
 			expected: "INIT_RUNTIME_DONE Status: failure",
@@ -1616,7 +1616,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "",
 			},
 			expected: "",
@@ -1626,7 +1626,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1634,11 +1634,11 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"initializationType": "on-demand",
 				"phase":              "init",
 				"status":             "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 250.75,
 				},
 			},
@@ -1649,11 +1649,11 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"initializationType": "provisioned-concurrency",
 				"phase":              "init",
 				"status":             "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 100.0,
 				},
 			},
@@ -1664,7 +1664,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1672,7 +1672,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"initializationType": "on-demand",
 			},
 			expected: "INIT_REPORT Initialization Type: on-demand Phase:  Status:  Duration: 0.00 ms",
@@ -1682,7 +1682,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersion":    "python:3.9",
 				"runtimeVersionArn": "arn:aws:lambda:us-east-1::runtime:python:3.9",
 			},
@@ -1693,7 +1693,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreStart",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1701,7 +1701,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
 			},
 			expected: "RESTORE_RUNTIME_DONE Status: success",
@@ -1711,7 +1711,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "",
 			},
 			expected: "",
@@ -1721,9 +1721,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 50.25,
 				},
 			},
@@ -1734,9 +1734,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 50.25,
 				},
 			},
@@ -1747,9 +1747,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 0.0,
 				},
 			},
@@ -1760,9 +1760,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status":  "success",
-				"metrics": map[string]interface{}{},
+				"metrics": map[string]any{},
 			},
 			expected: "",
 		},
@@ -1771,9 +1771,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.telemetrySubscription",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":  "my-extension",
-				"types": []interface{}{"platform", "function"},
+				"types": []any{"platform", "function"},
 			},
 			expected: "TELEMETRY: my-extension Subscribed Types: [platform function]",
 		},
@@ -1782,9 +1782,9 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.telemetrySubscription",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":  "",
-				"types": []interface{}{"platform"},
+				"types": []any{"platform"},
 			},
 			expected: "",
 		},
@@ -1793,10 +1793,10 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.extension",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":   "my-extension",
 				"state":  "Ready",
-				"events": []interface{}{"INVOKE", "SHUTDOWN"},
+				"events": []any{"INVOKE", "SHUTDOWN"},
 			},
 			expected: "EXTENSION Name: my-extension State: Ready Events: [INVOKE SHUTDOWN]",
 		},
@@ -1805,10 +1805,10 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.extension",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":   "",
 				"state":  "Ready",
-				"events": []interface{}{"INVOKE"},
+				"events": []any{"INVOKE"},
 			},
 			expected: "",
 		},
@@ -1817,7 +1817,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.logsDropped",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"droppedRecords": float64(10),
 				"droppedBytes":   float64(1024),
 				"reason":         "Consumer is too slow",
@@ -1829,7 +1829,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "",
 			functionVersion: "",
 			eventType:       "platform.logsDropped",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"droppedRecords": float64(10),
 				"droppedBytes":   float64(1024),
 				"reason":         "",
@@ -1841,7 +1841,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-id",
 			functionVersion: "v1",
 			eventType:       "platform.unknown",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
@@ -1849,7 +1849,7 @@ func TestCreatePlatformMessage(t *testing.T) {
 			requestId:       "test-id",
 			functionVersion: "v1",
 			eventType:       "function",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 	}

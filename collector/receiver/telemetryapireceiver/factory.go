@@ -33,8 +33,9 @@ const (
 )
 
 var (
-	Type                     = metadata.Type
-	errConfigNotTelemetryAPI = errors.New("config was not a Telemetry API receiver config")
+	Type                       = metadata.Type
+	errConfigNotTelemetryAPI   = errors.New("config was not a Telemetry API receiver config")
+	errNotTelemetryAPIReceiver = errors.New("shared component was not a Telemetry API receiver")
 )
 
 // NewFactory creates a new receiver factory
@@ -76,7 +77,11 @@ func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf c
 		t.extensionID = extensionID
 		return t
 	})
-	r.Unwrap().(*telemetryAPIReceiver).registerTracesConsumer(next)
+	tr, err := unwrapTelemetryAPIReceiver(r)
+	if err != nil {
+		return nil, err
+	}
+	tr.registerTracesConsumer(next)
 	return r, nil
 }
 
@@ -93,7 +98,11 @@ func createMetricsReceiver(ctx context.Context, params receiver.Settings, rConf 
 		t.extensionID = extensionID
 		return t
 	})
-	r.Unwrap().(*telemetryAPIReceiver).registerMetricsConsumer(next)
+	mr, err := unwrapTelemetryAPIReceiver(r)
+	if err != nil {
+		return nil, err
+	}
+	mr.registerMetricsConsumer(next)
 	return r, nil
 }
 
@@ -110,8 +119,20 @@ func createLogsReceiver(ctx context.Context, params receiver.Settings, rConf com
 		t.extensionID = extensionID
 		return t
 	})
-	r.Unwrap().(*telemetryAPIReceiver).registerLogsConsumer(next)
+	lr, err := unwrapTelemetryAPIReceiver(r)
+	if err != nil {
+		return nil, err
+	}
+	lr.registerLogsConsumer(next)
 	return r, nil
+}
+
+func unwrapTelemetryAPIReceiver(r *sharedcomponent.SharedComponent) (*telemetryAPIReceiver, error) {
+	t, ok := r.Unwrap().(*telemetryAPIReceiver)
+	if !ok {
+		return nil, errNotTelemetryAPIReceiver
+	}
+	return t, nil
 }
 
 var receivers = sharedcomponent.NewSharedComponents()

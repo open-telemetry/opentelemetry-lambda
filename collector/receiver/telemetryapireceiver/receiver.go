@@ -105,7 +105,11 @@ func (r *telemetryAPIReceiver) bindListener() (net.Listener, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	addr := fmt.Sprintf("%s:%d", listenerAddr, l.Addr().(*net.TCPAddr).Port)
+	tcpAddr, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		return nil, "", fmt.Errorf("unexpected listener address type %T", l.Addr())
+	}
+	addr := fmt.Sprintf("%s:%d", listenerAddr, tcpAddr.Port)
 	return l, addr, nil
 }
 
@@ -275,12 +279,10 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 			zap.String(string(semconv.ExceptionTypeKey), semanticErrorType(err)),
 			zap.Int(string(semconv.HTTPRequestBodySizeKey), len(body)),
 		}
-		var syntaxErr *json.SyntaxError
-		if errors.As(err, &syntaxErr) {
+		if syntaxErr, ok := errors.AsType[*json.SyntaxError](err); ok {
 			fields = append(fields, zap.Int64("json.decode.offset", syntaxErr.Offset))
 		} else {
-			var typeErr *json.UnmarshalTypeError
-			if errors.As(err, &typeErr) {
+			if typeErr, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
 				fields = append(fields, zap.Int64("json.decode.offset", typeErr.Offset))
 			}
 		}
@@ -317,7 +319,7 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 				r.logger.Info(fmt.Sprintf("Init end: %s", r.lastPlatformEndTime), zap.Any("event", el))
 			}
 
-			if len(r.lastPlatformStartTime) > 0 && len(r.lastPlatformEndTime) > 0 {
+			if r.lastPlatformStartTime != "" && r.lastPlatformEndTime != "" {
 				if record, ok := el.Record.(map[string]any); ok {
 					if td, err := r.createPlatformInitSpan(record, r.lastPlatformStartTime, r.lastPlatformEndTime); err == nil {
 						if r.nextTraces != nil {
@@ -395,7 +397,7 @@ func semanticErrorType(err error) string {
 	return t.String()
 }
 
-func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{}) string {
+func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]any) string {
 	if record != nil {
 		if requestId, ok := record["requestId"].(string); ok {
 			return requestId
@@ -469,11 +471,12 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 		case string(telemetryapi.PlatformRuntimeDone):
 			status, _ := record["status"].(string)
 
-			if status == telemetrySuccessStatus && r.metricsConfig.FaasInvocations.Enabled {
+			switch {
+			case status == telemetrySuccessStatus && r.metricsConfig.FaasInvocations.Enabled:
 				r.faaSMetricBuilders.invocationsMetric.Add(1)
-			} else if (status == telemetryFailureStatus || status == telemetryErrorStatus) && r.metricsConfig.FaasErrors.Enabled {
+			case (status == telemetryFailureStatus || status == telemetryErrorStatus) && r.metricsConfig.FaasErrors.Enabled:
 				r.faaSMetricBuilders.errorsMetric.Add(1)
-			} else if status == telemetryTimeoutStatus && r.metricsConfig.FaasTimeouts.Enabled {
+			case status == telemetryTimeoutStatus && r.metricsConfig.FaasTimeouts.Enabled:
 				r.faaSMetricBuilders.timeoutsMetric.Add(1)
 			}
 
@@ -513,7 +516,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			r.logger.Error("error parsing time", zap.Error(err))
 			return plog.Logs{}, err
 		}
-		if record, ok := el.Record.(map[string]interface{}); ok {
+		if record, ok := el.Record.(map[string]any); ok {
 			requestId := r.getRecordRequestId(record)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
@@ -600,7 +603,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 	return log, nil
 }
 
-func createPlatformMessage(requestId, functionVersion, eventType string, record map[string]interface{}) string {
+func createPlatformMessage(requestId, functionVersion, eventType string, record map[string]any) string {
 	switch eventType {
 	case string(telemetryapi.PlatformStart):
 		if requestId != "" && functionVersion != "" {
@@ -629,7 +632,7 @@ func createPlatformMessage(requestId, functionVersion, eventType string, record 
 		status, _ := record["status"].(string)
 		var durationMs float64
 		durationOk := false
-		if metrics, ok := record["metrics"].(map[string]interface{}); ok {
+		if metrics, ok := record["metrics"].(map[string]any); ok {
 			durationMs, durationOk = metrics["durationMs"].(float64)
 		}
 		if initType != "" || phase != "" || status != "" || durationOk {
@@ -650,7 +653,7 @@ func createPlatformMessage(requestId, functionVersion, eventType string, record 
 		status, _ := record["status"].(string)
 		var durationMs float64
 		durationOk := false
-		if metrics, ok := record["metrics"].(map[string]interface{}); ok {
+		if metrics, ok := record["metrics"].(map[string]any); ok {
 			durationMs, durationOk = metrics["durationMs"].(float64)
 		}
 		if status != "" && durationOk {
@@ -658,14 +661,14 @@ func createPlatformMessage(requestId, functionVersion, eventType string, record 
 		}
 	case string(telemetryapi.PlatformTelemetrySubscription):
 		name, _ := record["name"].(string)
-		types, _ := record["types"].([]interface{})
+		types, _ := record["types"].([]any)
 		if name != "" {
 			return fmt.Sprintf(platformTelemetrySubscriptionLogFmt, name, types)
 		}
 	case string(telemetryapi.PlatformExtension):
 		name, _ := record["name"].(string)
 		state, _ := record["state"].(string)
-		events, _ := record["events"].([]interface{})
+		events, _ := record["events"].([]any)
 		if name != "" {
 			return fmt.Sprintf(platformExtensionLogFmt, name, state, events)
 		}
@@ -686,13 +689,13 @@ func createPlatformMessage(requestId, functionVersion, eventType string, record 
 	return ""
 }
 
-func createPlatformReportMessage(requestId string, record map[string]interface{}) string {
+func createPlatformReportMessage(requestId string, record map[string]any) string {
 	if requestId == "" {
 		return ""
 	}
 
 	message := fmt.Sprintf(platformReportLogFmt, requestId)
-	metrics, ok := record["metrics"].(map[string]interface{})
+	metrics, ok := record["metrics"].(map[string]any)
 	if !ok {
 		return message
 	}

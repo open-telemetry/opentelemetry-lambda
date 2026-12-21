@@ -142,12 +142,8 @@ linters:
           - depguard
           - exhaustive
           - forbidigo
-          - forcetypeassert
-          - gocritic
           - gosec
-          - modernize
           - revive
-          - testifylint
           - unparam
         path: ^receiver/telemetryapireceiver/
 

@@ -158,7 +158,7 @@ func TestHistogramMetricBuilder_RecordWithAttributes(t *testing.T) {
 			pmetric.AggregationTemporalityCumulative,
 		)
 
-		for i := 0; i < 5; i++ {
+		for i := range 5 {
 			attrs := pcommon.NewMap()
 			attrs.PutStr("operation", "process")
 			builder.RecordWithAttributes(float64(i+1), attrs)
