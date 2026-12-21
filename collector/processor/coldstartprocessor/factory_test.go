@@ -15,7 +15,6 @@
 package coldstartprocessor // import "github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor"
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -32,7 +31,7 @@ func TestNewFactory(t *testing.T) {
 			desc: "creates a new factory with correct type",
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
-				require.EqualValues(t, "coldstart", factory.Type().String())
+				require.Equal(t, "coldstart", factory.Type().String())
 			},
 		},
 		{
@@ -41,7 +40,7 @@ func TestNewFactory(t *testing.T) {
 				factory := NewFactory()
 				cfg := factory.CreateDefaultConfig()
 				_, err := factory.CreateTraces(
-					context.Background(),
+					t.Context(),
 					processortest.NewNopSettings(Type),
 					cfg,
 					consumertest.NewNop(),
@@ -54,7 +53,7 @@ func TestNewFactory(t *testing.T) {
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
 				_, err := factory.CreateTraces(
-					context.Background(),
+					t.Context(),
 					processortest.NewNopSettings(Type),
 					nil,
 					consumertest.NewNop(),

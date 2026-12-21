@@ -147,15 +147,6 @@ linters:
         path: ^main\.go$
       - linters:
           - depguard
-          - gofumpt
-          - revive
-          - testifylint
-          - unparam
-          - usetesting
-          - whitespace
-        path: ^processor/coldstartprocessor/
-      - linters:
-          - depguard
           - exhaustive
           - forbidigo
           - forcetypeassert

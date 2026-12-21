@@ -15,10 +15,7 @@
 package coldstartprocessor // import "github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor"
 
 import (
-	"context"
 	crand "crypto/rand"
-	"encoding/binary"
-	"math/rand"
 	"testing"
 
 	"github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatatest/ptracetest"
@@ -27,7 +24,6 @@ import (
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/processor/processorhelper"
 	"go.opentelemetry.io/collector/processor/processortest"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 )
 
 func TestProcessor(t *testing.T) {
@@ -50,7 +46,7 @@ func TestProcessor(t *testing.T) {
 			input: func() ptrace.Traces {
 				td := ptrace.NewTraces()
 				span := td.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
-				span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
+				span.Attributes().PutBool("faas.coldstart", true)
 				return td
 			}(),
 			expected:      ptrace.NewTraces(),
@@ -74,7 +70,7 @@ func TestProcessor(t *testing.T) {
 			input: func() ptrace.Traces {
 				td := ptrace.NewTraces()
 				span := td.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
-				span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
+				span.Attributes().PutBool("faas.coldstart", true)
 				span.Attributes().PutBool("faas.initialization", true)
 				addExecutionSpan(td, executionTraceID)
 				return td
@@ -98,7 +94,7 @@ func TestProcessor(t *testing.T) {
 				td := ptrace.NewTraces()
 				addExecutionSpan(td, executionTraceID)
 				span := td.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
-				span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
+				span.Attributes().PutBool("faas.coldstart", true)
 				span.Attributes().PutBool("faas.initialization", true)
 				return td
 			}(),
@@ -121,13 +117,12 @@ func TestProcessor(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			c, err := newColdstartProcessor(
+			c := newColdstartProcessor(
 				nil,
 				nil,
 				processortest.NewNopSettings(Type),
 			)
-			require.NoError(t, err)
-			td, err := c.processTraces(context.Background(), tc.input)
+			td, err := c.processTraces(t.Context(), tc.input)
 			require.Equal(t, tc.expectedError, err)
 
 			require.Equal(t, tc.reported, c.reported)
@@ -140,18 +135,17 @@ func TestProcessor(t *testing.T) {
 // renamed to faas.invocation_id in v1.19.0 and current instrumentations set only the new name, so a
 // cold start span must still be paired when the execution span carries it.
 func TestPairingByInvocationID(t *testing.T) {
-	c, err := newColdstartProcessor(
+	c := newColdstartProcessor(
 		nil,
 		nil,
 		processortest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 
 	// The cold start span arrives first and is held back until its execution span shows up.
 	input := ptrace.NewTraces()
 	span := input.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
-	span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
-	output, err := c.processTraces(context.Background(), input)
+	span.Attributes().PutBool("faas.coldstart", true)
+	output, err := c.processTraces(t.Context(), input)
 	require.ErrorIs(t, err, processorhelper.ErrSkipProcessingData)
 	require.Equal(t, 0, output.SpanCount())
 	require.False(t, c.reported)
@@ -164,9 +158,9 @@ func TestPairingByInvocationID(t *testing.T) {
 	ss.Scope().SetName("app/execution")
 	execSpan := ss.Spans().AppendEmpty()
 	execSpan.SetTraceID(executionTraceID)
-	execSpan.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), "af9d5aa4-a685-4c5f-a22b-444f80b3cc28")
+	execSpan.Attributes().PutStr("faas.invocation_id", "af9d5aa4-a685-4c5f-a22b-444f80b3cc28")
 
-	output, err = c.processTraces(context.Background(), input)
+	output, err = c.processTraces(t.Context(), input)
 	require.NoError(t, err)
 
 	// The held cold start span is released alongside the execution span and joins its trace.
@@ -179,17 +173,16 @@ func TestPairingByInvocationID(t *testing.T) {
 }
 
 func TestMultipleProcessTraces(t *testing.T) {
-	c, err := newColdstartProcessor(
+	c := newColdstartProcessor(
 		nil,
 		nil,
 		processortest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	expected := ptrace.NewTraces()
 	input := ptrace.NewTraces()
 	addExecutionSpan(input, getTraceID())
 	input.CopyTo(expected)
-	output, err := c.processTraces(context.Background(), input)
+	output, err := c.processTraces(t.Context(), input)
 	require.NoError(t, err)
 	require.NoError(t, compareTraces(expected, output))
 	require.False(t, c.reported)
@@ -197,10 +190,10 @@ func TestMultipleProcessTraces(t *testing.T) {
 	input = ptrace.NewTraces()
 	expected = ptrace.NewTraces()
 	span := input.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
-	span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
+	span.Attributes().PutBool("faas.coldstart", true)
 	span.Attributes().PutBool("faas.initialization", true)
 	input.CopyTo(expected)
-	output, err = c.processTraces(context.Background(), input)
+	output, err = c.processTraces(t.Context(), input)
 	require.NoError(t, err)
 	require.Equal(t, expected.SpanCount(), output.SpanCount())
 	require.Error(t, compareTraces(expected, output))
@@ -210,19 +203,18 @@ func TestMultipleProcessTraces(t *testing.T) {
 	require.Equal(t, "app/execution", output.ResourceSpans().At(0).ScopeSpans().At(0).Scope().Name())
 	require.True(t, c.reported)
 
-	c, err = newColdstartProcessor(
+	c = newColdstartProcessor(
 		nil,
 		nil,
 		processortest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	input = ptrace.NewTraces()
 	expected = ptrace.NewTraces()
 	span = input.ResourceSpans().AppendEmpty().ScopeSpans().AppendEmpty().Spans().AppendEmpty()
-	span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
+	span.Attributes().PutBool("faas.coldstart", true)
 	span.Attributes().PutBool("faas.initialization", true)
 	input.CopyTo(expected)
-	output, err = c.processTraces(context.Background(), input)
+	output, err = c.processTraces(t.Context(), input)
 	require.Error(t, err)
 	require.Equal(t, 0, output.SpanCount())
 	require.False(t, c.reported)
@@ -231,7 +223,7 @@ func TestMultipleProcessTraces(t *testing.T) {
 	input = ptrace.NewTraces()
 	addExecutionSpan(input, getTraceID())
 	input.CopyTo(expected)
-	output, err = c.processTraces(context.Background(), input)
+	output, err = c.processTraces(t.Context(), input)
 	require.NoError(t, err)
 	require.Equal(t, 2, output.SpanCount())
 	require.Error(t, compareTraces(expected, output))
@@ -243,11 +235,8 @@ func TestMultipleProcessTraces(t *testing.T) {
 }
 
 func getTraceID() pcommon.TraceID {
-	var rngSeed int64
-	_ = binary.Read(crand.Reader, binary.LittleEndian, &rngSeed)
-	randSource := rand.New(rand.NewSource(rngSeed))
 	tid := pcommon.TraceID{}
-	_, _ = randSource.Read(tid[:])
+	_, _ = crand.Read(tid[:])
 	return tid
 }
 
@@ -258,19 +247,20 @@ func addExecutionSpan(td ptrace.Traces, id pcommon.TraceID) {
 	ss.Scope().SetName("app/execution")
 	span := ss.Spans().AppendEmpty()
 	span.SetTraceID(id)
-	span.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), "af9d5aa4-a685-4c5f-a22b-444f80b3cc28")
+	span.Attributes().PutStr("faas.invocation_id", "af9d5aa4-a685-4c5f-a22b-444f80b3cc28")
 }
 
 func executionSpan(span ptrace.Span, id pcommon.TraceID) {
 	span.SetTraceID(id)
-	span.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), "af9d5aa4-a685-4c5f-a22b-444f80b3cc28")
+	span.Attributes().PutStr("faas.invocation_id", "af9d5aa4-a685-4c5f-a22b-444f80b3cc28")
 }
 
 func initializationSpan(span ptrace.Span, id pcommon.TraceID) {
 	span.SetTraceID(id)
-	span.Attributes().PutBool(string(semconv.FaaSColdstartKey), true)
+	span.Attributes().PutBool("faas.coldstart", true)
 	span.Attributes().PutBool("faas.initialization", true)
 }
+
 func compareTraces(expected, actual ptrace.Traces) error {
 	return ptracetest.CompareTraces(
 		expected,
