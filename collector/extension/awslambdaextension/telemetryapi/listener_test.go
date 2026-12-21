@@ -238,9 +238,9 @@ func TestListener_httpHandler(t *testing.T) {
 			listener, address := setupListener(t)
 			defer listener.Shutdown()
 			submitEvents(t, address, test.events)
-			listener.mu.Lock()
-			defer listener.mu.Unlock()
-			require.Len(t, listener.queue, test.expectedCount)
+			listener.queue.mu.Lock()
+			defer listener.queue.mu.Unlock()
+			require.Len(t, listener.queue.events, test.expectedCount)
 		})
 	}
 }
@@ -259,9 +259,9 @@ func TestListener_httpHandler_InvalidJSON(t *testing.T) {
 	require.NoError(t, err, "Failed to post invalid JSON: %v", err)
 	require.NoError(t, resp.Body.Close(), "Failed to close response body")
 
-	listener.mu.Lock()
-	defer listener.mu.Unlock()
-	require.Empty(t, listener.queue)
+	listener.queue.mu.Lock()
+	defer listener.queue.mu.Unlock()
+	require.Empty(t, listener.queue.events)
 }
 
 func TestListener_Wait_Success(t *testing.T) {

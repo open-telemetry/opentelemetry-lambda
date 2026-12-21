@@ -32,15 +32,20 @@ import (
 type Listener struct {
 	httpServer *http.Server
 	logger     *zap.Logger
-	ready      chan struct{}
-	queue      []Event
-	mu         sync.Mutex
+	queue      *eventQueue
+}
+
+// Keep Listener comparable and share pending events across copies.
+type eventQueue struct {
+	ready  chan struct{}
+	events []Event
+	mu     sync.Mutex
 }
 
 func NewListener(logger *zap.Logger) *Listener {
 	return &Listener{
 		logger: logger.Named("telemetryAPI.Listener"),
-		ready:  make(chan struct{}, 1),
+		queue:  &eventQueue{ready: make(chan struct{}, 1)},
 	}
 }
 
@@ -114,14 +119,15 @@ func (s *Listener) httpHandler(_ http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.mu.Lock()
-	s.queue = append(s.queue, events...)
-	n := len(s.queue)
-	s.mu.Unlock()
+	q := s.queue
+	q.mu.Lock()
+	q.events = append(q.events, events...)
+	n := len(q.events)
+	q.mu.Unlock()
 
 	// One pending notification is enough since Wait checks the queue first.
 	select {
-	case s.ready <- struct{}{}:
+	case q.ready <- struct{}{}:
 	default:
 	}
 	s.logger.Debug("logEvents received", zap.Int("count", len(events)), zap.Int("queue_length", n))
@@ -142,21 +148,22 @@ func (s *Listener) Shutdown() {
 }
 
 func (s *Listener) Wait(ctx context.Context, reqID string) error {
+	q := s.queue
 	for ctx.Err() == nil {
-		s.mu.Lock()
-		if len(s.queue) == 0 {
-			s.mu.Unlock()
+		q.mu.Lock()
+		if len(q.events) == 0 {
+			q.mu.Unlock()
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			case <-s.ready:
+			case <-q.ready:
 				continue
 			}
 		}
-		event := s.queue[0]
-		s.queue[0] = Event{}
-		s.queue = s.queue[1:]
-		s.mu.Unlock()
+		event := q.events[0]
+		q.events[0] = Event{}
+		q.events = q.events[1:]
+		q.mu.Unlock()
 
 		s.logger.Debug("Event processed", zap.Any("event", event))
 		if event.Type == string(PlatformRuntimeDone) && event.Record["requestId"] == reqID {
