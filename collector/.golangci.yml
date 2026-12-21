@@ -129,9 +129,6 @@ linters:
           - usetesting
         path: ^internal/extensionapi/
       - linters:
-          - gci
-        path: ^main\.go$
-      - linters:
           - forbidigo
           - revive
           - unparam
