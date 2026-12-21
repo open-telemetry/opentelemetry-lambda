@@ -107,10 +107,6 @@ linters:
         path: ^extension/awslambdaextension/
         source: \b_\s*:?=
       - linters:
-          - govet
-        path: ^internal/lifecycle/
-        text: "^shadow:"
-      - linters:
           - forbidigo
           - revive
         path: ^extension/awslambdaextension/
