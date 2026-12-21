@@ -15,7 +15,6 @@
 package collector
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,7 +39,7 @@ func TestCollectorConfigLogLevelSuppressesCollectorInfoLogs(t *testing.T) {
 		return collectorObservedCore
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err := collector.Start(ctx)
 	require.NoError(t, err)
 
@@ -65,7 +64,7 @@ func TestExtensionLogLevelDoesNotSuppressCollectorLogs(t *testing.T) {
 		return collectorObservedCore
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err := collector.Start(ctx)
 	require.NoError(t, err)
 
@@ -87,7 +86,7 @@ func TestCollectorLogLevelDoesNotSuppressExtensionLogs(t *testing.T) {
 		return collectorObservedCore
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 	err := collector.Start(ctx)
 	require.NoError(t, err)
 
@@ -111,7 +110,7 @@ func TestStartReturnsConfigError(t *testing.T) {
 			return collectorObservedCore
 		}
 
-		err := collector.Start(context.Background())
+		err := collector.Start(t.Context())
 		require.ErrorContains(t, err, "'service.telemetry.metrics' decoding failed")
 	}
 }

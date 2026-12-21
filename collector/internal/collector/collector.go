@@ -80,7 +80,7 @@ func NewCollector(logger *zap.Logger, factories otelcol.Factories, version strin
 			ProviderFactories: []confmap.ProviderFactory{fileprovider.NewFactory(), envprovider.NewFactory(), yamlprovider.NewFactory(), httpsprovider.NewFactory(), httpprovider.NewFactory(), s3provider.NewFactory(), secretsmanagerprovider.NewFactory()},
 			ConverterFactories: []confmap.ConverterFactory{
 				disablequeuedretryconverter.NewFactory(),
-				confmap.NewConverterFactory(func(set confmap.ConverterSettings) confmap.Converter {
+				confmap.NewConverterFactory(func(_ confmap.ConverterSettings) confmap.Converter {
 					return deprecatedprocessorconverter.New(l)
 				}),
 			},
