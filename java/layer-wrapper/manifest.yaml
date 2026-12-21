@@ -3,5 +3,5 @@ dist:
   package: 'io.opentelemetry:opentelemetry-sdk'
   datasource: maven
   name: opentelemetry-javawrapper
-  version: '1.68.0'
+  version: '1.69.1'
   runtimes: java8.al2 java11 java17
