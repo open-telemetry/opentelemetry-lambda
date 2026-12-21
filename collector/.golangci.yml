@@ -112,15 +112,8 @@ linters:
         text: "^shadow:"
       - linters:
           - forbidigo
-          - forcetypeassert
-          - gocritic
-          - gofumpt
           - gosec
-          - modernize
           - revive
-          - testifylint
-          - usestdlibvars
-          - usetesting
         path: ^extension/awslambdaextension/
       - linters:
           - revive

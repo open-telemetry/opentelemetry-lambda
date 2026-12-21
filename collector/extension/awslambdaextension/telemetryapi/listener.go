@@ -54,7 +54,11 @@ func (s *Listener) bindListener() (net.Listener, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	addr := fmt.Sprintf("%s:%d", listenerAddr, l.Addr().(*net.TCPAddr).Port)
+	tcpAddr, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		return nil, "", fmt.Errorf("unexpected listener address type %T", l.Addr())
+	}
+	addr := fmt.Sprintf("%s:%d", listenerAddr, tcpAddr.Port)
 	return l, addr, nil
 }
 
