@@ -33,7 +33,6 @@ import (
 	"go.opentelemetry.io/collector/receiver/receivertest"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
-
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
@@ -215,7 +214,7 @@ func TestRecordMetrics(t *testing.T) {
 
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
-	err = r.flushMetrics(context.Background())
+	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
 
 	require.Len(t, c.metricBatches, 1)
@@ -262,7 +261,7 @@ func TestRecordMetricsRespectsDisabledMetric(t *testing.T) {
 	}})
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
-	require.NoError(t, r.flushMetrics(context.Background()))
+	require.NoError(t, r.flushMetrics(t.Context()))
 
 	require.Empty(t, c.metricBatches)
 }
@@ -317,7 +316,7 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 	}
 	r.recordMetrics(slice)
 
-	err = r.flushMetrics(context.Background())
+	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 1)
 
@@ -356,7 +355,7 @@ func TestFlushMetricsIntervalImmediate(t *testing.T) {
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	req := httptest.NewRequest("POST", "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
 	require.Len(t, c.metricBatches, 1)
 }
@@ -373,11 +372,11 @@ func TestFlushMetricsIntervalDelayed(t *testing.T) {
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	req := httptest.NewRequest("POST", "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
 	require.Len(t, c.metricBatches, 0)
 
-	err = r.flushMetrics(context.Background())
+	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 1)
 }
@@ -393,11 +392,11 @@ func TestShutdownFlushesMetrics(t *testing.T) {
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	req := httptest.NewRequest("POST", "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
 	require.Len(t, c.metricBatches, 0)
 
-	err = r.Shutdown(context.Background())
+	err = r.Shutdown(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 1)
 }
@@ -419,7 +418,7 @@ func TestFlushMetricsNilConsumer(t *testing.T) {
 	}
 	r.recordMetrics(slice)
 
-	err = r.flushMetrics(context.Background())
+	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
 }
 
@@ -432,7 +431,7 @@ func TestFlushMetricsNoData(t *testing.T) {
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	err = r.flushMetrics(context.Background())
+	err = r.flushMetrics(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 0)
 }
@@ -479,7 +478,7 @@ func TestHandler(t *testing.T) {
 			)
 			require.NoError(t, err)
 			r.registerTracesConsumer(&consumer)
-			req := httptest.NewRequest("POST",
+			req := httptest.NewRequest(http.MethodPost,
 				"http://localhost:53612/someevent", strings.NewReader(tc.body))
 			rec := httptest.NewRecorder()
 			r.httpHandler(rec, req)
@@ -782,7 +781,7 @@ func TestCreateLogs(t *testing.T) {
 						"timestamp": "2026-02-26T20:15:32.000Z",
 						"level":     "INFO",
 						"requestId": "79b4f56e-95b1-4643-9700-2807f4e6",
-						"message":   "Hello world, I am a function with overriden type field!",
+						"message":   "Hello world, I am a function with overridden type field!",
 						"type":      "override",
 					},
 				},
@@ -791,7 +790,7 @@ func TestCreateLogs(t *testing.T) {
 				{
 					logType:           "function",
 					timestamp:         "2026-02-26T20:15:32.000Z",
-					body:              "Hello world, I am a function with overriden type field!",
+					body:              "Hello world, I am a function with overridden type field!",
 					containsRequestId: true,
 					requestId:         "79b4f56e-95b1-4643-9700-2807f4e6",
 					severityText:      "Info",
