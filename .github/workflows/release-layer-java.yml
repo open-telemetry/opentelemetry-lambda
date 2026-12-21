@@ -73,11 +73,19 @@ jobs:
     needs: build-layer
     strategy:
       matrix:
-        flavor: [javaagent, javawrapper]
+        architecture: [amd64, arm64]
+        flavor: [java/distros/javaagent, java/layer-wrapper]
+        include:
+          - flavor: java/distros/javaagent
+            language: javaagent
+          - flavor: java/layer-wrapper
+            language: javawrapper
     uses: $/.github/workflows/e2e-testing.yml
     with:
-      language: ${{ matrix.flavor }}
+      architecture: ${{ matrix.architecture }}
+      language: ${{ matrix.language }}
       use-existing-layer-artifact: true
+      working-directory: ${{ matrix.flavor }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 

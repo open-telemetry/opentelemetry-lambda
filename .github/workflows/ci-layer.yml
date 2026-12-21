@@ -34,7 +34,6 @@ jobs:
 
   e2e:
     name: E2E [${{ matrix.architecture }}]
-    if: ${{ inputs.collector-prebuilt }}
     needs: build
     strategy:
       fail-fast: false
@@ -48,6 +47,6 @@ jobs:
       working-directory: ${{ inputs.working-directory }}
       architecture: ${{ matrix.architecture }}
       use-existing-layer-artifact: true
-      collector-prebuilt: true
+      collector-prebuilt: ${{ inputs.collector-prebuilt }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
