@@ -108,7 +108,7 @@ linters:
         source: \b_\s*:?=
       - linters:
           - govet
-        path: ^(internal/lifecycle|receiver/telemetryapireceiver)/
+        path: ^receiver/telemetryapireceiver/
         text: "^shadow:"
       - linters:
           - forbidigo
