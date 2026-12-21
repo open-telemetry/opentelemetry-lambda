@@ -12,6 +12,10 @@ on:
         required: false
         default: false
         type: boolean
+      sbom-type:
+        description: 'cdxgen project type for release builds'
+        required: false
+        type: string
     outputs:
       artifact-name:
         description: 'Name of the built layer zip artifact'
@@ -79,7 +83,8 @@ jobs:
 
       - name: Upload layer artifact
         if: ${{ !startsWith(inputs.working-directory, 'collector') && inputs.upload-artifact }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: $/.github/actions/upload-layer
         with:
           name: ${{ steps.manifest.outputs.artifact-name }}
           path: ${{ steps.build-language.outputs.artifact-path }}
+          type: ${{ inputs.sbom-type }}

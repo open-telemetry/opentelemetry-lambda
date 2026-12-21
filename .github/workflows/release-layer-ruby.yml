@@ -7,6 +7,7 @@ on:
       - layer-ruby/**
   pull_request:
     paths:
+      - '.github/actions/upload-layer/**'
       - '.github/workflows/release-layer-ruby.yml'
     branches:
       - main
@@ -25,6 +26,7 @@ jobs:
     with:
       working-directory: ruby/distros/otel
       upload-artifact: true
+      sbom-type: ruby
       dry-run: false
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}

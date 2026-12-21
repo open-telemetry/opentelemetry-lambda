@@ -7,6 +7,7 @@ on:
       - layer-javaagent/**
   pull_request:
     paths:
+      - '.github/actions/upload-layer/**'
       - '.github/workflows/release-layer-java.yml'
       - 'java/distros/otel_agent/release-drafter.yml'
       - 'java/layer-wrapper/release-drafter.yml'
@@ -48,17 +49,19 @@ jobs:
       - uses: $/.github/actions/build-java-layer
         id: build
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: $/.github/actions/upload-layer
         name: Save javaagent layer to build
         with:
           name: ${{ steps.javaagent-manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.javaagent-artifact-path }}
+          type: jar
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: $/.github/actions/upload-layer
         name: Save javawrapper layer to build
         with:
           name: ${{ steps.javawrapper-manifest.outputs.artifact-name }}
           path: ${{ steps.build.outputs.javawrapper-artifact-path }}
+          type: jar
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         name: Save javawrapper layer tar.gz to build
@@ -98,11 +101,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ needs.build-layer.outputs.javawrapper-artifact-name }}
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: opentelemetry-javawrapper-layer.tar.gz
+          pattern: opentelemetry-java*-layer.*
+          merge-multiple: true
 
       - uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         id: agent-notes
@@ -144,9 +144,12 @@ jobs:
           name: ${{ github.ref_name }}
           draft: true
           body: ${{ steps.release-notes.outputs.body }}
+          fail_on_unmatched_files: true
           files: |
             ${{ needs.build-layer.outputs.javawrapper-artifact-name }}
             opentelemetry-javawrapper-layer.tar.gz
+            opentelemetry-javaagent-layer.sbom.json
+            opentelemetry-javawrapper-layer.sbom.json
 
   publish-javaagent-layer:
     if: startsWith(github.ref, 'refs/tags/')

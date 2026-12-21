@@ -7,6 +7,7 @@ on:
       - layer-python/**
   pull_request:
     paths:
+      - '.github/actions/upload-layer/**'
       - '.github/workflows/release-layer-python.yml'
     branches:
       - main
@@ -25,6 +26,7 @@ jobs:
     with:
       working-directory: python/distros/otel
       upload-artifact: true
+      sbom-type: python
       dry-run: false
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}

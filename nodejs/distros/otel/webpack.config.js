@@ -1,6 +1,40 @@
+const fs = require('fs');
 const path = require('path');
 
+// The layer ZIP's lockfile only includes externals. Record the packages
+// Webpack actually bundled so cdxgen can scan both dependency trees.
+function writeBundleLockfile(stats) {
+  if (stats.hasErrors()) return;
+
+  const root = path.resolve(__dirname, '../..');
+  const { packages, lockfileVersion } = require('../../package-lock.json');
+  const bundled = {};
+
+  function addModule({ nameForCondition, modules = [] }) {
+    if (nameForCondition) {
+      let dir = path.relative(root, path.dirname(nameForCondition));
+      while (dir.includes('node_modules/')) {
+        if (packages[dir]) {
+          bundled[dir] = packages[dir];
+          break;
+        }
+        dir = path.dirname(dir);
+      }
+    }
+    modules.forEach(addModule);
+  }
+
+  for (const chunk of stats.toJson().chunks) chunk.modules.forEach(addModule);
+  fs.writeFileSync(
+    'build/bundle-lock.json',
+    JSON.stringify({ lockfileVersion, packages: bundled }),
+  );
+}
+
 module.exports = {
+  plugins: [
+    compiler => compiler.hooks.done.tap('BundleLockfile', writeBundleLockfile),
+  ],
   entry: './src/wrapper.ts',
   target: 'node',
   mode: 'production',
