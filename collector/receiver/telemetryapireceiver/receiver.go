@@ -600,7 +600,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 	return log, nil
 }
 
-func createPlatformMessage(requestId string, functionVersion string, eventType string, record map[string]interface{}) string {
+func createPlatformMessage(requestId, functionVersion, eventType string, record map[string]interface{}) string {
 	switch eventType {
 	case string(telemetryapi.PlatformStart):
 		if requestId != "" && functionVersion != "" {

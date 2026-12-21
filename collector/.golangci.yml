@@ -177,18 +177,12 @@ linters:
           - exhaustive
           - forbidigo
           - forcetypeassert
-          - gci
           - gocritic
-          - gofumpt
           - gosec
-          - misspell
           - modernize
           - revive
           - testifylint
           - unparam
-          - usestdlibvars
-          - usetesting
-          - whitespace
         path: ^receiver/telemetryapireceiver/
 
   # all available settings of specific linters

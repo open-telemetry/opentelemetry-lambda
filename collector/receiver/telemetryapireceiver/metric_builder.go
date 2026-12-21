@@ -23,12 +23,16 @@ import (
 	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
 )
 
-const MiB = float64(1 << 20)
-const GiB = float64(1 << 30)
+const (
+	MiB = float64(1 << 20)
+	GiB = float64(1 << 30)
+)
 
-var DefaultHistogramBounds = []float64{0.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0, 250.0, 500.0, 750.0, 1000.0, 2500.0, 5000.0, 7500.0, 10000.0}
-var DurationHistogramBounds = []float64{0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10}
-var MemUsageHistogramBounds = []float64{16 * MiB, 32 * MiB, 64 * MiB, 128 * MiB, 256 * MiB, 512 * MiB, 768 * MiB, 1 * GiB, 2 * GiB, 3 * GiB, 4 * GiB, 6 * GiB, 8 * GiB}
+var (
+	DefaultHistogramBounds  = []float64{0.0, 5.0, 10.0, 25.0, 50.0, 75.0, 100.0, 250.0, 500.0, 750.0, 1000.0, 2500.0, 5000.0, 7500.0, 10000.0}
+	DurationHistogramBounds = []float64{0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10}
+	MemUsageHistogramBounds = []float64{16 * MiB, 32 * MiB, 64 * MiB, 128 * MiB, 256 * MiB, 512 * MiB, 768 * MiB, 1 * GiB, 2 * GiB, 3 * GiB, 4 * GiB, 6 * GiB, 8 * GiB}
+)
 
 type histogramDataPoint struct {
 	attributes  pcommon.Map
@@ -59,7 +63,7 @@ type HistogramMetricBuilder struct {
 	epoch       uint64 // current epoch counter
 }
 
-func NewHistogramMetricBuilder(name string, description string, unit string, bounds []float64, startTime pcommon.Timestamp, temporality pmetric.AggregationTemporality) *HistogramMetricBuilder {
+func NewHistogramMetricBuilder(name, description, unit string, bounds []float64, startTime pcommon.Timestamp, temporality pmetric.AggregationTemporality) *HistogramMetricBuilder {
 	b := bounds
 	if bounds == nil {
 		b = DefaultHistogramBounds
@@ -189,7 +193,7 @@ type CounterMetricBuilder struct {
 	epoch       uint64 // current epoch counter
 }
 
-func NewCounterMetricBuilder(name string, description string, unit string, isMonotonic bool, startTime pcommon.Timestamp, temporality pmetric.AggregationTemporality) *CounterMetricBuilder {
+func NewCounterMetricBuilder(name, description, unit string, isMonotonic bool, startTime pcommon.Timestamp, temporality pmetric.AggregationTemporality) *CounterMetricBuilder {
 	temp := temporality
 	if temporality == pmetric.AggregationTemporalityUnspecified {
 		temp = pmetric.AggregationTemporalityCumulative

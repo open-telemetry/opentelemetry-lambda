@@ -59,7 +59,8 @@ func newFactory(extensionID string) receiver.Factory {
 		}, metadata.MetricsStability),
 		receiver.WithLogs(func(ctx context.Context, params receiver.Settings, cfg component.Config, next consumer.Logs) (receiver.Logs, error) {
 			return createLogsReceiver(ctx, params, cfg, next, extensionID)
-		}, metadata.LogsStability))
+		}, metadata.LogsStability),
+	)
 }
 
 func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Traces, extensionID string) (receiver.Traces, error) {
