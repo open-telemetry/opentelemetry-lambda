@@ -114,10 +114,10 @@ func TestHistogramMetricBuilder_RecordWithAttributes(t *testing.T) {
 		}
 
 		assert.Equal(t, uint64(2), handler1Dp.Count())
-		assert.Equal(t, 5.0, handler1Dp.Sum())
+		assert.InDelta(t, 5.0, handler1Dp.Sum(), 0.000)
 
 		assert.Equal(t, uint64(1), handler2Dp.Count())
-		assert.Equal(t, 7.0, handler2Dp.Sum())
+		assert.InDelta(t, 7.0, handler2Dp.Sum(), 0.000)
 	})
 
 	t.Run("empty attributes creates separate series from attributed data", func(t *testing.T) {
@@ -176,7 +176,7 @@ func TestHistogramMetricBuilder_RecordWithAttributes(t *testing.T) {
 
 		dp := hist.DataPoints().At(0)
 		assert.Equal(t, uint64(5), dp.Count())
-		assert.Equal(t, 15.0, dp.Sum()) // 1+2+3+4+5 = 15
+		assert.InDelta(t, 15.0, dp.Sum(), 0.000) // 1+2+3+4+5 = 15
 	})
 }
 
@@ -370,7 +370,7 @@ func TestMetricBuilder_AttributesWithDeltaTemporality(t *testing.T) {
 		hist1 := scopeMetrics.Metrics().At(0).Histogram()
 		dp1 := hist1.DataPoints().At(0)
 		assert.Equal(t, uint64(2), dp1.Count())
-		assert.Equal(t, 5.0, dp1.Sum())
+		assert.InDelta(t, 5.0, dp1.Sum(), 0.000)
 
 		builder.RecordWithAttributes(7.0, attrs)
 
@@ -380,7 +380,7 @@ func TestMetricBuilder_AttributesWithDeltaTemporality(t *testing.T) {
 		hist2 := scopeMetrics.Metrics().At(1).Histogram()
 		dp2 := hist2.DataPoints().At(0)
 		assert.Equal(t, uint64(1), dp2.Count())
-		assert.Equal(t, 7.0, dp2.Sum())
+		assert.InDelta(t, 7.0, dp2.Sum(), 0.000)
 	})
 
 	t.Run("counter delta resets attributed data points", func(t *testing.T) {
@@ -572,7 +572,7 @@ func TestMetricBuilder_CumulativeEpochWithAttributes(t *testing.T) {
 		val, _ := dp.Attributes().Get("key")
 		assert.Equal(t, "value1", val.Str())
 		assert.Equal(t, uint64(2), dp.Count())
-		assert.Equal(t, 4.0, dp.Sum())
+		assert.InDelta(t, 4.0, dp.Sum(), 0.000)
 	})
 
 	t.Run("cumulative counter only exports updated attributes in epoch", func(t *testing.T) {

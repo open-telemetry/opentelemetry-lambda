@@ -104,12 +104,8 @@ linters:
       # Only explicit discards and shadowing, so the default errcheck and govet checks stay on.
       - linters:
           - errcheck
-        path: ^(extension/awslambdaextension/|receiver/telemetryapireceiver/)
+        path: ^extension/awslambdaextension/
         source: \b_\s*:?=
-      - linters:
-          - govet
-        path: ^receiver/telemetryapireceiver/
-        text: "^shadow:"
       - linters:
           - forbidigo
           - revive
@@ -119,8 +115,6 @@ linters:
         path: ^internal/extensionapi/
       - linters:
           - forbidigo
-          - revive
-          - unparam
         path: ^receiver/telemetryapireceiver/
 
   # all available settings of specific linters
@@ -368,9 +362,6 @@ linters:
     testifylint:
       disable:
         - encoded-compare # has false positives that cannot be fixed with testifylint-fix
-        - float-compare
-        - require-error
-        - suite-subtest-run
 
       enable-all: true
 
