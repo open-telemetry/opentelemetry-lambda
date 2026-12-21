@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -244,4 +245,82 @@ func TestProcessEvents(t *testing.T) {
 			}
 		})
 	}
+}
+
+type recordingLifecycleListener struct {
+	events []string
+}
+
+func (l *recordingLifecycleListener) FunctionInvoked() {
+	l.events = append(l.events, "FunctionInvoked")
+}
+
+func (l *recordingLifecycleListener) FunctionFinished() {
+	l.events = append(l.events, "FunctionFinished")
+}
+
+func (l *recordingLifecycleListener) EnvironmentShutdown() {
+	l.events = append(l.events, "EnvironmentShutdown")
+}
+
+func TestSkipRuntimeDoneWait(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  bool
+	}{
+		{name: "unset", value: "", want: false},
+		{name: "true", value: "true", want: true},
+		{name: "false", value: "false", want: false},
+		{name: "invalid", value: "invalid", want: false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv(skipRuntimeDoneWaitEnvVar, tc.value)
+			assert.Equal(t, tc.want, skipRuntimeDoneWait())
+		})
+	}
+}
+
+func TestNewManagerSkipsListenerWhenRuntimeDoneWaitSkipped(t *testing.T) {
+	t.Setenv(skipRuntimeDoneWaitEnvVar, "true")
+
+	_, lm := NewManager(t.Context(), zaptest.NewLogger(t), &MockCollector{}, time.Now(), "extension-id", true)
+
+	require.NotNil(t, lm)
+	assert.Nil(t, lm.listener)
+}
+
+func TestProcessEventsWithSkippedRuntimeDoneWait(t *testing.T) {
+	t.Setenv(skipRuntimeDoneWaitEnvVar, "true")
+	logger := zaptest.NewLogger(t)
+
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, err := io.ReadAll(r.Body)
+		assert.NoError(t, err)
+		if calls.Add(1) == 1 {
+			_, err = w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"INVOKE", "requestId":"req-1", "record":{}}`))
+			assert.NoError(t, err)
+			return
+		}
+		_, err = w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
+		assert.NoError(t, err)
+	}))
+	defer server.Close()
+	u, err := url.Parse(server.URL)
+	require.NoError(t, err)
+
+	lm := Manager{
+		collector:       &MockCollector{},
+		logger:          logger,
+		extensionClient: newTestClient(t, logger, u.Host),
+	}
+	listener := &recordingLifecycleListener{}
+	lm.AddListener(listener)
+	lm.wg.Add(1)
+
+	require.NoError(t, lm.processEvents(t.Context()))
+	assert.Equal(t, []string{"FunctionInvoked", "FunctionFinished", "EnvironmentShutdown"}, listener.events)
 }
