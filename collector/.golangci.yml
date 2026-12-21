@@ -107,15 +107,8 @@ linters:
         path: ^extension/awslambdaextension/
         source: \b_\s*:?=
       - linters:
-          - forbidigo
           - revive
         path: ^extension/awslambdaextension/
-      - linters:
-          - forbidigo
-        path: ^internal/extensionapi/
-      - linters:
-          - forbidigo
-        path: ^receiver/telemetryapireceiver/
 
   # all available settings of specific linters
   settings:
@@ -175,10 +168,6 @@ linters:
         - pattern: ^http\.(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)$
           msg: >-
             Use confighttp.ServerConfig to create HTTP servers instead of net/http directly.
-        - pattern: ^io\.ReadAll$
-          pkg: ^io$
-          msg: >-
-            Use boundedio.ReadAll.
         - pattern: ^bytes\.Buffer\.ReadFrom$
           pkg: ^bytes$
           msg: >-
