@@ -22,7 +22,6 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/pmetric"
-	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
 )
 
 func TestHistogramMetricBuilder_AppendDataPoint(t *testing.T) {
@@ -197,15 +196,33 @@ func TestCounterMetricBuilder_AppendDataPoint(t *testing.T) {
 	}
 }
 
+// faasMetricMeta holds the semantic convention values for a FaaS metric, so the
+// tests do not import semconv packages.
+type faasMetricMeta struct {
+	name        string
+	description string
+	unit        string
+}
+
+var (
+	faasInvokeDurationMeta = faasMetricMeta{"faas.invoke_duration", "Measures the duration of the function's logic execution.", "s"}
+	faasInitDurationMeta   = faasMetricMeta{"faas.init_duration", "Measures the duration of the function's initialization, such as a cold start.", "s"}
+	faasMemUsageMeta       = faasMetricMeta{"faas.mem_usage", "Distribution of max memory usage per invocation.", "By"}
+	faasColdstartsMeta     = faasMetricMeta{"faas.coldstarts", "Number of invocation cold starts.", "{coldstart}"}
+	faasErrorsMeta         = faasMetricMeta{"faas.errors", "Number of invocation errors.", "{error}"}
+	faasInvocationsMeta    = faasMetricMeta{"faas.invocations", "Number of successful invocations.", "{invocation}"}
+	faasTimeoutsMeta       = faasMetricMeta{"faas.timeouts", "Number of invocation timeouts.", "{timeout}"}
+)
+
 func TestFaaSMetricBuilderFactories(t *testing.T) {
 	startTime := pcommon.NewTimestampFromTime(time.Now())
 
 	t.Run("NewFasSInvokeDurationMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSInvokeDurationMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.InvokeDuration{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasInvokeDurationMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.Equal(t, DurationHistogramBounds, builder.bounds)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -213,10 +230,10 @@ func TestFaaSMetricBuilderFactories(t *testing.T) {
 
 	t.Run("NewFasSInitDurationMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSInitDurationMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.InitDuration{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasInitDurationMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.Equal(t, DurationHistogramBounds, builder.bounds)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -224,10 +241,10 @@ func TestFaaSMetricBuilderFactories(t *testing.T) {
 
 	t.Run("NewFaaSMemUsageMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSMemUsageMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.MemUsage{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasMemUsageMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.Equal(t, MemUsageHistogramBounds, builder.bounds)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -235,10 +252,10 @@ func TestFaaSMetricBuilderFactories(t *testing.T) {
 
 	t.Run("NewFaaSColdstartsMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSColdstartsMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.Coldstarts{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasColdstartsMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.True(t, builder.isMonotonic)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -246,10 +263,10 @@ func TestFaaSMetricBuilderFactories(t *testing.T) {
 
 	t.Run("NewFaaSErrorsMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSErrorsMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.Errors{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasErrorsMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.True(t, builder.isMonotonic)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -257,10 +274,10 @@ func TestFaaSMetricBuilderFactories(t *testing.T) {
 
 	t.Run("NewFaaSInvocationsMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSInvocationsMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.Invocations{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasInvocationsMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.True(t, builder.isMonotonic)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -268,10 +285,10 @@ func TestFaaSMetricBuilderFactories(t *testing.T) {
 
 	t.Run("NewFaaSTimeoutsMetricBuilder", func(t *testing.T) {
 		builder := NewFaaSTimeoutsMetricBuilder(startTime, pmetric.AggregationTemporalityCumulative)
-		m := faasconv.Timeouts{}
-		assert.Equal(t, m.Name(), builder.name)
-		assert.Equal(t, m.Description(), builder.description)
-		assert.Equal(t, m.Unit(), builder.unit)
+		m := faasTimeoutsMeta
+		assert.Equal(t, m.name, builder.name)
+		assert.Equal(t, m.description, builder.description)
+		assert.Equal(t, m.unit, builder.unit)
 		assert.True(t, builder.isMonotonic)
 		assert.Equal(t, pmetric.AggregationTemporalityCumulative, builder.temporality)
 		assert.Equal(t, startTime, builder.startTime)
@@ -291,13 +308,13 @@ func TestNewFaaSMetricBuilders(t *testing.T) {
 	require.NotNil(t, builders.invocationsMetric)
 	require.NotNil(t, builders.timeoutsMetric)
 
-	assert.Equal(t, faasconv.InvokeDuration{}.Name(), builders.invokeDurationMetric.name)
-	assert.Equal(t, faasconv.InitDuration{}.Name(), builders.initDurationMetric.name)
-	assert.Equal(t, faasconv.MemUsage{}.Name(), builders.memUsageMetric.name)
-	assert.Equal(t, faasconv.Coldstarts{}.Name(), builders.coldstartsMetric.name)
-	assert.Equal(t, faasconv.Errors{}.Name(), builders.errorsMetric.name)
-	assert.Equal(t, faasconv.Invocations{}.Name(), builders.invocationsMetric.name)
-	assert.Equal(t, faasconv.Timeouts{}.Name(), builders.timeoutsMetric.name)
+	assert.Equal(t, faasInvokeDurationMeta.name, builders.invokeDurationMetric.name)
+	assert.Equal(t, faasInitDurationMeta.name, builders.initDurationMetric.name)
+	assert.Equal(t, faasMemUsageMeta.name, builders.memUsageMetric.name)
+	assert.Equal(t, faasColdstartsMeta.name, builders.coldstartsMetric.name)
+	assert.Equal(t, faasErrorsMeta.name, builders.errorsMetric.name)
+	assert.Equal(t, faasInvocationsMeta.name, builders.invocationsMetric.name)
+	assert.Equal(t, faasTimeoutsMeta.name, builders.timeoutsMetric.name)
 }
 
 func TestDefaultHistogramBounds(t *testing.T) {

@@ -139,7 +139,6 @@ linters:
           - gci
         path: ^main\.go$
       - linters:
-          - depguard
           - exhaustive
           - forbidigo
           - gosec

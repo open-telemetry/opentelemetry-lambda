@@ -31,8 +31,6 @@ import (
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/receiver/receivertest"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
-	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
@@ -229,13 +227,13 @@ func TestRecordMetrics(t *testing.T) {
 	sm := rm.ScopeMetrics().At(0)
 	for i := 0; i < sm.Metrics().Len(); i++ {
 		m := sm.Metrics().At(i)
-		if m.Name() == (faasconv.Coldstarts{}).Name() {
+		if m.Name() == "faas.coldstarts" {
 			foundColdstart = true
 		}
-		if m.Name() == (faasconv.Invocations{}).Name() {
+		if m.Name() == "faas.invocations" {
 			foundInvocation = true
 		}
-		if m.Name() == (faasconv.InvokeDuration{}).Name() {
+		if m.Name() == "faas.invoke_duration" {
 			foundDuration = true
 		}
 	}
@@ -1133,7 +1131,7 @@ func TestCreateLogs(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, pcommon.NewTimestampFromTime(expectedTime), logRecord.Timestamp())
 
-				requestId, ok := logRecord.Attributes().Get(string(semconv.FaaSInvocationIDKey))
+				requestId, ok := logRecord.Attributes().Get("faas.invocation_id")
 				require.Equal(t, expected.containsRequestId, ok)
 				if ok {
 					require.Equal(t, expected.requestId, requestId.Str())
