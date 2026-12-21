@@ -33,7 +33,7 @@ jobs:
       upload-artifact: ${{ inputs.upload-artifact }}
 
   e2e:
-    name: E2E
+    name: E2E [${{ matrix.architecture }}]
     if: ${{ inputs.collector-prebuilt }}
     needs: build
     strategy:
