@@ -36,7 +36,8 @@ type collectorWrapper interface {
 	Stop() error
 }
 
-type manager struct {
+// Manager handles the Lambda lifecycle events and forwards them to its listeners.
+type Manager struct {
 	logger             *zap.Logger
 	collector          collectorWrapper
 	extensionClient    *extensionapi.Client
@@ -53,7 +54,7 @@ func NewManager(
 	startTime time.Time,
 	extensionID string,
 	enableListener bool,
-) (context.Context, *manager) {
+) (context.Context, *Manager) {
 	ctx, cancel := context.WithCancel(ctx)
 
 	sigs := make(chan os.Signal, 1)
@@ -79,7 +80,7 @@ func NewManager(
 		}
 	}
 
-	lm := &manager{
+	lm := &Manager{
 		logger:          logger.Named("lifecycle.manager"),
 		extensionClient: extensionapi.NewClient(logger, extensionID),
 		listener:        listener,
@@ -90,7 +91,7 @@ func NewManager(
 	return ctx, lm
 }
 
-func (lm *manager) Run(ctx context.Context) error {
+func (lm *Manager) Run(ctx context.Context) error {
 	if err := lm.collector.Start(ctx); err != nil {
 		lm.logger.Warn("Failed to start the extension", zap.Error(err))
 		if _, initErr := lm.extensionClient.InitError(ctx, fmt.Sprintf("failed to start the collector: %v", err)); initErr != nil {
@@ -111,7 +112,7 @@ func (lm *manager) Run(ctx context.Context) error {
 	return nil
 }
 
-func (lm *manager) processEvents(ctx context.Context) error {
+func (lm *Manager) processEvents(ctx context.Context) error {
 	defer lm.wg.Done()
 
 	for {
@@ -159,24 +160,24 @@ func (lm *manager) processEvents(ctx context.Context) error {
 	}
 }
 
-func (lm *manager) notifyFunctionInvoked() {
+func (lm *Manager) notifyFunctionInvoked() {
 	for _, listener := range lm.lifecycleListeners {
 		listener.FunctionInvoked()
 	}
 }
 
-func (lm *manager) notifyFunctionFinished() {
+func (lm *Manager) notifyFunctionFinished() {
 	for _, listener := range lm.lifecycleListeners {
 		listener.FunctionFinished()
 	}
 }
 
-func (lm *manager) notifyEnvironmentShutdown() {
+func (lm *Manager) notifyEnvironmentShutdown() {
 	for _, listener := range lm.lifecycleListeners {
 		listener.EnvironmentShutdown()
 	}
 }
 
-func (lm *manager) AddListener(listener awslambdaextension.Listener) {
+func (lm *Manager) AddListener(listener awslambdaextension.Listener) {
 	lm.lifecycleListeners = append(lm.lifecycleListeners, listener)
 }
