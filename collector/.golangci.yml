@@ -166,13 +166,6 @@ linters:
           - whitespace
         path: ^processor/coldstartprocessor/
       - linters:
-          - gci
-          - modernize
-          - revive
-          - testifylint
-          - usetesting
-        path: ^processor/decoupleprocessor/
-      - linters:
           - depguard
           - exhaustive
           - forbidigo

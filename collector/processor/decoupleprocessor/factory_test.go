@@ -15,14 +15,13 @@
 package decoupleprocessor // import "github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor"
 
 import (
-	"context"
 	"testing"
-
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/consumer/consumertest"
 	"go.opentelemetry.io/collector/processor/processortest"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 )
 
 func TestNewFactory(t *testing.T) {
@@ -35,7 +34,7 @@ func TestNewFactory(t *testing.T) {
 			desc: "creates a new factory with correct type",
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
-				require.EqualValues(t, "decouple", factory.Type().String())
+				require.Equal(t, "decouple", factory.Type().String())
 			},
 		},
 		{
@@ -44,7 +43,7 @@ func TestNewFactory(t *testing.T) {
 				factory := NewFactory()
 				cfg := factory.CreateDefaultConfig()
 				_, err := factory.CreateTraces(
-					context.Background(),
+					t.Context(),
 					processortest.NewNopSettings(Type),
 					cfg,
 					consumertest.NewNop(),
@@ -57,7 +56,7 @@ func TestNewFactory(t *testing.T) {
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
 				_, err := factory.CreateTraces(
-					context.Background(),
+					t.Context(),
 					processortest.NewNopSettings(Type),
 					nil,
 					consumertest.NewNop(),
