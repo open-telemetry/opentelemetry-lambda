@@ -116,10 +116,6 @@ linters:
           - revive
         path: ^extension/awslambdaextension/
       - linters:
-          - revive
-          - usetesting
-        path: ^internal/collector/
-      - linters:
           - forbidigo
           - gocritic
           - misspell
