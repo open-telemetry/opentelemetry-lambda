@@ -15,7 +15,6 @@
 package deprecatedprocessorconverter
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -59,7 +58,7 @@ func TestConvert(t *testing.T) {
 			conf := confmap.NewFromStringMap(tc.conf)
 			before := conf.ToStringMap()
 
-			require.NoError(t, New(zap.New(core)).Convert(context.Background(), conf))
+			require.NoError(t, New(zap.New(core)).Convert(t.Context(), conf))
 
 			assert.Equal(t, before, conf.ToStringMap(), "converter must not modify the config")
 

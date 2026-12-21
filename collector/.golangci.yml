@@ -139,9 +139,6 @@ linters:
           - usetesting
         path: ^internal/collector/
       - linters:
-          - usetesting
-        path: ^internal/confmap/converter/deprecatedprocessorconverter/
-      - linters:
           - forbidigo
           - gocritic
           - misspell
