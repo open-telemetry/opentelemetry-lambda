@@ -92,7 +92,7 @@ autolabeler:
       - collector/confmap/converter/disablequeuedretryconverter/**
 
   - labels:
-      - confmap/provider/awslambdaprovider
+      - confmap/provider/awslambda
     files:
       - collector/confmap/provider/awslambdaprovider/**
 
