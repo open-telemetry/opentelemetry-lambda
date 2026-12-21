@@ -54,7 +54,7 @@ type coldstartProcessor struct {
 	reported      bool // whether the cold start has already been reported
 }
 
-func (p *coldstartProcessor) processTraces(ctx context.Context, td ptrace.Traces) (ptrace.Traces, error) {
+func (p *coldstartProcessor) processTraces(_ context.Context, td ptrace.Traces) (ptrace.Traces, error) {
 	if p.reported {
 		return td, nil
 	}
@@ -72,14 +72,13 @@ func (p *coldstartProcessor) processTraces(ctx context.Context, td ptrace.Traces
 						p.coldstartSpan = &sp
 						span.CopyTo(*p.coldstartSpan)
 						return true
-					} else {
-						p.faasExecution.scope.CopyTo(scope)
-						p.faasExecution.resource.CopyTo(resource)
-						span.SetParentSpanID(p.faasExecution.span.ParentSpanID())
-						span.SetTraceID(p.faasExecution.span.TraceID())
-						p.reported = true
-						return false
 					}
+					p.faasExecution.scope.CopyTo(scope)
+					p.faasExecution.resource.CopyTo(resource)
+					span.SetParentSpanID(p.faasExecution.span.ParentSpanID())
+					span.SetTraceID(p.faasExecution.span.TraceID())
+					p.reported = true
+					return false
 				}
 				if _, ok := faasInvocationID(span); ok {
 					if p.coldstartSpan == nil {
@@ -115,12 +114,12 @@ func (p *coldstartProcessor) processTraces(ctx context.Context, td ptrace.Traces
 }
 
 func newColdstartProcessor(
-	cfg *Config,
+	_ *Config,
 	next consumer.Traces,
 	set processor.Settings,
-) (*coldstartProcessor, error) {
+) *coldstartProcessor {
 	return &coldstartProcessor{
 		nextConsumer: next,
 		logger:       set.Logger,
-	}, nil
+	}
 }

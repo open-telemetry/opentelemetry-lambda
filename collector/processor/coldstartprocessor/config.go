@@ -18,6 +18,6 @@ package coldstartprocessor // import "github.com/open-telemetry/opentelemetry-la
 type Config struct{}
 
 // Validate validates the configuration by checking for missing or invalid fields
-func (cfg *Config) Validate() error {
+func (*Config) Validate() error {
 	return nil
 }
