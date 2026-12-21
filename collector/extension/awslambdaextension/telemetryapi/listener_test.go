@@ -29,14 +29,9 @@ import (
 	"go.uber.org/zap/zaptest"
 )
 
-func withEnv(t *testing.T, key, value string) {
-	t.Helper()
-	t.Setenv(key, value)
-}
-
 func setupListener(t *testing.T) (*Listener, string) {
 	t.Helper()
-	withEnv(t, "AWS_SAM_LOCAL", "true")
+	t.Setenv("AWS_SAM_LOCAL", "true")
 	logger := zaptest.NewLogger(t)
 	listener := NewListener(logger)
 
@@ -240,7 +235,7 @@ func TestListener_httpHandler(t *testing.T) {
 }
 
 func TestListener_httpHandler_InvalidJSON(t *testing.T) {
-	withEnv(t, "AWS_SAM_LOCAL", "true")
+	t.Setenv("AWS_SAM_LOCAL", "true")
 	logger := zaptest.NewLogger(t)
 	listener := NewListener(logger)
 
