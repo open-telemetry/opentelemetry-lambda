@@ -96,14 +96,14 @@ jobs:
         with:
           name: opentelemetry-javawrapper-layer.tar.gz
 
-      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+      - uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         id: agent-notes
         with:
           config-name: /java/distros/otel_agent/release-drafter.yml
           commitish: ${{ github.event.pull_request.head.sha || github.sha }}
           dry-run: true
 
-      - uses: release-drafter/release-drafter@d1a19e60e81a7e650d00a7de9277f87e439117ea # v7.11.0
+      - uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         id: wrapper-notes
         with:
           config-name: /java/layer-wrapper/release-drafter.yml
