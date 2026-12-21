@@ -7,7 +7,9 @@ on:
       - layer-ruby/**
   pull_request:
     paths:
-      - '.github/actions/upload-layer/**'
+      - '.github/actions/generate-sbom/**'
+      - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/distro-build.yml'
       - '.github/workflows/release-layer-ruby.yml'
     branches:
       - main

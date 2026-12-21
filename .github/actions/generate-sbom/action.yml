@@ -1,0 +1,29 @@
+name: 'Generate Lambda Layer SBOM'
+description: 'Generate a CycloneDX SBOM for a built Lambda layer'
+
+inputs:
+  path:
+    description: 'Absolute path to the built layer zip'
+    required: true
+  type:
+    description: 'cdxgen project type (go, jar, js, python, ruby)'
+    required: true
+
+outputs:
+  artifact-name:
+    description: 'Name of the SBOM artifact'
+    value: ${{ steps.sbom.outputs.artifact-name }}
+  artifact-path:
+    description: 'Absolute path to the generated SBOM'
+    value: ${{ steps.sbom.outputs.artifact-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Generate layer SBOM
+      id: sbom
+      shell: bash
+      env:
+        ARTIFACT_PATH: ${{ inputs.path }}
+        PROJECT_TYPE: ${{ inputs.type }}
+      run: bash "$GITHUB_ACTION_PATH/generate-sbom.sh"
