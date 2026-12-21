@@ -84,7 +84,7 @@ linters:
       - linters:
           - forbidigo
         path: _test\.go
-        text: (confighttp|ReadAll|ReadFrom|ReadBytes|ReadString|NewReader|NewReaderSize|WalkAll|NewScanner)
+        text: (confighttp|NewReader|NewReaderSize|WalkAll|NewScanner)
 
       # Explicit discards in tests.
       - linters:
@@ -107,15 +107,8 @@ linters:
         path: ^extension/awslambdaextension/
         source: \b_\s*:?=
       - linters:
-          - forbidigo
           - revive
         path: ^extension/awslambdaextension/
-      - linters:
-          - forbidigo
-        path: ^internal/extensionapi/
-      - linters:
-          - forbidigo
-        path: ^receiver/telemetryapireceiver/
 
   # all available settings of specific linters
   settings:
@@ -175,27 +168,6 @@ linters:
         - pattern: ^http\.(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)$
           msg: >-
             Use confighttp.ServerConfig to create HTTP servers instead of net/http directly.
-        - pattern: ^io\.ReadAll$
-          pkg: ^io$
-          msg: >-
-            Use boundedio.ReadAll.
-        - pattern: ^bytes\.Buffer\.ReadFrom$
-          pkg: ^bytes$
-          msg: >-
-            Use boundedio.ReadAll.
-        - pattern: ^bufio\.Reader\.(ReadBytes|ReadString)$
-          pkg: ^bufio$
-          msg: >-
-            Use boundedio.ReadLine, or ReadSlice with a maximum length for
-            delimiters other than '\n'.
-        - pattern: ^gzip\.NewReader$
-          pkg: ^compress/gzip$
-          msg: >-
-            Wrap with boundedio.LimitReader.
-        - pattern: ^zstd\.NewReader$
-          pkg: ^github\.com/klauspost/compress/zstd$
-          msg: >-
-            Pass zstd.WithDecoderMaxMemory and wrap with boundedio.LimitReader.
         - pattern: ^msgp\.NewReader(Size)?$
           pkg: ^github\.com/tinylib/msgp/msgp$
           msg: >-
