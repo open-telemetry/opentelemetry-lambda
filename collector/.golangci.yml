@@ -140,7 +140,6 @@ linters:
         path: ^main\.go$
       - linters:
           - depguard
-          - exhaustive
           - forbidigo
           - gosec
           - revive

@@ -339,6 +339,8 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 			for j := 0; j < dps.Len(); j++ {
 				require.Equal(t, expectedTS, dps.At(j).Timestamp(), "histogram metric %q dp %d", m.Name(), j)
 			}
+		case pmetric.MetricTypeGauge, pmetric.MetricTypeExponentialHistogram, pmetric.MetricTypeSummary:
+			t.Fatalf("unexpected metric type %q for metric %q", m.Type(), m.Name())
 		}
 	}
 }
