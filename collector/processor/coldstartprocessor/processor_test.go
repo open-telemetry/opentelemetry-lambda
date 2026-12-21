@@ -29,10 +29,10 @@ import (
 func TestProcessor(t *testing.T) {
 	executionTraceID := getTraceID()
 	testCases := []struct {
-		desc          string
 		input         ptrace.Traces
 		expected      ptrace.Traces
 		expectedError error
+		desc          string
 		reported      bool
 	}{
 		{

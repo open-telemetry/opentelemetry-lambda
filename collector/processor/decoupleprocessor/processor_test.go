@@ -37,11 +37,11 @@ func (m *MockLifecycleNotifier) AddListener(l awslambdaextension.Listener) {
 }
 
 type MockConsumer struct {
-	info         client.Info
+	data         any
 	dataReceived chan any
+	info         client.Info
 	lock         sync.Mutex
 	gotData      bool
-	data         any
 }
 
 func (m *MockConsumer) consume(ctx context.Context, data any) error {
@@ -90,9 +90,9 @@ func Test_newDecoupleProcessor(t *testing.T) {
 		consumer decoupleConsumer
 	}
 	tests := []struct {
-		name     string
-		notifier awslambdaextension.Notifier
 		args     args
+		notifier awslambdaextension.Notifier
+		name     string
 		wantErr  bool
 	}{
 		{

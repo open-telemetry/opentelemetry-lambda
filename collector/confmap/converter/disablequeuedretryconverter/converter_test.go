@@ -23,10 +23,10 @@ import (
 
 func TestConvert(t *testing.T) {
 	for _, tc := range []struct {
-		name     string
+		err      error
 		conf     *confmap.Conf
 		expected *confmap.Conf
-		err      error
+		name     string
 	}{
 		{
 			name:     "no exporters",

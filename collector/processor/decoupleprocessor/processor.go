@@ -41,8 +41,8 @@ type decoupleConsumer interface {
 }
 
 type contextualData struct {
-	info client.Info
 	data any
+	info client.Info
 }
 
 type decoupleProcessor struct {

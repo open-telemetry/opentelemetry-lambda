@@ -28,8 +28,8 @@ func TestHistogramMetricBuilder_AppendDataPoint(t *testing.T) {
 	startTime := pcommon.NewTimestampFromTime(time.Now().Add(-time.Hour))
 
 	tests := []struct {
-		name           string
 		builder        *HistogramMetricBuilder
+		name           string
 		value          float64
 		expectedBucket int
 	}{
@@ -120,8 +120,8 @@ func TestCounterMetricBuilder_AppendDataPoint(t *testing.T) {
 	startTime := pcommon.NewTimestampFromTime(time.Now().Add(-time.Hour))
 
 	tests := []struct {
-		name        string
 		builder     *CounterMetricBuilder
+		name        string
 		value       int64
 		isMonotonic bool
 	}{

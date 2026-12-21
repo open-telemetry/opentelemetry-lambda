@@ -38,13 +38,13 @@ type collectorWrapper interface {
 
 // Manager handles the Lambda lifecycle events and forwards them to its listeners.
 type Manager struct {
-	logger             *zap.Logger
+	startTime          time.Time
 	collector          collectorWrapper
+	logger             *zap.Logger
 	extensionClient    *extensionapi.Client
 	listener           *telemetryapi.Listener
-	wg                 sync.WaitGroup
 	lifecycleListeners []awslambdaextension.Listener
-	startTime          time.Time
+	wg                 sync.WaitGroup
 }
 
 func NewManager(

@@ -103,8 +103,8 @@ func (errorReadCloser) Close() error             { return nil }
 
 func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {
-		desc     string
 		testFunc func(*testing.T)
+		desc     string
 	}{
 		{
 			desc: "listen on address without AWS_SAM_LOCAL env variable",
@@ -157,8 +157,8 @@ func TestBindListener(t *testing.T) {
 }
 
 type mockConsumer struct {
-	consumed      int
 	metricBatches []pmetric.Metrics
+	consumed      int
 }
 
 func defaultTestConfig() *Config {
@@ -540,14 +540,14 @@ func TestCreateLogs(t *testing.T) {
 	t.Parallel()
 
 	type logInfo struct {
+		attributes        map[string]any
 		logType           string
 		timestamp         string
 		body              string
 		severityText      string
-		containsRequestId bool
 		requestId         string
 		severityNumber    plog.SeverityNumber
-		attributes        map[string]any
+		containsRequestId bool
 	}
 
 	testCases := []struct {
@@ -1173,14 +1173,14 @@ func TestCreateLogsWithLogReport(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
+		expectedAttributes map[string]any
 		desc               string
-		slice              []event
-		logReport          bool
-		expectedLogRecords int
 		expectedType       string
 		expectedTimestamp  string
 		expectedBody       string
-		expectedAttributes map[string]any
+		slice              []event
+		expectedLogRecords int
+		logReport          bool
 		expectError        bool
 	}{
 		{

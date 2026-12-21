@@ -278,10 +278,6 @@ linters:
         - G710
 
     govet:
-      # TODO: Enable this and fix the alignment issues.
-      disable:
-        - fieldalignment
-
       enable-all: true
 
       settings:
