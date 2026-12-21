@@ -121,12 +121,6 @@ linters:
         path: ^internal/collector/
       - linters:
           - forbidigo
-          - gocritic
-          - misspell
-          - modernize
-          - revive
-          - usestdlibvars
-          - usetesting
         path: ^internal/extensionapi/
       - linters:
           - gci
