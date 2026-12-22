@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -30,6 +31,8 @@ import (
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 )
+
+const skipRuntimeDoneWaitEnvVar = "OPENTELEMETRY_EXTENSION_SKIP_RUNTIME_DONE_WAIT"
 
 type collectorWrapper interface {
 	Start(ctx context.Context) error
@@ -66,7 +69,7 @@ func NewManager(
 	}()
 
 	var listener *telemetryapi.Listener
-	if enableListener {
+	if enableListener && !skipRuntimeDoneWait() {
 		listener = telemetryapi.NewListener(logger)
 		addr, err := listener.Start()
 		if err != nil {
@@ -131,8 +134,9 @@ func (lm *Manager) processEvents(ctx context.Context) error {
 			}
 
 			lm.logger.Debug("Received ", zap.Any("event :", res))
-			// Exit if we receive a SHUTDOWN event
-			if res.EventType == extensionapi.Shutdown {
+			switch res.EventType {
+			case extensionapi.Shutdown:
+				// Exit if we receive a SHUTDOWN event
 				lm.logger.Info("Received SHUTDOWN event")
 				lm.notifyEnvironmentShutdown()
 				if lm.listener != nil {
@@ -145,12 +149,14 @@ func (lm *Manager) processEvents(ctx context.Context) error {
 					}
 				}
 				return err
-			} else if lm.listener != nil && res.EventType == extensionapi.Invoke {
+			case extensionapi.Invoke:
 				lm.notifyFunctionInvoked()
 
-				err = lm.listener.Wait(ctx, res.RequestID)
-				if err != nil {
-					lm.logger.Error("problem waiting for platform.runtimeDone event", zap.Error(err), zap.String("requestID", res.RequestID))
+				if lm.listener != nil {
+					err = lm.listener.Wait(ctx, res.RequestID)
+					if err != nil {
+						lm.logger.Error("problem waiting for platform.runtimeDone event", zap.Error(err), zap.String("requestID", res.RequestID))
+					}
 				}
 
 				// Check other components are ready before allowing the freezing of the environment.
@@ -180,4 +186,11 @@ func (lm *Manager) notifyEnvironmentShutdown() {
 
 func (lm *Manager) AddListener(listener awslambdaextension.Listener) {
 	lm.lifecycleListeners = append(lm.lifecycleListeners, listener)
+}
+
+// skipRuntimeDoneWait reports whether the extension should skip waiting for
+// the platform.runtimeDone event on each invocation.
+func skipRuntimeDoneWait() bool {
+	skip, err := strconv.ParseBool(os.Getenv(skipRuntimeDoneWaitEnvVar))
+	return err == nil && skip
 }
