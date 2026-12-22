@@ -128,7 +128,7 @@ jobs:
           name: opentelemetry-${{ matrix.language }}-layer.zip
           path: ${{ steps.build.outputs.artifact-path }}
 
-  test:
+  runtime-test:
     needs: [prepare-languages, build-collector, build-layer]
     if: |
       !cancelled() &&
@@ -201,6 +201,7 @@ jobs:
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
 
   sam-test:
+    needs: [prepare-languages, build-layer]
     if: >-
       inputs.artifact-name != '' &&
       (inputs.working-directory == 'python/distros/otel' || inputs.working-directory == 'ruby/distros/otel')
