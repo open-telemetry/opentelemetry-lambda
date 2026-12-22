@@ -100,16 +100,6 @@ linters:
           - forcetypeassert
         source: \.\(\*?([A-Za-z0-9_]+\.)?Config\)|([A-Za-z0-9_]*([cC]fg|[cC]onf|[cC]onfig)|Config\(\))\.\(\*?([A-Za-z0-9_]+\.)?[A-Za-z0-9_]*Config\)
 
-      # Existing violations; remove entries as fixed.
-      # Only explicit discards and shadowing, so the default errcheck and govet checks stay on.
-      - linters:
-          - errcheck
-        path: ^extension/awslambdaextension/
-        source: \b_\s*:?=
-      - linters:
-          - revive
-        path: ^extension/awslambdaextension/
-
   # all available settings of specific linters
   settings:
     depguard:
