@@ -201,9 +201,11 @@ jobs:
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
 
   sam-test:
-    needs: [prepare-languages, build-layer]
+    needs: [prepare-languages, build-collector, build-layer]
     if: >-
-      inputs.artifact-name != '' &&
+      !cancelled() && inputs.artifact-name != '' &&
+      (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') &&
+      (needs.build-layer.result == 'success' || needs.build-layer.result == 'skipped') &&
       (inputs.working-directory == 'python/distros/otel' || inputs.working-directory == 'ruby/distros/otel')
     runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     permissions:
