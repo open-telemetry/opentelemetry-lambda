@@ -188,27 +188,16 @@ linters:
 
     gocritic:
       disabled-checks:
-        - badRegexp
+        # False positive on a trailing arithmetic comment in a test.
         - commentedOutCode
-        - deferInLoop
-        - exposedSyncMutex
-        - filepathJoin
+        # Passing otelcol.Factories by pointer would change the constructor signature.
         - hugeParam
+        # A parameter and a test variable deliberately reuse the consumer package name.
         - importShadow
-        - ptrToRefParam
-        - returnAfterHttpError
-        - todoCommentWithoutDetail
-        - tooManyResultsChecker
+        # Test helpers return unnamed results.
         - unnamedResult
-        - whyNoLint
 
       enable-all: true
-
-    gosec:
-      excludes:
-        - G115
-        - G402
-        - G404
 
     govet:
       enable-all: true
@@ -294,9 +283,6 @@ linters:
     staticcheck:
       checks:
         - all
-        - -ST1003 # FIXME: Poorly chosen identifier
-        - -ST1005 # FIXME: Incorrectly formatted error string
-        - -ST1011 # FIXME: Poorly chosen name for variable of type time.Duration
 
     testifylint:
       disable:
