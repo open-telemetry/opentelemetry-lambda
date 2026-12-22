@@ -8,7 +8,7 @@ module "hello-lambda-function" {
   runtime       = var.runtime
 
   create_package         = false
-  local_existing_package = "${path.module}/../../../build/function.zip"
+  local_existing_package = "${path.module}/../build/function.zip"
 
   memory_size = 384
   timeout     = 20
@@ -39,7 +39,7 @@ module "hello-lambda-function" {
 }
 
 module "api-gateway" {
-  source = "../../../../../utils/terraform/api-gateway-proxy"
+  source = "../../../../utils/terraform/api-gateway-proxy"
 
   name                = var.name
   function_name       = module.hello-lambda-function.lambda_function_name
