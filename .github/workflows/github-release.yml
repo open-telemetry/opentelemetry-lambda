@@ -1,4 +1,4 @@
-name: "Create GitHub Release"
+name: "GitHub Release"
 
 on:
   workflow_call:
@@ -22,6 +22,7 @@ permissions:
 
 jobs:
   create-release:
+    name: Draft release
     permissions:
       contents: write
       pull-requests: read # release drafter reads merged pull requests

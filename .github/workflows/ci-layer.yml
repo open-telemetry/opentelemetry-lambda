@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       dry-run:
-        description: 'Generate release notes without creating a release'
+        description: 'Do not make changes to releases or published assets.'
         required: false
         default: true
         type: boolean
@@ -22,19 +22,6 @@ on:
         required: false
         default: false
         type: boolean
-    outputs:
-      artifact-name:
-        description: 'Name of the built layer zip artifact'
-        value: ${{ jobs.build.outputs.artifact-name }}
-      layer-name:
-        description: 'Name of the Lambda layer'
-        value: ${{ jobs.build.outputs.layer-name }}
-      component-version:
-        description: 'Version of the OpenTelemetry component'
-        value: ${{ jobs.build.outputs.component-version }}
-      runtimes:
-        description: 'Compatible Lambda runtimes'
-        value: ${{ jobs.build.outputs.runtimes }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN:
         required: false
@@ -69,8 +56,8 @@ jobs:
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 
-  create-release:
-    name: Create GitHub release
+  release:
+    name: GitHub release
     needs: [build, e2e]
     permissions:
       contents: write
