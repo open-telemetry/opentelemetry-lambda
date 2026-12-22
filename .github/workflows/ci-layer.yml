@@ -3,6 +3,11 @@ name: "Lambda Layer CI"
 on:
   workflow_call:
     inputs:
+      dry-run:
+        description: 'Do not make changes to releases or published assets.'
+        required: false
+        default: true
+        type: boolean
       working-directory:
         description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel)'
         required: true
@@ -50,3 +55,15 @@ jobs:
       collector-prebuilt: ${{ inputs.collector-prebuilt }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
+
+  release:
+    name: GitHub release
+    needs: [build, e2e]
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: $/.github/workflows/github-release.yml
+    with:
+      working-directory: ${{ inputs.working-directory }}
+      artifact-path: ${{ needs.build.outputs.artifact-name }}
+      dry-run: ${{ inputs.dry-run }}

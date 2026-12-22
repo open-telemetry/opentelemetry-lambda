@@ -8,6 +8,7 @@ on:
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
       - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/github-release.yml'
       - '.github/workflows/distro-build.yml'
       - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
@@ -22,6 +23,7 @@ on:
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
       - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/github-release.yml'
       - '.github/workflows/distro-build.yml'
       - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
@@ -39,6 +41,7 @@ permissions:
 
 jobs:
   build-collector:
+    if: ${{ github.event.pull_request.head.repo.fork == false }}
     name: Pre-build
     uses: $/.github/workflows/distro-build.yml
     with:
@@ -48,8 +51,10 @@ jobs:
   build:
     name: ${{ matrix.working-directory }}
     needs: build-collector
+    if: ${{ always() && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
     permissions:
-      contents: read
+      contents: write
+      pull-requests: read
       id-token: write
     strategy:
       fail-fast: false
@@ -61,6 +66,6 @@ jobs:
     with:
       working-directory: ${{ matrix.working-directory }}
       upload-artifact: true
-      collector-prebuilt: true
+      collector-prebuilt: ${{ needs.build-collector.result == 'success' }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
