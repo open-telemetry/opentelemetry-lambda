@@ -4,11 +4,11 @@ module "hello-lambda-function" {
 
   architectures = compact([var.architecture])
   function_name = var.name
-  handler       = "io.opentelemetry.lambda.sampleapps.awssdk.AwsSdkRequestHandler::handleRequest"
+  handler       = "io.opentelemetry.lambda.sampleapps.okhttp.OkHttpRequestHandler::handleRequest"
   runtime       = var.runtime
 
   create_package         = false
-  local_existing_package = "${path.module}/../../build/libs/aws-sdk-all.jar"
+  local_existing_package = "${path.module}/../../handler/build/libs/okhttp-all.jar"
 
   memory_size = 384
   timeout     = 20
