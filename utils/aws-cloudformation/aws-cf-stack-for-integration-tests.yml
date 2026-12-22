@@ -85,6 +85,14 @@ Resources:
                   - "cloudformation:GetTemplateSummary"
                 Resource:
                   - !Sub "arn:aws:cloudformation:us-east-1:${AWS::AccountId}:stack/IntegrationTest-*/*"
+              - Sid: SAMTransform
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: arn:aws:cloudformation:us-east-1:aws:transform/Serverless-2016-10-31
+              - Sid: DeleteSAMTestAssets
+                Effect: Allow
+                Action: s3:DeleteObject
+                Resource: !Sub "arn:aws:s3:::cdk-hnb659fds-assets-${AWS::AccountId}-us-east-1/IntegrationTest-SAM-*/*"
               - Sid: IAMRoleLifecycle
                 Effect: Allow
                 Action:

@@ -46,6 +46,14 @@ The tests run in CI under an AWS account that needs a one-time setup.
 
 3. Set the stack's `RoleARN` output as the repository secret **`INTEGRATION_TEST_ROLE_ARN`** (consumed by `.github/workflows/e2e-testing.yml`).
 
+### SAM smoke test
+
+Python and Ruby distro CI also deploys the uploaded layer ZIP with the distro's SAM
+template and invokes the existing test handler on x86_64 and arm64. The job uses
+the default CDK bootstrap asset bucket in `us-east-1` and skips fork pull requests.
+For an existing CI account, redeploy the integration-test IAM stack above to grant
+access to the SAM transform and allow cleanup of the test's S3 objects.
+
 ## Running tests locally
 
 Locally you only need AWS credentials configured (profile or SSO) with permissions to deploy the stack, in a `us-east-1` account that has been CDK-bootstrapped (see step 1 from prerequisites above).

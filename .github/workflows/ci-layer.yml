@@ -51,6 +51,7 @@ jobs:
     with:
       working-directory: ${{ inputs.working-directory }}
       architecture: ${{ matrix.architecture }}
+      artifact-name: ${{ inputs.upload-artifact && needs.build.outputs.artifact-name || '' }}
       use-existing-layer-artifact: true
       collector-prebuilt: ${{ inputs.collector-prebuilt }}
     secrets:

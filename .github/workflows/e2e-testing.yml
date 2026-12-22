@@ -43,6 +43,11 @@ on:
         default: 'amd64'
         type: string
 
+      artifact-name:
+        description: 'Uploaded distro layer zip to deploy in the SAM smoke test'
+        required: false
+        type: string
+
       use-existing-layer-artifact:
         description: 'Use an existing layer artifact'
         required: false
@@ -194,3 +199,82 @@ jobs:
           INSTRUMENTATION_LAYER_ZIP: ${{ github.workspace }}/artifacts/opentelemetry-${{ matrix.language }}-layer.zip
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+
+  sam-test:
+    if: >-
+      github.event.pull_request.head.repo.fork == false &&
+      inputs.artifact-name != '' &&
+      (inputs.working-directory == 'python/distros/otel' || inputs.working-directory == 'ruby/distros/otel')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      STACK_NAME: IntegrationTest-SAM-${{ startsWith(inputs.working-directory, 'python/') && 'python' || 'ruby' }}-${{ inputs.architecture }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/sam-layer
+
+      - name: Prepare SAM test template
+        env:
+          ARTIFACT_NAME: ${{ inputs.artifact-name }}
+          ARCHITECTURE: ${{ inputs.architecture == 'amd64' && 'x86_64' || inputs.architecture }}
+        run: |
+          unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
+          language=${PWD#"$GITHUB_WORKSPACE/"}
+          language=${language%%/*}
+          export CODE_URI="$GITHUB_WORKSPACE/integration-tests/handlers/$language"
+          case "$language" in
+            python) export HANDLER=lambda_function.lambda_handler ;;
+            ruby) export HANDLER=lambda_function.handler ;;
+          esac
+          yq eval-all '
+            select(fileIndex == 0) * select(fileIndex == 1) |
+            .Resources.OTelLayer.Properties.ContentUri = "dist" |
+            .Resources.OTelLayer.Properties.RetentionPolicy = "Delete" |
+            .Resources.OTelLayer.Properties.CompatibleArchitectures = [strenv(ARCHITECTURE)] |
+            .Resources.Function.Properties.Architectures = [strenv(ARCHITECTURE)] |
+            .Resources.Function.Properties.Runtime = .Resources.OTelLayer.Properties.CompatibleRuntimes[-1] |
+            .Resources.Function.Properties.Handler = strenv(HANDLER) |
+            .Resources.Function.Properties.CodeUri = strenv(CODE_URI)
+          ' template.yml "$GITHUB_WORKSPACE/integration-tests/sam-function.yml" > sam-test.yml
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        id: credentials
+        with:
+          role-to-assume: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Deploy and invoke the test function
+        env:
+          ACCOUNT_ID: ${{ steps.credentials.outputs.aws-account-id }}
+        run: |
+          sam deploy --template-file sam-test.yml --stack-name "$STACK_NAME" \
+            --s3-bucket "cdk-hnb659fds-assets-$ACCOUNT_ID-$AWS_REGION" --s3-prefix "$STACK_NAME" \
+            --capabilities CAPABILITY_IAM --parameter-overrides LayerName="$STACK_NAME"
+          aws lambda wait function-active-v2 --function-name "$STACK_NAME"
+          aws lambda invoke --function-name "$STACK_NAME" "$RUNNER_TEMP/response.json" |
+            jq -e '.StatusCode == 200 and .FunctionError == null'
+          jq -e '.statusCode == 200 and (.body | fromjson | .status == "ok")' "$RUNNER_TEMP/response.json"
+
+      - name: Delete SAM test stack
+        if: always() && steps.credentials.outcome == 'success'
+        run: |
+          aws cloudformation delete-stack --stack-name "$STACK_NAME"
+          aws cloudformation wait stack-delete-complete --stack-name "$STACK_NAME"
+
+      - name: Delete SAM test artifacts
+        if: always() && steps.credentials.outcome == 'success'
+        env:
+          ACCOUNT_ID: ${{ steps.credentials.outputs.aws-account-id }}
+        run: |
+          aws s3 rm "s3://cdk-hnb659fds-assets-$ACCOUNT_ID-$AWS_REGION/$STACK_NAME/" --recursive
