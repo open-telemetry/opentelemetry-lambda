@@ -22,9 +22,9 @@ import (
 
 func TestValidate(t *testing.T) {
 	testCases := []struct {
-		desc        string
-		cfg         *Config
 		expectedErr error
+		cfg         *Config
+		desc        string
 	}{
 		{
 			desc:        "valid config",
@@ -41,7 +41,6 @@ func TestValidate(t *testing.T) {
 			} else {
 				require.NoError(t, actualErr)
 			}
-
 		})
 	}
 }

@@ -37,11 +37,11 @@ type RegisterResponse struct {
 
 // NextEventResponse is the response for /event/next
 type NextEventResponse struct {
+	Tracing            Tracing   `json:"tracing"`
 	EventType          EventType `json:"eventType"`
-	DeadlineMs         int64     `json:"deadlineMs"`
 	RequestID          string    `json:"requestId"`
 	InvokedFunctionArn string    `json:"invokedFunctionArn"`
-	Tracing            Tracing   `json:"tracing"`
+	DeadlineMs         int64     `json:"deadlineMs"`
 }
 
 // Tracing is part of the response for /event/next
@@ -55,7 +55,7 @@ type StatusResponse struct {
 	Status string `json:"status"`
 }
 
-// EventType represents the type of events recieved from /event/next
+// EventType represents the type of events received from /event/next
 type EventType string
 
 const (
@@ -77,10 +77,10 @@ const (
 
 // Client is a simple client for the Lambda Extensions API.
 type Client struct {
-	baseURL     string
 	httpClient  *http.Client
-	extensionID string
 	logger      *zap.Logger
+	baseURL     string
+	extensionID string
 }
 
 // NewClient returns a Lambda Extensions API client for the runtime API in the
@@ -101,13 +101,13 @@ func (e *Client) Register(ctx context.Context, filename string, events []EventTy
 	const action = "/register"
 	url := e.baseURL + action
 
-	reqBody, err := json.Marshal(map[string]interface{}{
+	reqBody, err := json.Marshal(map[string]any{
 		"events": events,
 	})
 	if err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(reqBody))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewBuffer(reqBody))
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func (e *Client) NextEvent(ctx context.Context) (*NextEventResponse, error) {
 	const action = "/event/next"
 	url := e.baseURL + action
 
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -150,7 +150,7 @@ func (e *Client) InitError(ctx context.Context, errorType string) (*StatusRespon
 	const action = "/init/error"
 	url := e.baseURL + action
 
-	req, err := http.NewRequestWithContext(ctx, "POST", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (e *Client) ExitError(ctx context.Context, errorType string) (*StatusRespon
 	const action = "/exit/error"
 	url := e.baseURL + action
 
-	req, err := http.NewRequestWithContext(ctx, "POST", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +184,7 @@ func (e *Client) ExitError(ctx context.Context, errorType string) (*StatusRespon
 	return &statusResp, nil
 }
 
-func (e *Client) doRequest(req *http.Request, out interface{}) (*http.Response, error) {
+func (e *Client) doRequest(req *http.Request, out any) (*http.Response, error) {
 	resp, err := e.httpClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -197,7 +197,7 @@ func (e *Client) doRequest(req *http.Request, out interface{}) (*http.Response, 
 	if err != nil {
 		return nil, err
 	}
-	if err = json.Unmarshal(body, out); err != nil {
+	if err := json.Unmarshal(body, out); err != nil {
 		return resp, err
 	}
 	return resp, nil

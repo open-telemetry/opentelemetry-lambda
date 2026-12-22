@@ -37,11 +37,11 @@ func (m *MockLifecycleNotifier) AddListener(l awslambdaextension.Listener) {
 }
 
 type MockConsumer struct {
-	info         client.Info
+	data         any
 	dataReceived chan any
+	info         client.Info
 	lock         sync.Mutex
 	gotData      bool
-	data         any
 }
 
 func (m *MockConsumer) consume(ctx context.Context, data any) error {
@@ -90,9 +90,9 @@ func Test_newDecoupleProcessor(t *testing.T) {
 		consumer decoupleConsumer
 	}
 	tests := []struct {
-		name     string
-		notifier awslambdaextension.Notifier
 		args     args
+		notifier awslambdaextension.Notifier
+		name     string
 		wantErr  bool
 	}{
 		{
@@ -122,7 +122,7 @@ func Test_newDecoupleProcessor(t *testing.T) {
 			if tt.wantErr {
 				require.Error(t, err)
 			} else {
-				require.Equal(t, nil, err)
+				require.NoError(t, err)
 			}
 
 			if tt.notifier == notifier {
@@ -141,7 +141,7 @@ func TestLifecycle(t *testing.T) {
 	t.Run("create and otelcol shutdown only", func(t *testing.T) {
 		dp, err := newDecoupleProcessor(config, consumer, processortest.NewNopSettings(Type))
 		require.NoError(t, err)
-		require.NoError(t, dp.shutdown(context.Background()))
+		require.NoError(t, dp.shutdown(t.Context()))
 	})
 
 	t.Run("full lifecycle", func(t *testing.T) {
@@ -152,7 +152,7 @@ func TestLifecycle(t *testing.T) {
 		dp.FunctionFinished()
 		dp.EnvironmentShutdown()
 
-		require.NoError(t, dp.shutdown(context.Background()))
+		require.NoError(t, dp.shutdown(t.Context()))
 	})
 
 	t.Run("full lifecycle with data from function", func(t *testing.T) {
@@ -163,7 +163,7 @@ func TestLifecycle(t *testing.T) {
 
 		// Check that data waiting to be sent delays the completion of FunctionFinished()
 		expectedData := "data"
-		dp.queueData(client.NewContext(context.Background(), client.Info{}), expectedData)
+		dp.queueData(client.NewContext(t.Context(), client.Info{}), expectedData)
 		start := time.Now()
 		consumer.receiveDataAfter(200 * time.Millisecond)
 		dp.FunctionFinished()
@@ -174,7 +174,7 @@ func TestLifecycle(t *testing.T) {
 		require.Equal(t, expectedData, data)
 
 		dp.EnvironmentShutdown()
-		require.NoError(t, dp.shutdown(context.Background()))
+		require.NoError(t, dp.shutdown(t.Context()))
 	})
 
 	t.Run("full lifecycle with data before shutdown", func(t *testing.T) {
@@ -187,10 +187,10 @@ func TestLifecycle(t *testing.T) {
 
 		// Check that data waiting to be sent delays the completion of shutdown()
 		expectedData := "data"
-		dp.queueData(client.NewContext(context.Background(), client.Info{}), expectedData)
+		dp.queueData(client.NewContext(t.Context(), client.Info{}), expectedData)
 		start := time.Now()
 		consumer.receiveDataAfter(200 * time.Millisecond)
-		require.NoError(t, dp.shutdown(context.Background()))
+		require.NoError(t, dp.shutdown(t.Context()))
 		finish := time.Now()
 		require.WithinRange(t, finish, start.Add(200*time.Millisecond), start.Add(300*time.Millisecond))
 		data, err := consumer.getReceivedData()

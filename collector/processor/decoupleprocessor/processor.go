@@ -41,8 +41,8 @@ type decoupleConsumer interface {
 }
 
 type contextualData struct {
-	info client.Info
 	data any
+	info client.Info
 }
 
 type decoupleProcessor struct {
@@ -77,9 +77,7 @@ func (p *decoupleProcessor) processLogs(ctx context.Context, ld plog.Logs) (plog
 }
 
 func (p *decoupleProcessor) startForwardingData() {
-	p.wg.Add(1)
-	go func() {
-		defer p.wg.Done()
+	p.wg.Go(func() {
 		p.logger.Info("started forwarding data")
 		for {
 			d := <-p.data
@@ -91,7 +89,7 @@ func (p *decoupleProcessor) startForwardingData() {
 			}
 		}
 		p.logger.Info("stopped forwarding data")
-	}()
+	})
 }
 
 func (p *decoupleProcessor) stopForwardingData() {
@@ -99,7 +97,7 @@ func (p *decoupleProcessor) stopForwardingData() {
 	p.wg.Wait()
 }
 
-func (p *decoupleProcessor) shutdown(ctx context.Context) error {
+func (p *decoupleProcessor) shutdown(_ context.Context) error {
 	p.stopForwardingData()
 	return nil
 }
@@ -128,11 +126,11 @@ func newDecoupleProcessor(
 		logger:   set.Logger,
 		data:     make(chan contextualData, cfg.MaxQueueSize),
 	}
-	if notifier := awslambdaextension.GetNotifier(); notifier == nil {
+	notifier := awslambdaextension.GetNotifier()
+	if notifier == nil {
 		return nil, errNoLifecycleNotifier
-	} else {
-		notifier.AddListener(dp)
 	}
+	notifier.AddListener(dp)
 	return dp, nil
 }
 
@@ -143,9 +141,8 @@ type decoupleTraceConsumer struct {
 func (tc *decoupleTraceConsumer) consume(ctx context.Context, data any) error {
 	if td, ok := data.(*ptrace.Traces); ok {
 		return tc.nextConsumer.ConsumeTraces(ctx, *td)
-	} else {
-		return errIncorrectDataType
 	}
+	return errIncorrectDataType
 }
 
 func newDecoupleTracesProcessor(cfg *Config,
@@ -162,9 +159,8 @@ type decoupleMetricsConsumer struct {
 func (tc *decoupleMetricsConsumer) consume(ctx context.Context, data any) error {
 	if md, ok := data.(*pmetric.Metrics); ok {
 		return tc.nextConsumer.ConsumeMetrics(ctx, *md)
-	} else {
-		return errIncorrectDataType
 	}
+	return errIncorrectDataType
 }
 
 func newDecoupleMetricsProcessor(cfg *Config,
@@ -181,9 +177,8 @@ type decoupleLogsConsumer struct {
 func (tc *decoupleLogsConsumer) consume(ctx context.Context, data any) error {
 	if ld, ok := data.(*plog.Logs); ok {
 		return tc.nextConsumer.ConsumeLogs(ctx, *ld)
-	} else {
-		return errIncorrectDataType
 	}
+	return errIncorrectDataType
 }
 
 func newDecoupleLogsProcessor(cfg *Config,

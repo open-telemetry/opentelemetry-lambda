@@ -15,7 +15,6 @@
 package internal
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -36,8 +35,8 @@ import (
 func TestRegister(t *testing.T) {
 	tests := []struct {
 		name               string
-		initType           InitType
 		wantEvents         []extensionapi.EventType
+		initType           InitType
 		wantEnableListener bool
 	}{
 		{
@@ -74,7 +73,7 @@ func TestRegister(t *testing.T) {
 			t.Setenv("AWS_LAMBDA_RUNTIME_API", u.Host)
 			t.Setenv(InitTypeEnvVar, tt.initType.String())
 
-			accountID, extensionID, enableListener := Register(context.Background(), zaptest.NewLogger(t))
+			accountID, extensionID, enableListener := Register(t.Context(), zaptest.NewLogger(t))
 			assert.Empty(t, accountID)
 			assert.Equal(t, "test-ext-id", extensionID)
 			assert.Equal(t, tt.wantEnableListener, enableListener)
@@ -95,7 +94,7 @@ func TestRegisterError(t *testing.T) {
 
 	// Register logs at fatal level on failure; panic instead of exiting so the test can see it.
 	logger := zaptest.NewLogger(t, zaptest.WrapOptions(zap.WithFatalHook(zapcore.WriteThenPanic)))
-	assert.Panics(t, func() { Register(context.Background(), logger) })
+	assert.Panics(t, func() { Register(t.Context(), logger) })
 }
 
 func TestWriteAccountIDSymlink(t *testing.T) {

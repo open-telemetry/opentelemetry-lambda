@@ -1,4 +1,4 @@
-# Integration Tests
+# E2E Testing
 
 This test suite contains a simple setup to deploy lambda functions using the otel layers. These functions then use the aws-sdk library provided in the lambda runtime to make an sts call. We evaluate whether the expected telemetry was generated for this aws-sdk call.
 The setup is very basic, it serves more as a smoke check than an "all-covering" test suite.
@@ -9,7 +9,7 @@ A single parameterized test (`tests/layer.test.ts`) runs for one language per in
 
 Supported languages: `nodejs`, `python`, `ruby`, `javaagent`, `javawrapper`.
 
-In CI, the test runs automatically on every layer release (gated before publishing) and can be triggered manually via the "Integration Tests" workflow.
+In CI, the test runs automatically on every layer release (gated before publishing) and can be triggered manually via the "E2E Testing" workflow.
 
 ## Prerequisites (GitHub Actions setup)
 
@@ -44,7 +44,14 @@ The tests run in CI under an AWS account that needs a one-time setup.
     > [!IMPORTANT]
     > When referencing an existing OIDC provider, this stack does not own it. If the stack that created it is deleted, this role's trust also breaks.
 
-3. Set the stack's `RoleARN` output as the repository secret **`INTEGRATION_TEST_ROLE_ARN`** (consumed by `.github/workflows/integration-test.yml`).
+3. Set the stack's `RoleARN` output as the repository secret **`INTEGRATION_TEST_ROLE_ARN`** (consumed by `.github/workflows/e2e-testing.yml`).
+
+### SAM smoke test
+
+Python and Ruby distro CI extracts the built layer ZIP and starts a local Lambda
+endpoint with the distro's SAM template. The smoke test invokes the function on
+x86_64 and arm64 and checks that the layer wrapper is executable. It runs on fork
+pull requests without AWS credentials.
 
 ## Running tests locally
 

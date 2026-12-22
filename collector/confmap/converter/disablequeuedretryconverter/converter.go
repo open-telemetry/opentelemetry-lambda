@@ -56,22 +56,24 @@ var exporters = map[string]struct{}{
 	"zipkin":                  {},
 }
 
-type converter struct {
+type converter struct{}
+
+// NewFactory returns a factory for a confmap.Converter, that ensures queued retry is disabled for all configured exporters.
+func NewFactory() confmap.ConverterFactory {
+	return confmap.NewConverterFactory(newConverter)
 }
 
-// New returns a confmap.Converter, that ensures queued retry is disabled for all configured exporters.
-func New() confmap.Converter {
+func newConverter(_ confmap.ConverterSettings) confmap.Converter {
 	return &converter{}
 }
 
-func (c converter) Convert(_ context.Context, conf *confmap.Conf) error {
-	out := make(map[string]interface{})
+func (converter) Convert(_ context.Context, conf *confmap.Conf) error {
+	out := make(map[string]any)
 	expVal := conf.Get(expKey)
 
-	switch exps := expVal.(type) {
-	case map[string]interface{}:
+	if exps, ok := expVal.(map[string]any); ok {
 		for name := range exps {
-			if _, ok := exporters[strings.Split(name, "/")[0]]; !ok {
+			if _, supported := exporters[strings.Split(name, "/")[0]]; !supported {
 				continue
 			}
 			out[fmt.Sprintf("%s::%s::sending_queue::enabled", expKey, name)] = false

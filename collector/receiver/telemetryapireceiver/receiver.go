@@ -41,7 +41,7 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
 
@@ -69,35 +69,34 @@ const (
 )
 
 type telemetryAPIReceiver struct {
-	httpServer              *http.Server
-	logger                  *zap.Logger
-	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
-	mu                      sync.Mutex
-	readFailureMu           sync.Mutex
-	consecutiveReadFailures int
+	nextLogs                consumer.Logs
 	nextTraces              consumer.Traces
 	nextMetrics             consumer.Metrics
-	nextLogs                consumer.Logs
-	lastPlatformStartTime   string
-	lastPlatformEndTime     string
-	extensionID             string
-	port                    int
-	types                   []telemetryapi.EventType
-	resource                pcommon.Resource
+	logger                  *zap.Logger
+	queue                   *queue.Queue // queue is a synchronous queue and is used to put the received log events to be dispatched later
+	stopCh                  chan struct{}
+	faaSMetricBuilders      *FaaSMetricBuilders
+	httpServer              *http.Server
 	faasFunctionVersion     string
 	faasName                string
-	faaSMetricBuilders      *FaaSMetricBuilders
+	lastPlatformEndTime     string
+	extensionID             string
 	currentFaasInvocationID string
+	lastPlatformStartTime   string
+	types                   []telemetryapi.EventType
+	wg                      sync.WaitGroup
+	exportInterval          time.Duration
+	port                    int
+	maxReadRetries          int
+	consecutiveReadFailures int
+	lastEventTime           pcommon.Timestamp
+	mu                      sync.Mutex
+	readFailureMu           sync.Mutex
+	metricsConfig           metadata.MetricsConfig
+	logsConfig              metadata.LogsBuilderConfig
 	lambdaManagedInstances  bool
 	logReport               bool
 	logRequestBody          bool
-	maxReadRetries          int
-	metricsConfig           metadata.MetricsConfig
-	logsConfig              metadata.LogsBuilderConfig
-	exportInterval          time.Duration
-	stopCh                  chan struct{}
-	wg                      sync.WaitGroup
-	lastEventTime           pcommon.Timestamp
 }
 
 func (r *telemetryAPIReceiver) bindListener() (net.Listener, string, error) {
@@ -106,11 +105,15 @@ func (r *telemetryAPIReceiver) bindListener() (net.Listener, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	addr := fmt.Sprintf("%s:%d", listenerAddr, l.Addr().(*net.TCPAddr).Port)
+	tcpAddr, ok := l.Addr().(*net.TCPAddr)
+	if !ok {
+		return nil, "", fmt.Errorf("unexpected listener address type %T", l.Addr())
+	}
+	addr := fmt.Sprintf("%s:%d", listenerAddr, tcpAddr.Port)
 	return l, addr, nil
 }
 
-func (r *telemetryAPIReceiver) Start(ctx context.Context, host component.Host) error {
+func (r *telemetryAPIReceiver) Start(ctx context.Context, _ component.Host) error {
 	if len(r.types) == 0 {
 		return fmt.Errorf("no telemetry event types provided")
 	}
@@ -123,7 +126,7 @@ func (r *telemetryAPIReceiver) Start(ctx context.Context, host component.Host) e
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", r.httpHandler)
-	r.httpServer = &http.Server{Addr: address, Handler: mux}
+	r.httpServer = &http.Server{Addr: address, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go func() {
 		err := r.httpServer.Serve(listener)
 		if !errors.Is(err, http.ErrServerClosed) {
@@ -141,7 +144,9 @@ func (r *telemetryAPIReceiver) Start(ctx context.Context, host component.Host) e
 	telemetryClient := telemetryapi.NewClient(r.logger)
 	if _, err := telemetryClient.Subscribe(ctx, r.types, r.extensionID, fmt.Sprintf("http://%s/", address)); err != nil {
 		r.logger.Error("Failed to subscribe to telemetry", zap.Error(err))
-		_ = r.Shutdown(ctx)
+		if shutdownErr := r.Shutdown(ctx); shutdownErr != nil {
+			r.logger.Error("Failed to shut down receiver", zap.Error(shutdownErr))
+		}
 		return err
 	}
 	r.logger.Info("Successfully subscribed to telemetry", zap.String("address", address))
@@ -197,7 +202,6 @@ func (r *telemetryAPIReceiver) flushMetrics(ctx context.Context) error {
 func (r *telemetryAPIReceiver) flushMetricsLocked(ctx context.Context) error {
 	metric := pmetric.NewMetrics()
 	resourceMetric := metric.ResourceMetrics().AppendEmpty()
-	r.resource.CopyTo(resourceMetric.Resource())
 	scopeMetric := resourceMetric.ScopeMetrics().AppendEmpty()
 	scopeMetric.Scope().SetName(scopeName)
 	scopeMetric.SetSchemaUrl(semconv.SchemaURL)
@@ -277,12 +281,10 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 			zap.String(string(semconv.ExceptionTypeKey), semanticErrorType(err)),
 			zap.Int(string(semconv.HTTPRequestBodySizeKey), len(body)),
 		}
-		var syntaxErr *json.SyntaxError
-		if errors.As(err, &syntaxErr) {
+		if syntaxErr, ok := errors.AsType[*json.SyntaxError](err); ok {
 			fields = append(fields, zap.Int64("json.decode.offset", syntaxErr.Offset))
 		} else {
-			var typeErr *json.UnmarshalTypeError
-			if errors.As(err, &typeErr) {
+			if typeErr, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
 				fields = append(fields, zap.Int64("json.decode.offset", typeErr.Offset))
 			}
 		}
@@ -319,7 +321,7 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 				r.logger.Info(fmt.Sprintf("Init end: %s", r.lastPlatformEndTime), zap.Any("event", el))
 			}
 
-			if len(r.lastPlatformStartTime) > 0 && len(r.lastPlatformEndTime) > 0 {
+			if r.lastPlatformStartTime != "" && r.lastPlatformEndTime != "" {
 				if record, ok := el.Record.(map[string]any); ok {
 					if td, err := r.createPlatformInitSpan(record, r.lastPlatformStartTime, r.lastPlatformEndTime); err == nil {
 						if r.nextTraces != nil {
@@ -397,25 +399,25 @@ func semanticErrorType(err error) string {
 	return t.String()
 }
 
-func (r *telemetryAPIReceiver) getRecordRequestId(record map[string]interface{}) string {
+func (*telemetryAPIReceiver) getRecordRequestID(record map[string]any) string {
 	if record != nil {
-		if requestId, ok := record["requestId"].(string); ok {
-			return requestId
+		if requestID, ok := record["requestId"].(string); ok {
+			return requestID
 		}
 	}
 	return ""
 }
 
-func (r *telemetryAPIReceiver) getCurrentRequestId() string {
+func (r *telemetryAPIReceiver) getCurrentRequestID() string {
 	if !r.lambdaManagedInstances {
 		return r.currentFaasInvocationID
 	}
 	return ""
 }
 
-func (r *telemetryAPIReceiver) updateCurrentRequestId(requestId string) {
+func (r *telemetryAPIReceiver) updateCurrentRequestID(requestID string) {
 	if !r.lambdaManagedInstances {
-		r.currentFaasInvocationID = requestId
+		r.currentFaasInvocationID = requestID
 	}
 }
 
@@ -471,11 +473,12 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 		case string(telemetryapi.PlatformRuntimeDone):
 			status, _ := record["status"].(string)
 
-			if status == telemetrySuccessStatus && r.metricsConfig.FaasInvocations.Enabled {
+			switch {
+			case status == telemetrySuccessStatus && r.metricsConfig.FaasInvocations.Enabled:
 				r.faaSMetricBuilders.invocationsMetric.Add(1)
-			} else if (status == telemetryFailureStatus || status == telemetryErrorStatus) && r.metricsConfig.FaasErrors.Enabled {
+			case (status == telemetryFailureStatus || status == telemetryErrorStatus) && r.metricsConfig.FaasErrors.Enabled:
 				r.faaSMetricBuilders.errorsMetric.Add(1)
-			} else if status == telemetryTimeoutStatus && r.metricsConfig.FaasTimeouts.Enabled {
+			case status == telemetryTimeoutStatus && r.metricsConfig.FaasTimeouts.Enabled:
 				r.faaSMetricBuilders.timeoutsMetric.Add(1)
 			}
 
@@ -495,7 +498,6 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()
-	r.resource.CopyTo(resourceLog.Resource())
 	scopeLog := resourceLog.ScopeLogs().AppendEmpty()
 	scopeLog.Scope().SetName(scopeName)
 	for _, el := range slice {
@@ -516,37 +518,37 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			r.logger.Error("error parsing time", zap.Error(err))
 			return plog.Logs{}, err
 		}
-		if record, ok := el.Record.(map[string]interface{}); ok {
-			requestId := r.getRecordRequestId(record)
+		if record, ok := el.Record.(map[string]any); ok {
+			requestID := r.getRecordRequestID(record)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 			// set the current invocation id to this request id.
-			if requestId != "" && el.Type == string(telemetryapi.PlatformStart) {
-				r.updateCurrentRequestId(requestId)
+			if requestID != "" && el.Type == string(telemetryapi.PlatformStart) {
+				r.updateCurrentRequestID(requestID)
 			}
 
-			if requestId == "" {
-				requestId = r.getCurrentRequestId()
+			if requestID == "" {
+				requestID = r.getCurrentRequestID()
 			}
 
-			if requestId != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestId)
+			if requestID != "" {
+				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
 
 				// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 				// set the current invocation id to this request id.
 				if el.Type == string(telemetryapi.PlatformStart) {
-					r.currentFaasInvocationID = requestId
+					r.currentFaasInvocationID = requestID
 				}
 			}
 
 			// in JSON format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 			if timestamp, ok := record["timestamp"].(string); ok {
-				if t, err := time.Parse(time.RFC3339, timestamp); err == nil {
-					logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
-				} else {
+				t, err := time.Parse(time.RFC3339, timestamp)
+				if err != nil {
 					r.logger.Error("error parsing time", zap.Error(err))
 					return plog.Logs{}, err
 				}
+				logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
 			}
 			if level, ok := record["level"].(string); ok {
 				logRecord.SetSeverityNumber(severityTextToNumber(strings.ToUpper(level)))
@@ -565,7 +567,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 					}
 				}
 
-				message := createPlatformMessage(requestId, r.faasFunctionVersion, el.Type, record)
+				message := createPlatformMessage(requestID, r.faasFunctionVersion, el.Type, record)
 				if message != "" {
 					logRecord.Body().SetStr(message)
 				}
@@ -587,8 +589,8 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 				}
 			}
 		} else {
-			if requestId := r.getCurrentRequestId(); requestId != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestId)
+			if requestID := r.getCurrentRequestID(); requestID != "" {
+				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
 			}
 
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
@@ -597,24 +599,24 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			}
 		}
 		if el.Type == string(telemetryapi.PlatformRuntimeDone) {
-			r.updateCurrentRequestId("")
+			r.updateCurrentRequestID("")
 		}
 	}
 	return log, nil
 }
 
-func createPlatformMessage(requestId string, functionVersion string, eventType string, record map[string]interface{}) string {
+func createPlatformMessage(requestID, functionVersion, eventType string, record map[string]any) string {
 	switch eventType {
 	case string(telemetryapi.PlatformStart):
-		if requestId != "" && functionVersion != "" {
-			return fmt.Sprintf(platformStartLogFmt, requestId, functionVersion)
+		if requestID != "" && functionVersion != "" {
+			return fmt.Sprintf(platformStartLogFmt, requestID, functionVersion)
 		}
 	case string(telemetryapi.PlatformRuntimeDone):
-		if requestId != "" && functionVersion != "" {
-			return fmt.Sprintf(platformRuntimeDoneLogFmt, requestId, functionVersion)
+		if requestID != "" && functionVersion != "" {
+			return fmt.Sprintf(platformRuntimeDoneLogFmt, requestID, functionVersion)
 		}
 	case string(telemetryapi.PlatformReport):
-		return createPlatformReportMessage(requestId, record)
+		return createPlatformReportMessage(requestID, record)
 	case string(telemetryapi.PlatformInitStart):
 		runtimeVersion, _ := record["runtimeVersion"].(string)
 		runtimeVersionArn, _ := record["runtimeVersionArn"].(string)
@@ -632,7 +634,7 @@ func createPlatformMessage(requestId string, functionVersion string, eventType s
 		status, _ := record["status"].(string)
 		var durationMs float64
 		durationOk := false
-		if metrics, ok := record["metrics"].(map[string]interface{}); ok {
+		if metrics, ok := record["metrics"].(map[string]any); ok {
 			durationMs, durationOk = metrics["durationMs"].(float64)
 		}
 		if initType != "" || phase != "" || status != "" || durationOk {
@@ -653,7 +655,7 @@ func createPlatformMessage(requestId string, functionVersion string, eventType s
 		status, _ := record["status"].(string)
 		var durationMs float64
 		durationOk := false
-		if metrics, ok := record["metrics"].(map[string]interface{}); ok {
+		if metrics, ok := record["metrics"].(map[string]any); ok {
 			durationMs, durationOk = metrics["durationMs"].(float64)
 		}
 		if status != "" && durationOk {
@@ -661,14 +663,14 @@ func createPlatformMessage(requestId string, functionVersion string, eventType s
 		}
 	case string(telemetryapi.PlatformTelemetrySubscription):
 		name, _ := record["name"].(string)
-		types, _ := record["types"].([]interface{})
+		types, _ := record["types"].([]any)
 		if name != "" {
 			return fmt.Sprintf(platformTelemetrySubscriptionLogFmt, name, types)
 		}
 	case string(telemetryapi.PlatformExtension):
 		name, _ := record["name"].(string)
 		state, _ := record["state"].(string)
-		events, _ := record["events"].([]interface{})
+		events, _ := record["events"].([]any)
 		if name != "" {
 			return fmt.Sprintf(platformExtensionLogFmt, name, state, events)
 		}
@@ -689,13 +691,13 @@ func createPlatformMessage(requestId string, functionVersion string, eventType s
 	return ""
 }
 
-func createPlatformReportMessage(requestId string, record map[string]interface{}) string {
-	if requestId == "" {
+func createPlatformReportMessage(requestID string, record map[string]any) string {
+	if requestID == "" {
 		return ""
 	}
 
-	message := fmt.Sprintf(platformReportLogFmt, requestId)
-	metrics, ok := record["metrics"].(map[string]interface{})
+	message := fmt.Sprintf(platformReportLogFmt, requestID)
+	metrics, ok := record["metrics"].(map[string]any)
 	if !ok {
 		return message
 	}
@@ -766,9 +768,8 @@ func severityTextToNumber(severityText string) plog.SeverityNumber {
 	}
 	if ans, ok := mapping[strings.ToUpper(severityText)]; ok {
 		return ans
-	} else {
-		return plog.SeverityNumberUnspecified
 	}
+	return plog.SeverityNumberUnspecified
 }
 
 func (r *telemetryAPIReceiver) registerTracesConsumer(next consumer.Traces) {
@@ -786,7 +787,6 @@ func (r *telemetryAPIReceiver) registerLogsConsumer(next consumer.Logs) {
 func (r *telemetryAPIReceiver) createPlatformInitSpan(record map[string]any, start, end string) (ptrace.Traces, error) {
 	traceData := ptrace.NewTraces()
 	rs := traceData.ResourceSpans().AppendEmpty()
-	r.resource.CopyTo(rs.Resource())
 
 	ss := rs.ScopeSpans().AppendEmpty()
 	ss.Scope().SetName(scopeName)
@@ -839,36 +839,7 @@ func getMetricsTemporality(cfg *Config) pmetric.AggregationTemporality {
 func newTelemetryAPIReceiver(
 	cfg *Config,
 	set receiver.Settings,
-) (*telemetryAPIReceiver, error) {
-	envResourceMap := map[string]string{
-		"AWS_LAMBDA_FUNCTION_MEMORY_SIZE": string(semconv.FaaSMaxMemoryKey),
-		"AWS_LAMBDA_FUNCTION_VERSION":     string(semconv.FaaSVersionKey),
-		"AWS_REGION":                      string(semconv.FaaSInvokedRegionKey),
-	}
-	r := pcommon.NewResource()
-	r.Attributes().PutStr(string(semconv.FaaSInvokedProviderKey), semconv.FaaSInvokedProviderAWS.Value.AsString())
-	if val, ok := os.LookupEnv("AWS_LAMBDA_FUNCTION_NAME"); ok {
-		r.Attributes().PutStr(string(semconv.ServiceNameKey), val)
-		r.Attributes().PutStr(string(semconv.FaaSNameKey), val)
-	} else {
-		r.Attributes().PutStr(string(semconv.ServiceNameKey), "unknown_service")
-	}
-
-	serviceInstanceID, ok := set.Resource.Attributes().Get(string(semconv.ServiceInstanceIDKey))
-	if ok {
-		r.Attributes().PutStr(string(semconv.ServiceInstanceIDKey), serviceInstanceID.Str())
-	}
-
-	if val, ok := os.LookupEnv("OTEL_SERVICE_NAME"); ok {
-		r.Attributes().PutStr(string(semconv.ServiceNameKey), val)
-	}
-
-	for env, resourceAttribute := range envResourceMap {
-		if val, ok := os.LookupEnv(env); ok {
-			r.Attributes().PutStr(resourceAttribute, val)
-		}
-	}
-
+) *telemetryAPIReceiver {
 	var subscribedTypes []telemetryapi.EventType
 	for _, val := range cfg.Types {
 		switch val {
@@ -888,7 +859,6 @@ func newTelemetryAPIReceiver(
 		queue:                  queue.New(initialQueueSize),
 		port:                   cfg.Port,
 		types:                  subscribedTypes,
-		resource:               r,
 		faaSMetricBuilders:     NewFaaSMetricBuilders(pcommon.NewTimestampFromTime(time.Now()), getMetricsTemporality(cfg)),
 		metricsConfig:          cfg.Metrics,
 		logsConfig:             cfg.LogsBuilderConfig,
@@ -898,7 +868,7 @@ func newTelemetryAPIReceiver(
 		maxReadRetries:         cfg.MaxReadRetries,
 		exportInterval:         time.Duration(cfg.ExportIntervalMs) * time.Millisecond,
 		stopCh:                 make(chan struct{}),
-	}, nil
+	}
 }
 
 func listenOnAddress() string {

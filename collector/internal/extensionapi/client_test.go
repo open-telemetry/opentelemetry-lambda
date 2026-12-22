@@ -15,7 +15,6 @@
 package extensionapi
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -31,7 +30,7 @@ func TestRegisterSendsAcceptFeatureHeader(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		receivedAcceptFeature = r.Header.Get("Lambda-Extension-Accept-Feature")
 		w.Header().Set("Lambda-Extension-Identifier", "test-ext-id")
-		w.WriteHeader(200)
+		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"functionName":"my-func","functionVersion":"$LATEST","handler":"index.handler","accountId":"123456789012"}`))
 	}))
 	defer server.Close()
@@ -45,7 +44,7 @@ func TestRegisterSendsAcceptFeatureHeader(t *testing.T) {
 	// with an empty base and override.
 	t.Setenv("AWS_LAMBDA_RUNTIME_API", u.Host)
 	client := NewClient(logger, "")
-	resp, err := client.Register(context.Background(), "test-extension", []EventType{Invoke, Shutdown})
+	resp, err := client.Register(t.Context(), "test-extension", []EventType{Invoke, Shutdown})
 	require.NoError(t, err)
 
 	assert.Equal(t, "accountId", receivedAcceptFeature)
@@ -55,9 +54,9 @@ func TestRegisterSendsAcceptFeatureHeader(t *testing.T) {
 }
 
 func TestRegisterParsesAccountIDWithLeadingZeros(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Lambda-Extension-Identifier", "ext-id")
-		w.WriteHeader(200)
+		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"functionName":"f","functionVersion":"v","handler":"h","accountId":"000123456789"}`))
 	}))
 	defer server.Close()
@@ -68,7 +67,7 @@ func TestRegisterParsesAccountIDWithLeadingZeros(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 	t.Setenv("AWS_LAMBDA_RUNTIME_API", u.Host)
 	client := NewClient(logger, "")
-	resp, err := client.Register(context.Background(), "test-extension", []EventType{Invoke, Shutdown})
+	resp, err := client.Register(t.Context(), "test-extension", []EventType{Invoke, Shutdown})
 	require.NoError(t, err)
 
 	assert.Equal(t, "000123456789", resp.AccountID, "leading zeros must be preserved")

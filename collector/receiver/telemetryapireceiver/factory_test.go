@@ -15,7 +15,6 @@
 package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver"
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -28,14 +27,14 @@ import (
 
 func TestNewFactory(t *testing.T) {
 	testCases := []struct {
-		desc     string
 		testFunc func(*testing.T)
+		desc     string
 	}{
 		{
 			desc: "creates a new factory with correct type",
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
-				require.EqualValues(t, "telemetryapi", factory.Type().String())
+				require.Equal(t, "telemetryapi", factory.Type().String())
 			},
 		},
 		{
@@ -61,7 +60,7 @@ func TestNewFactory(t *testing.T) {
 				factory := NewFactoryWithExtensionID("test")
 				cfg := factory.CreateDefaultConfig()
 				_, err := factory.CreateTraces(
-					context.Background(),
+					t.Context(),
 					receivertest.NewNopSettings(Type),
 					cfg,
 					consumertest.NewNop(),
@@ -74,7 +73,7 @@ func TestNewFactory(t *testing.T) {
 			testFunc: func(t *testing.T) {
 				factory := NewFactory()
 				_, err := factory.CreateTraces(
-					context.Background(),
+					t.Context(),
 					receivertest.NewNopSettings(Type),
 					nil,
 					consumertest.NewNop(),

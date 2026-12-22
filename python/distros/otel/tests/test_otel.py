@@ -24,6 +24,7 @@ import subprocess
 import sys
 from importlib import import_module, reload
 from shutil import which
+from types import SimpleNamespace
 from unittest import mock
 from opentelemetry import propagate
 from opentelemetry.environment_variables import OTEL_PROPAGATORS
@@ -56,9 +57,6 @@ from opentelemetry.semconv._incubating.attributes.faas_attributes import (
 )
 from opentelemetry.test.test_base import TestBase
 from opentelemetry.trace import SpanKind
-from opentelemetry.trace.propagation.tracecontext import (
-    TraceContextTextMapPropagator,
-)
 
 AWS_LAMBDA_EXEC_WRAPPER = "AWS_LAMBDA_EXEC_WRAPPER"
 AWS_LAMBDA_FUNCTION_NAME = "AWS_LAMBDA_FUNCTION_NAME"
@@ -77,15 +75,7 @@ MOCK_AWS_LAMBDA_FUNCTION_VERSION = "$LATEST"
 MOCK_AWS_LAMBDA_LOG_STREAM_NAME = "2024/01/01/[$LATEST]abcdef0123456789"
 MOCK_AWS_LAMBDA_FUNCTION_MEMORY_SIZE = "128"
 
-
-class MockLambdaContext:
-    def __init__(self, aws_request_id, invoked_function_arn, function_name):
-        self.invoked_function_arn = invoked_function_arn
-        self.aws_request_id = aws_request_id
-        self.function_name = function_name
-
-
-MOCK_LAMBDA_CONTEXT = MockLambdaContext(
+MOCK_LAMBDA_CONTEXT = SimpleNamespace(
     aws_request_id="mock_aws_request_id",
     invoked_function_arn="arn:aws:lambda:us-west-2:123456789012:function:my-function",
     function_name="my-function",
@@ -94,7 +84,10 @@ MOCK_LAMBDA_CONTEXT = MockLambdaContext(
 MOCK_XRAY_TRACE_ID = 0x5FB7331105E8BB83207FA31D4D9CDB4C
 MOCK_XRAY_TRACE_ID_STR = f"{MOCK_XRAY_TRACE_ID:x}"
 MOCK_XRAY_PARENT_SPAN_ID = 0x3328B8445A6DBAD2
-MOCK_XRAY_TRACE_CONTEXT_COMMON = f"Root={TRACE_ID_VERSION}-{MOCK_XRAY_TRACE_ID_STR[:TRACE_ID_FIRST_PART_LENGTH]}-{MOCK_XRAY_TRACE_ID_STR[TRACE_ID_FIRST_PART_LENGTH:]};Parent={MOCK_XRAY_PARENT_SPAN_ID:x}"
+MOCK_XRAY_TRACE_CONTEXT_COMMON = (
+    f"Root={TRACE_ID_VERSION}-{MOCK_XRAY_TRACE_ID_STR[:TRACE_ID_FIRST_PART_LENGTH]}-"
+    f"{MOCK_XRAY_TRACE_ID_STR[TRACE_ID_FIRST_PART_LENGTH:]};Parent={MOCK_XRAY_PARENT_SPAN_ID:x}"
+)
 MOCK_XRAY_TRACE_CONTEXT_SAMPLED = f"{MOCK_XRAY_TRACE_CONTEXT_COMMON};Sampled=1"
 MOCK_XRAY_TRACE_CONTEXT_NOT_SAMPLED = (
     f"{MOCK_XRAY_TRACE_CONTEXT_COMMON};Sampled=0"
@@ -114,6 +107,7 @@ MOCK_W3C_TRACE_STATE_VALUE = "test_value"
 
 
 def replace_in_file(filename, old_text, new_text):
+    """Replace text in a layer script in place."""
     with fileinput.FileInput(filename, inplace=True) as file_object:
         for line in file_object:
             # This directs the output to the file, not the console
@@ -280,6 +274,7 @@ class TestAwsLambdaInstrumentor(TestBase):
         )
 
     def test_lambda_resource_detector_configured(self):
+        """The wrapper enables the Lambda detector without hardcoding its attributes."""
         with mock.patch.dict(
             "os.environ",
             {
@@ -309,6 +304,7 @@ class TestAwsLambdaInstrumentor(TestBase):
             self.assertNotIn(lambda_attribute, resource_attributes)
 
     def test_lambda_resource_detector_preserves_user_detectors(self):
+        """The wrapper keeps user-configured detectors after the Lambda detector."""
         with mock.patch.dict(
             "os.environ",
             {
@@ -322,6 +318,7 @@ class TestAwsLambdaInstrumentor(TestBase):
         )
 
     def test_active_tracing(self):
+        """Active tracing uses the X-Ray parent and Lambda resource attributes."""
         test_env_patch = mock.patch.dict(
             "os.environ",
             {
@@ -385,6 +382,7 @@ class TestAwsLambdaInstrumentor(TestBase):
         test_env_patch.stop()
 
     def test_parent_context_from_lambda_event(self):
+        """The tracecontext propagator reads the W3C parent from event headers."""
         test_env_patch = mock.patch.dict(
             "os.environ",
             {
@@ -403,8 +401,10 @@ class TestAwsLambdaInstrumentor(TestBase):
         mock_execute_lambda(
             {
                 "headers": {
-                    TraceContextTextMapPropagator._TRACEPARENT_HEADER_NAME: MOCK_W3C_TRACE_CONTEXT_SAMPLED,
-                    TraceContextTextMapPropagator._TRACESTATE_HEADER_NAME: f"{MOCK_W3C_TRACE_STATE_KEY}={MOCK_W3C_TRACE_STATE_VALUE},foo=1,bar=2",
+                    "traceparent": MOCK_W3C_TRACE_CONTEXT_SAMPLED,
+                    "tracestate": (
+                        f"{MOCK_W3C_TRACE_STATE_KEY}={MOCK_W3C_TRACE_STATE_VALUE},foo=1,bar=2"
+                    ),
                 }
             }
         )

@@ -110,9 +110,9 @@ skip copying the wrapper files and use `gradle` in place of `./gradlew`.
 
 Sample applications are provided to show usage the above layers.
 
-- [Application using AWS SDK](./sample-apps/aws-sdk) - shows how both the wrapper and agent can be used
+- [Application using AWS SDK](./functions/aws-sdk) - shows how both the wrapper and agent can be used
   with an application using AWS SDK without code change.
 
-- [Application using OkHttp](./sample-apps/okhttp) - shows the manual initialization of OkHttp
+- [Application using OkHttp](./functions/okhttp) - shows the manual initialization of OkHttp
   library instrumentation for use with the wrapper. The agent would be usable without such a code change
   at the expense of the cold start overhead it introduces.

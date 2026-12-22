@@ -65,10 +65,10 @@ func fixGeneratedArtifacts() error {
 		logsText = strings.Replace(logsText, strmatchImport, "", 1)
 	}
 	if !strings.Contains(metricsText, "dp.SetDoubleValue(val)") && !strings.Contains(testsText, "dp.DoubleValue()") {
-		if err := os.WriteFile(logsPath, []byte(logsText), 0o644); err != nil {
-			return err
+		if writeErr := os.WriteFile(logsPath, []byte(logsText), 0o600); writeErr != nil {
+			return writeErr
 		}
-		return os.WriteFile(configPath, []byte(configText), 0o644)
+		return os.WriteFile(configPath, []byte(configText), 0o600)
 	}
 
 	const scalarSetter = "dp.SetDoubleValue(val)"
@@ -98,16 +98,16 @@ func fixGeneratedArtifacts() error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(metricsPath, formattedMetrics, 0o644); err != nil {
+	if err := os.WriteFile(metricsPath, formattedMetrics, 0o600); err != nil {
 		return err
 	}
-	if err := os.WriteFile(testsPath, formattedTests, 0o644); err != nil {
+	if err := os.WriteFile(testsPath, formattedTests, 0o600); err != nil {
 		return err
 	}
-	if err := os.WriteFile(logsPath, []byte(logsText), 0o644); err != nil {
+	if err := os.WriteFile(logsPath, []byte(logsText), 0o600); err != nil {
 		return err
 	}
-	return os.WriteFile(configPath, []byte(configText), 0o644)
+	return os.WriteFile(configPath, []byte(configText), 0o600)
 }
 
 const histogramHelper = `var (

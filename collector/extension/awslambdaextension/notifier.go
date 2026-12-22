@@ -30,9 +30,7 @@ type Notifier interface {
 	AddListener(listener Listener)
 }
 
-var (
-	notifier Notifier
-)
+var notifier Notifier
 
 func SetNotifier(n Notifier) {
 	notifier = n

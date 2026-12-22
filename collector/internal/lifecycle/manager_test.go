@@ -30,8 +30,8 @@ import (
 	"go.uber.org/zap/zaptest"
 	"go.uber.org/zap/zaptest/observer"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/telemetryapi"
 )
 
 const startupCompleteMsg = "OpenTelemetry Lambda extension startup complete"
@@ -45,7 +45,7 @@ func newTestClient(t *testing.T, logger *zap.Logger, host string) *extensionapi.
 func TestRunLogsStartupDuration(t *testing.T) {
 	shutdownServer := func(t *testing.T) *httptest.Server {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.WriteHeader(200)
+			w.WriteHeader(http.StatusOK)
 			_, err := w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
 			assert.NoError(t, err)
 			_, err = io.ReadAll(r.Body)
@@ -63,14 +63,14 @@ func TestRunLogsStartupDuration(t *testing.T) {
 		u, err := url.Parse(server.URL)
 		require.NoError(t, err)
 
-		lm := manager{
+		lm := Manager{
 			collector:       &MockCollector{},
 			logger:          logger,
 			listener:        telemetryapi.NewListener(logger),
 			extensionClient: newTestClient(t, logger, u.Host),
 			startTime:       time.Now(),
 		}
-		require.NoError(t, lm.Run(context.Background()))
+		require.NoError(t, lm.Run(t.Context()))
 
 		entries := logs.FilterMessage(startupCompleteMsg).All()
 		require.Len(t, entries, 1, "expected exactly one startup-complete log")
@@ -91,13 +91,13 @@ func TestRunLogsStartupDuration(t *testing.T) {
 		core, logs := observer.New(zap.InfoLevel)
 		logger := zap.New(core)
 
-		lm := manager{
+		lm := Manager{
 			collector:       &MockCollector{err: fmt.Errorf("test start error")},
 			logger:          logger,
 			extensionClient: newTestClient(t, logger, ""),
 			startTime:       time.Now(),
 		}
-		require.Error(t, lm.Run(context.Background()))
+		require.Error(t, lm.Run(t.Context()))
 		assert.Equal(t, 0, logs.FilterMessage(startupCompleteMsg).Len(), "no startup-complete log on failure")
 	})
 }
@@ -106,19 +106,20 @@ type MockCollector struct {
 	err error
 }
 
-func (c *MockCollector) Start(ctx context.Context) error {
+func (c *MockCollector) Start(_ context.Context) error {
 	return c.err
 }
+
 func (c *MockCollector) Stop() error {
 	return c.err
 }
 
 func TestRun(t *testing.T) {
 	logger := zaptest.NewLogger(t)
-	ctx := context.Background()
+	ctx := t.Context()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(200)
+		w.WriteHeader(http.StatusOK)
 		_, err := w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
 		assert.NoError(t, err)
 		_, err = io.ReadAll(r.Body)
@@ -129,14 +130,14 @@ func TestRun(t *testing.T) {
 	require.NoError(t, err)
 
 	// test with an error
-	lm := manager{
+	lm := Manager{
 		collector:       &MockCollector{err: fmt.Errorf("test start error")},
 		logger:          logger,
 		extensionClient: newTestClient(t, logger, ""),
 	}
 	require.Error(t, lm.Run(ctx))
 	// test with no waitgroup
-	lm = manager{
+	lm = Manager{
 		collector:       &MockCollector{},
 		logger:          logger,
 		listener:        telemetryapi.NewListener(logger),
@@ -144,7 +145,7 @@ func TestRun(t *testing.T) {
 	}
 	require.NoError(t, lm.Run(ctx))
 	// test with waitgroup counter incremented
-	lm = manager{
+	lm = Manager{
 		collector: &MockCollector{},
 		logger:    logger,
 		listener:  telemetryapi.NewListener(logger),
@@ -154,11 +155,11 @@ func TestRun(t *testing.T) {
 	synchronizedServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		close(requestStarted)
 		<-releaseResponse
-		w.WriteHeader(200)
-		_, err := w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
-		assert.NoError(t, err)
-		_, err = io.ReadAll(r.Body)
-		assert.NoError(t, err, "failed to read request body: %v", err)
+		w.WriteHeader(http.StatusOK)
+		_, writeErr := w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
+		assert.NoError(t, writeErr)
+		_, writeErr = io.ReadAll(r.Body)
+		assert.NoError(t, writeErr, "failed to read request body: %v", writeErr)
 	}))
 	defer synchronizedServer.Close()
 	synchronizedURL, err := url.Parse(synchronizedServer.URL)
@@ -177,11 +178,11 @@ func TestRun(t *testing.T) {
 
 func TestProcessEvents(t *testing.T) {
 	type test struct {
-		name           string
-		cancel         bool
 		err            error
-		serverResponse string
 		collectorError error
+		name           string
+		serverResponse string
+		cancel         bool
 	}
 	testCases := []test{
 		{
@@ -210,14 +211,14 @@ func TestProcessEvents(t *testing.T) {
 
 			if tc.cancel {
 				var cancel context.CancelFunc
-				ctx, cancel = context.WithCancel(context.Background())
+				ctx, cancel = context.WithCancel(t.Context())
 				cancel()
 			} else {
-				ctx = context.Background()
+				ctx = t.Context()
 			}
 
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				w.WriteHeader(200)
+				w.WriteHeader(http.StatusOK)
 				_, err := w.Write([]byte(tc.serverResponse))
 				assert.NoError(t, err)
 				_, err = io.ReadAll(r.Body)
@@ -227,7 +228,7 @@ func TestProcessEvents(t *testing.T) {
 			u, err := url.Parse(server.URL)
 			require.NoError(t, err)
 
-			lm := manager{
+			lm := Manager{
 				collector:       &MockCollector{err: tc.collectorError},
 				logger:          logger,
 				listener:        telemetryapi.NewListener(logger),
@@ -243,5 +244,4 @@ func TestProcessEvents(t *testing.T) {
 			}
 		})
 	}
-
 }

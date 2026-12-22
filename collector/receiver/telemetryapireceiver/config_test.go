@@ -44,9 +44,9 @@ func TestLoadConfig(t *testing.T) {
 	}
 
 	tests := []struct {
-		name     string
-		id       component.ID
 		expected component.Config
+		id       component.ID
+		name     string
 	}{
 		{
 			name:     "default",
@@ -125,9 +125,9 @@ func TestLoadConfig(t *testing.T) {
 
 func TestValidate(t *testing.T) {
 	testCases := []struct {
-		desc        string
-		cfg         *Config
 		expectedErr error
+		cfg         *Config
+		desc        string
 	}{
 		{
 			desc:        "valid config",
@@ -158,7 +158,6 @@ func TestValidate(t *testing.T) {
 			} else {
 				require.NoError(t, actualErr)
 			}
-
 		})
 	}
 }

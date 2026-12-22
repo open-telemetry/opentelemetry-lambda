@@ -20,11 +20,17 @@ runs:
 
     - if: ${{ inputs.language == 'python' }}
       id: python
-      uses: $/.github/actions/build-python-layer
+      uses: $/.github/actions/build-language-layer
+      with:
+        working-directory: python/distros/otel
+        artifact-name: opentelemetry-python-layer.zip
 
     - if: ${{ inputs.language == 'ruby' }}
       id: ruby
-      uses: $/.github/actions/build-ruby-layer
+      uses: $/.github/actions/build-language-layer
+      with:
+        working-directory: ruby/distros/otel
+        artifact-name: opentelemetry-ruby-layer.zip
 
     - if: ${{ inputs.language == 'javaagent' || inputs.language == 'javawrapper' }}
       id: java

@@ -50,10 +50,7 @@ func createTracesProcessor(ctx context.Context, params processor.Settings, rConf
 		return nil, errConfigNotColdstart
 	}
 
-	cp, err := newColdstartProcessor(cfg, next, params)
-	if err != nil {
-		return nil, err
-	}
+	cp := newColdstartProcessor(cfg, next, params)
 	return processorhelper.NewTraces(
 		ctx,
 		params,
@@ -62,5 +59,4 @@ func createTracesProcessor(ctx context.Context, params processor.Settings, rConf
 		cp.processTraces,
 		processorhelper.WithCapabilities(processorCapabilities),
 	)
-
 }

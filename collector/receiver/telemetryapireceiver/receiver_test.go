@@ -31,9 +31,6 @@ import (
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/receiver/receivertest"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
-	"go.opentelemetry.io/otel/semconv/v1.40.0/faasconv"
-
 	"go.uber.org/zap"
 	"go.uber.org/zap/zaptest/observer"
 
@@ -72,10 +69,9 @@ func TestDecodeErrorBodyLoggingIsConfigurable(t *testing.T) {
 
 func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
 	cfg := createDefaultConfig().(*Config)
-	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
-	require.NoError(t, err)
+	r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 	for i := 1; i <= 4; i++ {
-		request := httptest.NewRequest(http.MethodPost, "/", nil)
+		request := httptest.NewRequest(http.MethodPost, "/", http.NoBody)
 		request.Body = errorReadCloser{}
 		response := httptest.NewRecorder()
 		r.httpHandler(response, request)
@@ -92,7 +88,7 @@ func TestBodyReadErrorRetriesThenAcknowledgesAndResets(t *testing.T) {
 	r.httpHandler(response, request)
 	require.Equal(t, http.StatusOK, response.Code)
 
-	request = httptest.NewRequest(http.MethodPost, "/", nil)
+	request = httptest.NewRequest(http.MethodPost, "/", http.NoBody)
 	request.Body = errorReadCloser{}
 	response = httptest.NewRecorder()
 	r.httpHandler(response, request)
@@ -106,14 +102,14 @@ func (errorReadCloser) Close() error             { return nil }
 
 func TestListenOnAddress(t *testing.T) {
 	testCases := []struct {
-		desc     string
 		testFunc func(*testing.T)
+		desc     string
 	}{
 		{
 			desc: "listen on address without AWS_SAM_LOCAL env variable",
 			testFunc: func(t *testing.T) {
 				addr := listenOnAddress()
-				require.EqualValues(t, "sandbox.localdomain", addr)
+				require.Equal(t, "sandbox.localdomain", addr)
 			},
 		},
 		{
@@ -121,7 +117,7 @@ func TestListenOnAddress(t *testing.T) {
 			testFunc: func(t *testing.T) {
 				t.Setenv("AWS_SAM_LOCAL", "true")
 				addr := listenOnAddress()
-				require.EqualValues(t, "", addr)
+				require.Empty(t, addr)
 			},
 		},
 	}
@@ -136,8 +132,7 @@ func TestBindListener(t *testing.T) {
 	t.Run("dynamic port allocation", func(t *testing.T) {
 		cfg := defaultTestConfig()
 		cfg.Port = 0
-		r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
-		require.NoError(t, err)
+		r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 		listener, addr, err := r.bindListener()
 		require.NoError(t, err)
 		require.NotEmpty(t, addr)
@@ -149,8 +144,7 @@ func TestBindListener(t *testing.T) {
 	t.Run("specific port", func(t *testing.T) {
 		cfg := defaultTestConfig()
 		cfg.Port = 4325
-		r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
-		require.NoError(t, err)
+		r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 		listener, addr, err := r.bindListener()
 		require.NoError(t, err)
 		require.NotNil(t, listener)
@@ -160,38 +154,37 @@ func TestBindListener(t *testing.T) {
 }
 
 type mockConsumer struct {
-	consumed      int
 	metricBatches []pmetric.Metrics
+	consumed      int
 }
 
 func defaultTestConfig() *Config {
 	return createDefaultConfig().(*Config)
 }
 
-func (c *mockConsumer) ConsumeTraces(ctx context.Context, td ptrace.Traces) error {
+func (c *mockConsumer) ConsumeTraces(_ context.Context, td ptrace.Traces) error {
 	c.consumed += td.SpanCount()
 	return nil
 }
 
-func (c *mockConsumer) ConsumeLogs(ctx context.Context, td plog.Logs) error {
+func (*mockConsumer) ConsumeLogs(_ context.Context, _ plog.Logs) error {
 	return nil
 }
 
-func (c *mockConsumer) ConsumeMetrics(ctx context.Context, md pmetric.Metrics) error {
+func (c *mockConsumer) ConsumeMetrics(_ context.Context, md pmetric.Metrics) error {
 	c.metricBatches = append(c.metricBatches, md)
 	return nil
 }
 
-func (c *mockConsumer) Capabilities() consumer.Capabilities {
+func (*mockConsumer) Capabilities() consumer.Capabilities {
 	return consumer.Capabilities{MutatesData: true}
 }
 
 func TestRecordMetrics(t *testing.T) {
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		defaultTestConfig(),
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 
 	slice := []event{
 		{
@@ -215,7 +208,7 @@ func TestRecordMetrics(t *testing.T) {
 
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
-	err = r.flushMetrics(context.Background())
+	err := r.flushMetrics(t.Context())
 	require.NoError(t, err)
 
 	require.Len(t, c.metricBatches, 1)
@@ -226,16 +219,17 @@ func TestRecordMetrics(t *testing.T) {
 	foundInvocation := false
 	foundDuration := false
 	rm := metrics.ResourceMetrics().At(0)
+	require.Zero(t, rm.Resource().Attributes().Len())
 	sm := rm.ScopeMetrics().At(0)
 	for i := 0; i < sm.Metrics().Len(); i++ {
 		m := sm.Metrics().At(i)
-		if m.Name() == (faasconv.Coldstarts{}).Name() {
+		if m.Name() == "faas.coldstarts" {
 			foundColdstart = true
 		}
-		if m.Name() == (faasconv.Invocations{}).Name() {
+		if m.Name() == "faas.invocations" {
 			foundInvocation = true
 		}
-		if m.Name() == (faasconv.InvokeDuration{}).Name() {
+		if m.Name() == "faas.invoke_duration" {
 			foundDuration = true
 		}
 	}
@@ -249,11 +243,10 @@ func TestRecordMetricsRespectsDisabledMetric(t *testing.T) {
 	config.Metrics.FaasColdstarts.Enabled = false
 	cfg := defaultTestConfig()
 	cfg.MetricsBuilderConfig = config
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		cfg,
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 
 	r.recordMetrics([]event{{
 		Type:   "platform.initStart",
@@ -261,7 +254,7 @@ func TestRecordMetricsRespectsDisabledMetric(t *testing.T) {
 	}})
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
-	require.NoError(t, r.flushMetrics(context.Background()))
+	require.NoError(t, r.flushMetrics(t.Context()))
 
 	require.Empty(t, c.metricBatches)
 }
@@ -276,19 +269,17 @@ func TestNewTelemetryAPIReceiverPreservesAllMetricsDisabled(t *testing.T) {
 	cfg.Metrics.FaasMemUsage.Enabled = false
 	cfg.Metrics.FaasTimeouts.Enabled = false
 
-	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
-	require.NoError(t, err)
+	r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 	require.Equal(t, metadata.MetricsConfig{}, r.metricsConfig)
 }
 
 func TestMetricTimestampMatchesEventTime(t *testing.T) {
 	cfg := defaultTestConfig()
 	cfg.ExportIntervalMs = 60000
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		cfg,
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
@@ -316,7 +307,7 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 	}
 	r.recordMetrics(slice)
 
-	err = r.flushMetrics(context.Background())
+	err := r.flushMetrics(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 1)
 
@@ -325,7 +316,7 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 	expectedTS := pcommon.NewTimestampFromTime(expected)
 
 	sm := c.metricBatches[0].ResourceMetrics().At(0).ScopeMetrics().At(0)
-	require.Greater(t, sm.Metrics().Len(), 0)
+	require.Positive(t, sm.Metrics().Len())
 	for i := 0; i < sm.Metrics().Len(); i++ {
 		m := sm.Metrics().At(i)
 		switch m.Type() {
@@ -339,6 +330,8 @@ func TestMetricTimestampMatchesEventTime(t *testing.T) {
 			for j := 0; j < dps.Len(); j++ {
 				require.Equal(t, expectedTS, dps.At(j).Timestamp(), "histogram metric %q dp %d", m.Name(), j)
 			}
+		case pmetric.MetricTypeGauge, pmetric.MetricTypeExponentialHistogram, pmetric.MetricTypeSummary:
+			t.Fatalf("unexpected metric type %q for metric %q", m.Type(), m.Name())
 		}
 	}
 }
@@ -347,15 +340,14 @@ func TestFlushMetricsIntervalImmediate(t *testing.T) {
 	// Test immediate flush when interval = 0
 	cfg := defaultTestConfig()
 	cfg.ExportIntervalMs = 0
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		cfg,
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	req := httptest.NewRequest("POST", "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
 	require.Len(t, c.metricBatches, 1)
 }
@@ -364,19 +356,18 @@ func TestFlushMetricsIntervalDelayed(t *testing.T) {
 	// Test delayed flush when interval > 0
 	cfg := defaultTestConfig()
 	cfg.ExportIntervalMs = 60000
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		cfg,
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	req := httptest.NewRequest("POST", "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
-	require.Len(t, c.metricBatches, 0)
+	require.Empty(t, c.metricBatches)
 
-	err = r.flushMetrics(context.Background())
+	err := r.flushMetrics(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 1)
 }
@@ -384,29 +375,27 @@ func TestFlushMetricsIntervalDelayed(t *testing.T) {
 func TestShutdownFlushesMetrics(t *testing.T) {
 	cfg := defaultTestConfig()
 	cfg.ExportIntervalMs = 60000
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		cfg,
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	req := httptest.NewRequest("POST", "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
 	r.httpHandler(httptest.NewRecorder(), req)
-	require.Len(t, c.metricBatches, 0)
+	require.Empty(t, c.metricBatches)
 
-	err = r.Shutdown(context.Background())
+	err := r.Shutdown(t.Context())
 	require.NoError(t, err)
 	require.Len(t, c.metricBatches, 1)
 }
 
 func TestFlushMetricsNilConsumer(t *testing.T) {
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		defaultTestConfig(),
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 
 	slice := []event{
 		{
@@ -418,22 +407,21 @@ func TestFlushMetricsNilConsumer(t *testing.T) {
 	}
 	r.recordMetrics(slice)
 
-	err = r.flushMetrics(context.Background())
+	err := r.flushMetrics(t.Context())
 	require.NoError(t, err)
 }
 
 func TestFlushMetricsNoData(t *testing.T) {
-	r, err := newTelemetryAPIReceiver(
+	r := newTelemetryAPIReceiver(
 		defaultTestConfig(),
 		receivertest.NewNopSettings(Type),
 	)
-	require.NoError(t, err)
 	c := &mockConsumer{}
 	r.registerMetricsConsumer(c)
 
-	err = r.flushMetrics(context.Background())
+	err := r.flushMetrics(t.Context())
 	require.NoError(t, err)
-	require.Len(t, c.metricBatches, 0)
+	require.Empty(t, c.metricBatches)
 }
 
 func TestHandler(t *testing.T) {
@@ -472,13 +460,12 @@ func TestHandler(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
 			consumer := mockConsumer{}
-			r, err := newTelemetryAPIReceiver(
+			r := newTelemetryAPIReceiver(
 				defaultTestConfig(),
 				receivertest.NewNopSettings(Type),
 			)
-			require.NoError(t, err)
 			r.registerTracesConsumer(&consumer)
-			req := httptest.NewRequest("POST",
+			req := httptest.NewRequest(http.MethodPost,
 				"http://localhost:53612/someevent", strings.NewReader(tc.body))
 			rec := httptest.NewRecorder()
 			r.httpHandler(rec, req)
@@ -519,16 +506,17 @@ func TestCreatePlatformInitSpan(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			r, err := newTelemetryAPIReceiver(
+			r := newTelemetryAPIReceiver(
 				defaultTestConfig(),
 				receivertest.NewNopSettings(Type),
 			)
-			require.NoError(t, err)
 			td, err := r.createPlatformInitSpan(make(map[string]any), tc.start, tc.end)
 			if tc.expectError {
 				require.Error(t, err)
 			} else {
+				require.NoError(t, err)
 				require.Equal(t, tc.expected, td.SpanCount())
+				require.Zero(t, td.ResourceSpans().At(0).Resource().Attributes().Len())
 			}
 		})
 	}
@@ -538,14 +526,14 @@ func TestCreateLogs(t *testing.T) {
 	t.Parallel()
 
 	type logInfo struct {
+		attributes        map[string]any
 		logType           string
 		timestamp         string
 		body              string
 		severityText      string
-		containsRequestId bool
-		requestId         string
+		requestID         string
 		severityNumber    plog.SeverityNumber
-		attributes        map[string]interface{}
+		containsRequestID bool
 	}
 
 	testCases := []struct {
@@ -584,7 +572,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "function",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "[INFO] Hello world, I am an extension!",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -616,24 +604,24 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.start",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: true,
-					requestId:         "34472c47-5ff0-4df5-a9ad-03776afa5473",
+					containsRequestID: true,
+					requestID:         "34472c47-5ff0-4df5-a9ad-03776afa5473",
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 				{
 					logType:           "function",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "[INFO] Hello world, I am an extension!",
-					containsRequestId: true,
-					requestId:         "34472c47-5ff0-4df5-a9ad-03776afa5473",
+					containsRequestID: true,
+					requestID:         "34472c47-5ff0-4df5-a9ad-03776afa5473",
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 				{
 					logType:           "platform.runtimeDone",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: true,
-					requestId:         "34472c47-5ff0-4df5-a9ad-03776afa5473",
+					containsRequestID: true,
+					requestID:         "34472c47-5ff0-4df5-a9ad-03776afa5473",
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -658,8 +646,8 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "function",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "Hello world, I am a function!",
-					containsRequestId: true,
-					requestId:         "79b4f56e-95b1-4643-9700-2807f4e68189",
+					containsRequestID: true,
+					requestID:         "79b4f56e-95b1-4643-9700-2807f4e68189",
 					severityText:      "Info",
 					severityNumber:    plog.SeverityNumberInfo,
 				},
@@ -711,8 +699,8 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "function",
 					timestamp:         "2026-02-26T20:15:32.000Z",
 					body:              "Hello world, I am a function with extra data!",
-					containsRequestId: true,
-					requestId:         "79b4f56e-95b1-4643-9700-2807f4e6",
+					containsRequestID: true,
+					requestID:         "79b4f56e-95b1-4643-9700-2807f4e6",
 					severityText:      "Info",
 					severityNumber:    plog.SeverityNumberInfo,
 					attributes: map[string]any{
@@ -779,7 +767,7 @@ func TestCreateLogs(t *testing.T) {
 						"timestamp": "2026-02-26T20:15:32.000Z",
 						"level":     "INFO",
 						"requestId": "79b4f56e-95b1-4643-9700-2807f4e6",
-						"message":   "Hello world, I am a function with overriden type field!",
+						"message":   "Hello world, I am a function with overridden type field!",
 						"type":      "override",
 					},
 				},
@@ -788,9 +776,9 @@ func TestCreateLogs(t *testing.T) {
 				{
 					logType:           "function",
 					timestamp:         "2026-02-26T20:15:32.000Z",
-					body:              "Hello world, I am a function with overriden type field!",
-					containsRequestId: true,
-					requestId:         "79b4f56e-95b1-4643-9700-2807f4e6",
+					body:              "Hello world, I am a function with overridden type field!",
+					containsRequestID: true,
+					requestID:         "79b4f56e-95b1-4643-9700-2807f4e6",
 					severityText:      "Info",
 					severityNumber:    plog.SeverityNumberInfo,
 				},
@@ -811,7 +799,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "extension",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "[INFO] Hello world, I am an extension!",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -836,8 +824,8 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "extension",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "Hello world, I am an extension!",
-					containsRequestId: true,
-					requestId:         "79b4f56e-95b1-4643-9700-2807f4e68689",
+					containsRequestID: true,
+					requestID:         "79b4f56e-95b1-4643-9700-2807f4e68689",
 					severityText:      "Info",
 					severityNumber:    plog.SeverityNumberInfo,
 				},
@@ -863,8 +851,8 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "extension",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "Hello world, I am an extension!",
-					containsRequestId: true,
-					requestId:         "79b4f56e-95b1-4643-9700-2807f4e68689",
+					containsRequestID: true,
+					requestID:         "79b4f56e-95b1-4643-9700-2807f4e68689",
 					severityText:      "Unspecified",
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
@@ -885,7 +873,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.initStart",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -905,7 +893,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.initRuntimeDone",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -925,7 +913,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.initReport",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -947,8 +935,8 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.start",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: true,
-					requestId:         "test-id",
+					containsRequestID: true,
+					requestID:         "test-id",
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -968,7 +956,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.runtimeDone",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -988,7 +976,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.report",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -1008,7 +996,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.restoreStart",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -1028,7 +1016,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.restoreRuntimeDone",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -1048,7 +1036,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.restoreReport",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -1068,7 +1056,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.telemetrySubscription",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -1088,7 +1076,7 @@ func TestCreateLogs(t *testing.T) {
 					logType:           "platform.logsDropped",
 					timestamp:         "2022-10-12T00:03:50.000Z",
 					body:              "",
-					containsRequestId: false,
+					containsRequestID: false,
 					severityNumber:    plog.SeverityNumberUnspecified,
 				},
 			},
@@ -1100,11 +1088,10 @@ func TestCreateLogs(t *testing.T) {
 		t.Run(tc.desc, func(t *testing.T) {
 			cfg := defaultTestConfig()
 			cfg.LogReport = true
-			r, err := newTelemetryAPIReceiver(
+			r := newTelemetryAPIReceiver(
 				cfg,
 				receivertest.NewNopSettings(Type),
 			)
-			require.NoError(t, err)
 			log, err := r.createLogs(tc.slice)
 			if tc.expectError {
 				require.Error(t, err)
@@ -1113,6 +1100,7 @@ func TestCreateLogs(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, 1, log.ResourceLogs().Len())
 			resourceLog := log.ResourceLogs().At(0)
+			require.Zero(t, resourceLog.Resource().Attributes().Len())
 			require.Equal(t, 1, resourceLog.ScopeLogs().Len())
 			scopeLog := resourceLog.ScopeLogs().At(0)
 			require.Equal(t, scopeName, scopeLog.Scope().Name())
@@ -1130,10 +1118,10 @@ func TestCreateLogs(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, pcommon.NewTimestampFromTime(expectedTime), logRecord.Timestamp())
 
-				requestId, ok := logRecord.Attributes().Get(string(semconv.FaaSInvocationIDKey))
-				require.Equal(t, expected.containsRequestId, ok)
+				requestID, ok := logRecord.Attributes().Get("faas.invocation_id")
+				require.Equal(t, expected.containsRequestID, ok)
 				if ok {
-					require.Equal(t, expected.requestId, requestId.Str())
+					require.Equal(t, expected.requestID, requestID.Str())
 				}
 
 				require.Equal(t, expected.severityText, logRecord.SeverityText())
@@ -1154,8 +1142,7 @@ func TestCreateLogs(t *testing.T) {
 func TestCreateLogsRespectsDisabledEvent(t *testing.T) {
 	cfg := defaultTestConfig()
 	cfg.Events.FaasInvocationUpdate.Enabled = false
-	r, err := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
-	require.NoError(t, err)
+	r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 
 	logs, err := r.createLogs([]event{{
 		Time:   "2022-10-12T00:03:50.000Z",
@@ -1170,14 +1157,14 @@ func TestCreateLogsWithLogReport(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
+		expectedAttributes map[string]any
 		desc               string
-		slice              []event
-		logReport          bool
-		expectedLogRecords int
 		expectedType       string
 		expectedTimestamp  string
 		expectedBody       string
-		expectedAttributes map[string]interface{}
+		slice              []event
+		expectedLogRecords int
+		logReport          bool
 		expectError        bool
 	}{
 		{
@@ -1399,11 +1386,10 @@ func TestCreateLogsWithLogReport(t *testing.T) {
 		t.Run(tc.desc, func(t *testing.T) {
 			cfg := defaultTestConfig()
 			cfg.LogReport = tc.logReport
-			r, err := newTelemetryAPIReceiver(
+			r := newTelemetryAPIReceiver(
 				cfg,
 				receivertest.NewNopSettings(Type),
 			)
-			require.NoError(t, err)
 			log, err := r.createLogs(tc.slice)
 			if tc.expectError {
 				require.Error(t, err)
@@ -1440,67 +1426,67 @@ func TestCreatePlatformMessage(t *testing.T) {
 
 	testCases := []struct {
 		desc            string
-		requestId       string
+		requestID       string
 		functionVersion string
 		eventType       string
-		record          map[string]interface{}
+		record          map[string]any
 		expected        string
 	}{
 		{
-			desc:            "platform.start with requestId and functionVersion",
-			requestId:       "test-request-id",
+			desc:            "platform.start with requestID and functionVersion",
+			requestID:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.start",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "START RequestId: test-request-id Version: $LATEST",
 		},
 		{
 			desc:            "platform.start with empty requestId",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "$LATEST",
 			eventType:       "platform.start",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.start with empty functionVersion",
-			requestId:       "test-request-id",
+			requestID:       "test-request-id",
 			functionVersion: "",
 			eventType:       "platform.start",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
-			desc:            "platform.runtimeDone with requestId and functionVersion",
-			requestId:       "test-request-id",
+			desc:            "platform.runtimeDone with requestID and functionVersion",
+			requestID:       "test-request-id",
 			functionVersion: "v1.0.0",
 			eventType:       "platform.runtimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "END RequestId: test-request-id Version: v1.0.0",
 		},
 		{
 			desc:            "platform.runtimeDone with empty requestId",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "v1.0.0",
 			eventType:       "platform.runtimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.runtimeDone with empty functionVersion",
-			requestId:       "test-request-id",
+			requestID:       "test-request-id",
 			functionVersion: "",
 			eventType:       "platform.runtimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.report with valid metrics",
-			requestId:       "test-request-id",
+			requestID:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record: map[string]interface{}{
-				"metrics": map[string]interface{}{
+			record: map[string]any{
+				"metrics": map[string]any{
 					"durationMs":       100.5,
 					"billedDurationMs": 101.0,
 					"memorySizeMB":     128.0,
@@ -1511,12 +1497,12 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.report with status success does not add Status suffix",
-			requestId:       "test-request-id",
+			requestID:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs":       100.5,
 					"billedDurationMs": 101.0,
 					"memorySizeMB":     128.0,
@@ -1527,12 +1513,12 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.report with status timeout adds Status suffix",
-			requestId:       "test-request-id",
+			requestID:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "timeout",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs":       100.5,
 					"billedDurationMs": 101.0,
 					"memorySizeMB":     128.0,
@@ -1543,18 +1529,18 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.report with missing metrics",
-			requestId:       "test-request-id",
+			requestID:       "test-request-id",
 			functionVersion: "$LATEST",
 			eventType:       "platform.report",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "REPORT RequestId: test-request-id",
 		},
 		{
 			desc:            "platform.initStart with runtimeVersion and runtimeVersionArn",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersion":    "python:3.9",
 				"runtimeVersionArn": "arn:aws:lambda:us-east-1::runtime:python:3.9",
 			},
@@ -1562,80 +1548,80 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.initStart with only runtimeVersion",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersion": "nodejs:18",
 			},
 			expected: "INIT_START Runtime Version: nodejs:18 Runtime Version ARN: ",
 		},
 		{
 			desc:            "platform.initStart with only runtimeVersionArn",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersionArn": "arn:aws:lambda:us-east-1::runtime:go:1.x",
 			},
 			expected: "INIT_START Runtime Version:  Runtime Version ARN: arn:aws:lambda:us-east-1::runtime:go:1.x",
 		},
 		{
 			desc:            "platform.initStart with empty record",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initStart",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.initRuntimeDone with status success",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
 			},
 			expected: "INIT_RUNTIME_DONE Status: success",
 		},
 		{
 			desc:            "platform.initRuntimeDone with status failure",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "failure",
 			},
 			expected: "INIT_RUNTIME_DONE Status: failure",
 		},
 		{
 			desc:            "platform.initRuntimeDone with empty status",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "",
 			},
 			expected: "",
 		},
 		{
 			desc:            "platform.initRuntimeDone with missing status",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initRuntimeDone",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.initReport with all fields",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"initializationType": "on-demand",
 				"phase":              "init",
 				"status":             "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 250.75,
 				},
 			},
@@ -1643,14 +1629,14 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.initReport with provisioned-concurrency",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"initializationType": "provisioned-concurrency",
 				"phase":              "init",
 				"status":             "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 100.0,
 				},
 			},
@@ -1658,28 +1644,28 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.initReport with empty record",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.initReport with only initType",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.initReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"initializationType": "on-demand",
 			},
 			expected: "INIT_REPORT Initialization Type: on-demand Phase:  Status:  Duration: 0.00 ms",
 		},
 		{
 			desc:            "platform.restoreStart with runtimeVersion and runtimeVersionArn",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreStart",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"runtimeVersion":    "python:3.9",
 				"runtimeVersionArn": "arn:aws:lambda:us-east-1::runtime:python:3.9",
 			},
@@ -1687,40 +1673,40 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.restoreStart with empty record",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreStart",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "platform.restoreRuntimeDone with status",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
 			},
 			expected: "RESTORE_RUNTIME_DONE Status: success",
 		},
 		{
 			desc:            "platform.restoreRuntimeDone with empty status",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreRuntimeDone",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "",
 			},
 			expected: "",
 		},
 		{
 			desc:            "platform.restoreReport with status and duration",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 50.25,
 				},
 			},
@@ -1728,12 +1714,12 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.restoreReport with empty status",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 50.25,
 				},
 			},
@@ -1741,12 +1727,12 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.restoreReport with zero duration",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status": "success",
-				"metrics": map[string]interface{}{
+				"metrics": map[string]any{
 					"durationMs": 0.0,
 				},
 			},
@@ -1754,67 +1740,67 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.restoreReport with no duration",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.restoreReport",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"status":  "success",
-				"metrics": map[string]interface{}{},
+				"metrics": map[string]any{},
 			},
 			expected: "",
 		},
 		{
 			desc:            "platform.telemetrySubscription with name and types",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.telemetrySubscription",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":  "my-extension",
-				"types": []interface{}{"platform", "function"},
+				"types": []any{"platform", "function"},
 			},
 			expected: "TELEMETRY: my-extension Subscribed Types: [platform function]",
 		},
 		{
 			desc:            "platform.telemetrySubscription with empty name",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.telemetrySubscription",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":  "",
-				"types": []interface{}{"platform"},
+				"types": []any{"platform"},
 			},
 			expected: "",
 		},
 		{
 			desc:            "platform.extension with all fields",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.extension",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":   "my-extension",
 				"state":  "Ready",
-				"events": []interface{}{"INVOKE", "SHUTDOWN"},
+				"events": []any{"INVOKE", "SHUTDOWN"},
 			},
 			expected: "EXTENSION Name: my-extension State: Ready Events: [INVOKE SHUTDOWN]",
 		},
 		{
 			desc:            "platform.extension with empty name",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.extension",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"name":   "",
 				"state":  "Ready",
-				"events": []interface{}{"INVOKE"},
+				"events": []any{"INVOKE"},
 			},
 			expected: "",
 		},
 		{
 			desc:            "platform.logsDropped with all fields",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.logsDropped",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"droppedRecords": float64(10),
 				"droppedBytes":   float64(1024),
 				"reason":         "Consumer is too slow",
@@ -1823,10 +1809,10 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "platform.logsDropped with empty reason",
-			requestId:       "",
+			requestID:       "",
 			functionVersion: "",
 			eventType:       "platform.logsDropped",
-			record: map[string]interface{}{
+			record: map[string]any{
 				"droppedRecords": float64(10),
 				"droppedBytes":   float64(1024),
 				"reason":         "",
@@ -1835,25 +1821,25 @@ func TestCreatePlatformMessage(t *testing.T) {
 		},
 		{
 			desc:            "unknown event type",
-			requestId:       "test-id",
+			requestID:       "test-id",
 			functionVersion: "v1",
 			eventType:       "platform.unknown",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 		{
 			desc:            "function event type",
-			requestId:       "test-id",
+			requestID:       "test-id",
 			functionVersion: "v1",
 			eventType:       "function",
-			record:          map[string]interface{}{},
+			record:          map[string]any{},
 			expected:        "",
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			result := createPlatformMessage(tc.requestId, tc.functionVersion, tc.eventType, tc.record)
+			result := createPlatformMessage(tc.requestID, tc.functionVersion, tc.eventType, tc.record)
 			require.Equal(t, tc.expected, result)
 		})
 	}

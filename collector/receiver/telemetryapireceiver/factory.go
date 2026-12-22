@@ -33,8 +33,9 @@ const (
 )
 
 var (
-	Type                     = metadata.Type
-	errConfigNotTelemetryAPI = errors.New("config was not a Telemetry API receiver config")
+	Type                       = metadata.Type
+	errConfigNotTelemetryAPI   = errors.New("config was not a Telemetry API receiver config")
+	errNotTelemetryAPIReceiver = errors.New("shared component was not a Telemetry API receiver")
 )
 
 // NewFactory creates a new receiver factory
@@ -59,10 +60,11 @@ func newFactory(extensionID string) receiver.Factory {
 		}, metadata.MetricsStability),
 		receiver.WithLogs(func(ctx context.Context, params receiver.Settings, cfg component.Config, next consumer.Logs) (receiver.Logs, error) {
 			return createLogsReceiver(ctx, params, cfg, next, extensionID)
-		}, metadata.LogsStability))
+		}, metadata.LogsStability),
+	)
 }
 
-func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Traces, extensionID string) (receiver.Traces, error) {
+func createTracesReceiver(_ context.Context, params receiver.Settings, rConf component.Config, next consumer.Traces, extensionID string) (receiver.Traces, error) {
 	cfg, ok := rConf.(*Config)
 	if !ok {
 		return nil, errConfigNotTelemetryAPI
@@ -71,15 +73,19 @@ func createTracesReceiver(ctx context.Context, params receiver.Settings, rConf c
 		return nil, err
 	}
 	r := receivers.GetOrAdd(cfg, func() component.Component {
-		t, _ := newTelemetryAPIReceiver(cfg, params)
+		t := newTelemetryAPIReceiver(cfg, params)
 		t.extensionID = extensionID
 		return t
 	})
-	r.Unwrap().(*telemetryAPIReceiver).registerTracesConsumer(next)
+	tr, err := unwrapTelemetryAPIReceiver(r)
+	if err != nil {
+		return nil, err
+	}
+	tr.registerTracesConsumer(next)
 	return r, nil
 }
 
-func createMetricsReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Metrics, extensionID string) (receiver.Metrics, error) {
+func createMetricsReceiver(_ context.Context, params receiver.Settings, rConf component.Config, next consumer.Metrics, extensionID string) (receiver.Metrics, error) {
 	cfg, ok := rConf.(*Config)
 	if !ok {
 		return nil, errConfigNotTelemetryAPI
@@ -88,15 +94,19 @@ func createMetricsReceiver(ctx context.Context, params receiver.Settings, rConf 
 		return nil, err
 	}
 	r := receivers.GetOrAdd(cfg, func() component.Component {
-		t, _ := newTelemetryAPIReceiver(cfg, params)
+		t := newTelemetryAPIReceiver(cfg, params)
 		t.extensionID = extensionID
 		return t
 	})
-	r.Unwrap().(*telemetryAPIReceiver).registerMetricsConsumer(next)
+	mr, err := unwrapTelemetryAPIReceiver(r)
+	if err != nil {
+		return nil, err
+	}
+	mr.registerMetricsConsumer(next)
 	return r, nil
 }
 
-func createLogsReceiver(ctx context.Context, params receiver.Settings, rConf component.Config, next consumer.Logs, extensionID string) (receiver.Logs, error) {
+func createLogsReceiver(_ context.Context, params receiver.Settings, rConf component.Config, next consumer.Logs, extensionID string) (receiver.Logs, error) {
 	cfg, ok := rConf.(*Config)
 	if !ok {
 		return nil, errConfigNotTelemetryAPI
@@ -105,12 +115,24 @@ func createLogsReceiver(ctx context.Context, params receiver.Settings, rConf com
 		return nil, err
 	}
 	r := receivers.GetOrAdd(cfg, func() component.Component {
-		t, _ := newTelemetryAPIReceiver(cfg, params)
+		t := newTelemetryAPIReceiver(cfg, params)
 		t.extensionID = extensionID
 		return t
 	})
-	r.Unwrap().(*telemetryAPIReceiver).registerLogsConsumer(next)
+	lr, err := unwrapTelemetryAPIReceiver(r)
+	if err != nil {
+		return nil, err
+	}
+	lr.registerLogsConsumer(next)
 	return r, nil
+}
+
+func unwrapTelemetryAPIReceiver(r *sharedcomponent.SharedComponent) (*telemetryAPIReceiver, error) {
+	t, ok := r.Unwrap().(*telemetryAPIReceiver)
+	if !ok {
+		return nil, errNotTelemetryAPIReceiver
+	}
+	return t, nil
 }
 
 var receivers = sharedcomponent.NewSharedComponents()

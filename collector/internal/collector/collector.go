@@ -41,13 +41,13 @@ import (
 // same process as the executor.
 type Collector struct {
 	factories otelcol.Factories
-	cfgProSet otelcol.ConfigProviderSettings
 	svc       *otelcol.Collector
 	appDone   chan struct{}
-	stopped   bool
 	logger    *zap.Logger
-	version   string
 	coreFunc  func(zapcore.LevelEnabler) zapcore.Core
+	version   string
+	cfgProSet otelcol.ConfigProviderSettings
+	stopped   bool
 }
 
 func getConfig(logger *zap.Logger) string {
@@ -79,10 +79,8 @@ func NewCollector(logger *zap.Logger, factories otelcol.Factories, version strin
 			URIs:              []string{getConfig(l)},
 			ProviderFactories: []confmap.ProviderFactory{fileprovider.NewFactory(), envprovider.NewFactory(), yamlprovider.NewFactory(), httpsprovider.NewFactory(), httpprovider.NewFactory(), s3provider.NewFactory(), secretsmanagerprovider.NewFactory()},
 			ConverterFactories: []confmap.ConverterFactory{
-				confmap.NewConverterFactory(func(set confmap.ConverterSettings) confmap.Converter {
-					return disablequeuedretryconverter.New()
-				}),
-				confmap.NewConverterFactory(func(set confmap.ConverterSettings) confmap.Converter {
+				disablequeuedretryconverter.NewFactory(),
+				confmap.NewConverterFactory(func(_ confmap.ConverterSettings) confmap.Converter {
 					return deprecatedprocessorconverter.New(l)
 				}),
 			},

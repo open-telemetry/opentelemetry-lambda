@@ -1,3 +1,17 @@
+[project]
+name = "opentelemetry-lambda-tools"
+version = "0.0.0"
+requires-python = ">=3.11"
+
+[dependency-groups]
+lint = [
+    "pylint==4.2.1",
+]
+
 [tool.uv]
 package = false
 required-version = ">=0.6.0"
+
+[tool.pylint.main]
+recursive = true
+ignore = [".tox", ".venv", "build"]
