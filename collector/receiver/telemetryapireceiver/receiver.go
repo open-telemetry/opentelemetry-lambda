@@ -138,7 +138,8 @@ func (r *telemetryAPIReceiver) Start(ctx context.Context, _ component.Host) erro
 
 	if r.exportInterval > 0 {
 		r.wg.Add(1)
-		go r.startMetricsExporter()
+		// The exporter outlives Start, so it must not be stopped by the startup context.
+		go r.startMetricsExporter(context.WithoutCancel(ctx))
 	}
 
 	telemetryClient := telemetryapi.NewClient(r.logger)
@@ -176,7 +177,7 @@ func (r *telemetryAPIReceiver) Shutdown(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-func (r *telemetryAPIReceiver) startMetricsExporter() {
+func (r *telemetryAPIReceiver) startMetricsExporter(ctx context.Context) {
 	defer r.wg.Done()
 	ticker := time.NewTicker(r.exportInterval)
 	defer ticker.Stop()
@@ -184,7 +185,7 @@ func (r *telemetryAPIReceiver) startMetricsExporter() {
 	for {
 		select {
 		case <-ticker.C:
-			if err := r.flushMetrics(context.Background()); err != nil {
+			if err := r.flushMetrics(ctx); err != nil {
 				r.logger.Error("error while flushing metrics", zap.Error(err))
 			}
 		case <-r.stopCh:
