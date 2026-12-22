@@ -48,7 +48,7 @@ func NewListener(logger *zap.Logger) *Listener {
 	}
 }
 
-func (s *Listener) bindListener() (net.Listener, string, error) {
+func (*Listener) bindListener() (net.Listener, string, error) {
 	listenerAddr := listenOnAddress()
 	l, err := net.Listen("tcp", listenerAddr+":0")
 	if err != nil {
@@ -66,9 +66,8 @@ func listenOnAddress() string {
 	envAwsLocal, ok := os.LookupEnv("AWS_SAM_LOCAL")
 	if ok && envAwsLocal == "true" {
 		return ""
-	} else {
-		return "sandbox.localdomain"
 	}
+	return "sandbox.localdomain"
 }
 
 // Start the server in a goroutine where the log events will be sent
@@ -104,7 +103,7 @@ func (s *Listener) Start() (string, error) {
 // Logging or printing besides the error cases below is not recommended if you have subscribed to
 // receive extension logs. Otherwise, logging here will cause Telemetry API to send new logs for
 // the printed lines which may create an infinite loop.
-func (s *Listener) httpHandler(w http.ResponseWriter, r *http.Request) {
+func (s *Listener) httpHandler(_ http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		s.logger.Error("error reading body", zap.Error(err))
@@ -113,7 +112,10 @@ func (s *Listener) httpHandler(w http.ResponseWriter, r *http.Request) {
 
 	// Parse and put the log messages into the queue
 	var slice []Event
-	_ = json.Unmarshal(body, &slice)
+	if err := json.Unmarshal(body, &slice); err != nil {
+		s.logger.Error("error unmarshaling body", zap.Error(err))
+		return
+	}
 
 	for _, el := range slice {
 		if err := s.queue.Put(el); err != nil {
