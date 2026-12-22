@@ -51,6 +51,7 @@ jobs:
   build:
     name: ${{ matrix.working-directory }}
     needs: build-collector
+    if: ${{ always() && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
     permissions:
       contents: write
       pull-requests: read
@@ -65,6 +66,6 @@ jobs:
     with:
       working-directory: ${{ matrix.working-directory }}
       upload-artifact: true
-      collector-prebuilt: true
+      collector-prebuilt: ${{ needs.build-collector.result == 'success' }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
