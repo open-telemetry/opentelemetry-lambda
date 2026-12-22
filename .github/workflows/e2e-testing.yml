@@ -214,6 +214,7 @@ jobs:
         working-directory: ${{ inputs.working-directory }}
     env:
       ARCHITECTURE: ${{ inputs.architecture == 'amd64' && 'x86_64' || inputs.architecture }}
+      ARTIFACT_NAME: ${{ inputs.artifact-name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -224,14 +225,12 @@ jobs:
           path: ${{ runner.temp }}/sam-layer
 
       - name: Unzip layer artifact
-        env:
-          ARTIFACT_NAME: ${{ inputs.artifact-name }}
         run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
 
       - name: Invoke the local Lambda function
         run: |
           sam local start-lambda --template .aws-sam/template.yml \
-            --parameter-overrides Architecture="$ARCHITECTURE" &
+            --parameter-overrides Architecture="$ARCHITECTURE" LayerName="$ARTIFACT_NAME" &
           trap 'kill "$!"' EXIT
           curl --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:3001/ --output /dev/null
