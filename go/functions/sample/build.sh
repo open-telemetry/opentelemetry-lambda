@@ -1,10 +1,10 @@
-#!//bin/sh
+#!/bin/sh
 set -e
 
 GOARCH=${GOARCH-amd64}
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-handler_dir="$script_dir/../handler"
+handler_dir="$script_dir/handler"
 build_dir="$script_dir/build"
 
 mkdir -p "$build_dir"
