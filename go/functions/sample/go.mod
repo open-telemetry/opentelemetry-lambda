@@ -1,4 +1,4 @@
-module github.com/open-telemetry/opentelemetry-lambda/go/sample-apps/function
+module github.com/open-telemetry/opentelemetry-lambda/go/functions/sample
 
 go 1.26.1
 
