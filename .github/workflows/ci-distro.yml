@@ -41,6 +41,7 @@ permissions:
 
 jobs:
   build-collector:
+    if: ${{ github.event.pull_request.head.repo.fork == false }}
     name: Pre-build
     uses: $/.github/workflows/distro-build.yml
     with:
