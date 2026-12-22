@@ -43,7 +43,7 @@ jobs:
       contents: write
       pull-requests: read # release drafter reads merged pull requests
     needs: build-layer
-    uses: ./.github/workflows/github-release.yml
+    uses: $/.github/workflows/github-release.yml
     with:
       working-directory: collector
       artifact-path: opentelemetry-collector-layer-*.zip

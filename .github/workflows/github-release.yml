@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   create-release:
-    name: Draft release
+    name: draft release
     permissions:
       contents: write
       pull-requests: read # release drafter reads merged pull requests
