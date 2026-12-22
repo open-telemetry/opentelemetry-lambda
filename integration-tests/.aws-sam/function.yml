@@ -3,7 +3,8 @@ Resources:
   Function:
     Type: AWS::Serverless::Function
     Properties:
-      FunctionName: !Ref AWS::StackName
+      Handler: index.handler
+      CodeUri: .
       Timeout: 30
       MemorySize: 512
       Layers:
@@ -14,10 +15,3 @@ Resources:
           OTEL_TRACES_EXPORTER: none
           OTEL_METRICS_EXPORTER: none
           OTEL_LOGS_EXPORTER: none
-      LoggingConfig:
-        LogGroup: !Ref FunctionLogs
-  FunctionLogs:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: !Ref AWS::StackName
-      RetentionInDays: 1

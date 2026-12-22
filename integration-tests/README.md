@@ -48,11 +48,10 @@ The tests run in CI under an AWS account that needs a one-time setup.
 
 ### SAM smoke test
 
-Python and Ruby distro CI also deploys the uploaded layer ZIP with the distro's SAM
-template and invokes the existing test handler on x86_64 and arm64. The job uses
-the default CDK bootstrap asset bucket in `us-east-1` and skips fork pull requests.
-For an existing CI account, redeploy the integration-test IAM stack above to grant
-access to the SAM transform and allow cleanup of the test's S3 objects.
+Python and Ruby distro CI extracts the built layer ZIP and starts a local Lambda
+endpoint with the distro's SAM template. The smoke test invokes the function on
+x86_64 and arm64 and checks that the layer wrapper is executable. It runs on fork
+pull requests without AWS credentials.
 
 ## Running tests locally
 
