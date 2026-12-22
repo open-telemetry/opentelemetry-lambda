@@ -13,7 +13,7 @@ on:
         required: true
         type: string
       artifact-path:
-        description: 'Name of the layer zip file and its workflow artifact'
+        description: 'Name or wildcard pattern matching the layer zip files and their workflow artifacts'
         required: true
         type: string
 
@@ -30,7 +30,9 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.artifact-path }}
+          name: ${{ !contains(inputs.artifact-path, '*') && inputs.artifact-path || '' }}
+          pattern: ${{ contains(inputs.artifact-path, '*') && inputs.artifact-path || '' }}
+          merge-multiple: true
 
       - uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
         id: notes
