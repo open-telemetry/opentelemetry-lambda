@@ -87,7 +87,7 @@ jobs:
 
   build-collector:
     needs: prepare-languages
-    if: ${{ !inputs.collector-prebuilt }}
+    if: ${{ !inputs.collector-prebuilt && github.event.pull_request.head.repo.fork == false }}
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
