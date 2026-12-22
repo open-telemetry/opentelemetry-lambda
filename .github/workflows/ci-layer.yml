@@ -73,7 +73,7 @@ jobs:
       dry-run: ${{ inputs.dry-run }}
 
   publish:
-    name: Publish
+    name: Publish [${{ matrix.aws_region }}]
     needs: [build, e2e, release]
     if: ${{ !inputs.dry-run && startsWith(github.ref, 'refs/tags/') }}
     permissions:
