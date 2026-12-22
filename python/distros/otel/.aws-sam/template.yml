@@ -3,11 +3,23 @@ Parameters:
   Architecture:
     Type: String
     AllowedValues: [x86_64, arm64]
+  LayerName:
+    Type: String
+    Description: Lambda layer name to be published
+    Default: opentelemetry-python
 Resources:
   OTelLayer:
     Type: AWS::Serverless::LayerVersion
     Properties:
+      LayerName: !Ref LayerName
+      Description: Opentelemetry Python layer
       ContentUri: ../dist
+      CompatibleRuntimes:
+        - python3.11
+        - python3.12
+        - python3.13
+        - python3.14
+        - python3.15
       CompatibleArchitectures:
         - !Ref Architecture
   Function:
