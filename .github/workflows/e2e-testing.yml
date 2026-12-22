@@ -236,6 +236,6 @@ jobs:
           trap 'kill "$!"' EXIT
           curl --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:3001/ --output /dev/null
-          curl --fail-with-body --silent --show-error --data '{}' \
+          curl --fail-with-body --silent --show-error --data '{"smoke_test":true}' \
             http://127.0.0.1:3001/2015-03-31/functions/Function/invocations |
             jq -e --arg arch "${ARCHITECTURE/arm64/aarch64}" '.architecture == $arch and .wrapper_executable == true'

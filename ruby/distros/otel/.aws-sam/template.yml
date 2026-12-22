@@ -19,8 +19,8 @@ Resources:
   Function:
     Type: AWS::Serverless::Function
     Properties:
-      Handler: index.handler
-      CodeUri: ../../../../integration-tests/.aws-sam
+      Handler: lambda_function.handler
+      CodeUri: ../../../../integration-tests/handlers/ruby
       Runtime: ruby3.3
       Architectures:
         - !Ref Architecture
