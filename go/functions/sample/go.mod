@@ -1,4 +1,4 @@
-module github.com/open-telemetry/opentelemetry-lambda/go/functions/sample/handler
+module github.com/open-telemetry/opentelemetry-lambda/go/functions/sample
 
 go 1.26.1
 

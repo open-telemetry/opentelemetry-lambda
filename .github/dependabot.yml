@@ -12,7 +12,7 @@ updates:
       - "/collector/processor/coldstartprocessor"
       - "/collector/processor/decoupleprocessor"
       - "/collector/receiver/telemetryapireceiver"
-      - "/go/functions/sample/handler"
+      - "/go/functions/sample"
     schedule:
       interval: "weekly"
     cooldown:
