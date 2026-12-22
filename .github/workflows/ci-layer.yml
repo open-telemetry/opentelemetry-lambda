@@ -25,6 +25,10 @@ on:
     secrets:
       INTEGRATION_TEST_ROLE_ARN:
         required: false
+      OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN:
+        required: false
+      PROD_LAMBDA_ROLE_ARN:
+        required: false
 
 permissions:
   contents: read
@@ -67,3 +71,60 @@ jobs:
       working-directory: ${{ inputs.working-directory }}
       artifact-path: ${{ needs.build.outputs.artifact-name }}
       dry-run: ${{ inputs.dry-run }}
+
+  publish:
+    name: Publish [${{ matrix.aws_region }}]
+    needs: [build, e2e, release]
+    if: ${{ !inputs.dry-run && startsWith(github.ref, 'refs/tags/') }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: $/.github/workflows/layer-publish.yml
+    strategy:
+      fail-fast: false
+      matrix:
+        aws_region:
+          - af-south-1
+          - ap-east-1
+          - ap-east-2
+          - ap-northeast-1
+          - ap-northeast-2
+          - ap-northeast-3
+          - ap-south-1
+          - ap-south-2
+          - ap-southeast-1
+          - ap-southeast-2
+          - ap-southeast-3
+          - ap-southeast-4
+          - ap-southeast-5
+          - ap-southeast-6
+          - ap-southeast-7
+          - ca-central-1
+          - ca-west-1
+          - eu-central-1
+          - eu-central-2
+          - eu-north-1
+          - eu-south-1
+          - eu-south-2
+          - eu-west-1
+          - eu-west-2
+          - eu-west-3
+          - il-central-1
+          - me-central-1
+          - me-south-1
+          - mx-central-1
+          - sa-east-1
+          - us-east-1
+          - us-east-2
+          - us-west-1
+          - us-west-2
+    with:
+      artifact-name: ${{ needs.build.outputs.artifact-name }}
+      layer-name: ${{ needs.build.outputs.layer-name }}
+      component-version: ${{ needs.build.outputs.component-version }}
+      runtimes: ${{ needs.build.outputs.runtimes }}
+      release-group: prod
+      aws_region: ${{ matrix.aws_region }}
+    secrets:
+      OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN: ${{ secrets.OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN }}
+      PROD_LAMBDA_ROLE_ARN: ${{ secrets.PROD_LAMBDA_ROLE_ARN }}
