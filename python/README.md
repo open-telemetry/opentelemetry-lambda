@@ -9,7 +9,7 @@ Scripts and files used to build AWS Lambda Layers for running OpenTelemetry on A
    * [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2.html)
    * [Go](https://go.dev/doc/install)
    * [Docker](https://docs.docker.com/get-docker)
-   * [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.6.0 or later to run the layer Makefile or `python/functions/sample/deploy/build.sh` directly.
+   * [uv](https://docs.astral.sh/uv/getting-started/installation/) 0.6.0 or later to run the layer Makefile or `python/functions/sample/build.sh` directly.
      For the sample app, `sam build` requires uv 0.6.15 or later unless you pass `--use-container`. The SAM build image includes uv.
 2. Run aws configure to [set aws credential(with administrator permissions)](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install-mac.html#serverless-sam-cli-install-mac-iam-permissions) and default region.
 3. Download a local copy of this repository from Github.
