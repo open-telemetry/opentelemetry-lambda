@@ -15,7 +15,7 @@ Resources:
     Properties:
       Handler: lambda_function.lambda_handler
       Runtime: python3.10
-      CodeUri: ./function
+      CodeUri: ../handler
       Description: Build OTel Python Lambda Sample from scratch
       MemorySize: 512
       Timeout: 15
@@ -42,7 +42,7 @@ Resources:
     Properties:
       LayerName: opentelemetry-python
       Description: Opentelemetry Python layer
-      ContentUri: ./otel
+      ContentUri: ../../../distros/otel
       CompatibleRuntimes:
         - python3.10
         - python3.11
