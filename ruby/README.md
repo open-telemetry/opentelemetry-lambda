@@ -62,9 +62,9 @@ For more information about aws lambda wrapper and wrapper layer, check [aws lamb
 
 ### Sample App
 
-1. Make sure the requirements are met (e.g. sam, aws, docker, ruby version.). Current sample app only support testing Ruby 3.3.0. If you wish to play with other ruby version, please modify ruby version from Runtime in functions/sample/deploy/template.yml and distros/otel/Makefile.
+1. Make sure the requirements are met (e.g. sam, aws, docker, ruby version.). Current sample app only support testing Ruby 3.3.0. If you wish to play with other ruby version, please modify ruby version from Runtime in functions/sample/.aws-sam/template.yml and distros/otel/Makefile.
 
-2. From the repository root, run `cd ruby/functions/sample/deploy`.
+2. From the repository root, run `cd ruby/functions/sample/.aws-sam`.
 3. Build the layer and function based on template.yml. You will see .aws-sam folder after executed the command
 ```bash
 sam build -u -t template.yml
@@ -82,9 +82,9 @@ sam local start-api --skip-pull-image
 curl http://127.0.0.1:3000
 # Expected: Hello <OpenTelemetry SDK version>
 ```
-In this sample-apps, we use `distros/otel/layer/otel-handler` as default `AWS_LAMBDA_EXEC_WRAPPER`; to change it, please edit in `functions/sample/deploy/template.yml`
+In this sample-apps, we use `distros/otel/layer/otel-handler` as default `AWS_LAMBDA_EXEC_WRAPPER`; to change it, please edit in `functions/sample/.aws-sam/template.yml`
 
-In `ruby/functions/sample/deploy/template.yml`, the OTelLayer -> Properties -> ContentUri is pointing to `ruby/distros/otel/`. This is for local testing purpose. If you wish to deploy (e.g. `sam deploy`), please point it to correct location or zip file.
+In `ruby/functions/sample/.aws-sam/template.yml`, the OTelLayer -> Properties -> ContentUri is pointing to `ruby/distros/otel/`. This is for local testing purpose. If you wish to deploy (e.g. `sam deploy`), please point it to correct location or zip file.
 
 ### Test with Jaeger Endpoint
 
