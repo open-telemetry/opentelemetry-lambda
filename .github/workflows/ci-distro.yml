@@ -60,19 +60,63 @@ jobs:
     outputs:
       working-directories: ${{ steps.analyse.outputs.working-directories }}
     steps:
+      - name: Checkout repository
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find changed files
+        id: changes
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files_yaml: |
+            distros:
+              - 'python/distros/**'
+              - 'ruby/distros/**'
+            shared:
+              - 'integration-tests/**'
+              - '.github/workflows/ci-distro.yml'
+              - '.github/workflows/ci-layer.yml'
+              - '.github/workflows/github-release.yml'
+              - '.github/workflows/distro-build.yml'
+              - '.github/workflows/e2e-testing.yml'
+              - '.github/actions/build-language-layer/**'
+              - '.github/actions/build-collector-layer/**'
+              - '.github/actions/load-manifest/**'
+          dir_names: true
+          dir_names_max_depth: 3
+          json: true
+          escape_json: false
+
       - id: analyse
         name: Find distros to build
         env:
           EVENT_NAME: ${{ github.event_name }}
+          CHANGED: ${{ steps.changes.outputs.distros_all_modified_files }}
+          SHARED_CHANGED: ${{ steps.changes.outputs.shared_any_modified }}
         run: |
           if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
             # A manual run builds only the distro that was selected, see the plan job.
-            working_directories='[]'
+            candidates=()
+          elif [ "${SHARED_CHANGED}" = "true" ]; then
+            # Shared build or test code affects every distro.
+            candidates=(python/distros/* ruby/distros/*)
           else
-            working_directories='["python/distros/otel", "ruby/distros/otel"]'
+            mapfile -t candidates < <(jq -r '.[]' <<< "${CHANGED}")
           fi
-          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
 
+          working_directories='[]'
+          for dir in "${candidates[@]}"; do
+            # Skips removed distros and files that sit directly in distros/.
+            if [ -f "${dir}/manifest.yaml" ]; then
+              working_directories="$(jq -c --arg dir "${dir}" '. + [$dir]' <<< "${working_directories}")"
+            fi
+          done
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+     
   plan:
     name: Plan
     needs: analyse
@@ -106,7 +150,7 @@ jobs:
   build:
     name: ${{ matrix.working-directory }}
     needs: [plan, build-collector]
-    if: ${{ always() && needs.plan.result == 'success' && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
+    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.working-directories != '[]' && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
     permissions:
       contents: write
       pull-requests: read
