@@ -12,10 +12,6 @@ on:
         required: false
         default: false
         type: boolean
-      sbom-type:
-        description: 'cdxgen project type for release builds'
-        required: false
-        type: string
     outputs:
       artifact-name:
         description: 'Name of the built layer zip artifact'
@@ -90,10 +86,10 @@ jobs:
 
       - uses: $/.github/actions/generate-sbom
         id: sbom
-        if: inputs.upload-artifact && inputs.sbom-type != '' && steps.build-language.outcome == 'success'
+        if: inputs.upload-artifact && steps.build-language.outcome == 'success'
         with:
           path: ${{ steps.build-language.outputs.artifact-path }}
-          type: ${{ inputs.sbom-type }}
+          working-directory: ${{ inputs.working-directory }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.sbom.outcome == 'success'

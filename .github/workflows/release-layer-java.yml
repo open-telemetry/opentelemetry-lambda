@@ -71,7 +71,7 @@ jobs:
         id: javaagent-sbom
         with:
           path: ${{ steps.build.outputs.javaagent-artifact-path }}
-          type: jar
+          working-directory: java
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -83,7 +83,7 @@ jobs:
         id: javawrapper-sbom
         with:
           path: ${{ steps.build.outputs.javawrapper-artifact-path }}
-          type: jar
+          working-directory: java
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -17,28 +17,11 @@ on:
         required: false
         default: false
         type: boolean
-      sbom-type:
-        description: 'cdxgen project type for release builds'
-        required: false
-        type: string
       collector-prebuilt:
         description: 'The collector layer was already built earlier in the run (as opentelemetry-collector-layer-<architecture>.zip), so the e2e tests are run against it'
         required: false
         default: false
         type: boolean
-    outputs:
-      artifact-name:
-        description: 'Name of the built layer zip artifact'
-        value: ${{ jobs.build.outputs.artifact-name }}
-      layer-name:
-        description: 'Name of the Lambda layer'
-        value: ${{ jobs.build.outputs.layer-name }}
-      component-version:
-        description: 'Version of the OpenTelemetry component'
-        value: ${{ jobs.build.outputs.component-version }}
-      runtimes:
-        description: 'Compatible Lambda runtimes'
-        value: ${{ jobs.build.outputs.runtimes }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN:
         required: false
@@ -57,7 +40,6 @@ jobs:
     with:
       working-directory: ${{ inputs.working-directory }}
       upload-artifact: ${{ inputs.upload-artifact }}
-      sbom-type: ${{ inputs.sbom-type }}
 
   e2e:
     name: E2E [${{ matrix.architecture }}]
@@ -88,7 +70,7 @@ jobs:
     uses: $/.github/workflows/github-release.yml
     with:
       working-directory: ${{ inputs.working-directory }}
-      artifact-path: ${{ needs.build.outputs.artifact-name }}
+      artifact-prefix: ${{ needs.build.outputs.layer-name }}-layer
       dry-run: ${{ inputs.dry-run }}
 
   publish:

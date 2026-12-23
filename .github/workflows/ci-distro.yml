@@ -27,6 +27,7 @@ on:
       - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
       - '.github/actions/build-collector-layer/**'
+      - '.github/actions/generate-sbom/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main
@@ -42,6 +43,7 @@ on:
       - '.github/workflows/e2e-testing.yml'
       - '.github/actions/build-language-layer/**'
       - '.github/actions/build-collector-layer/**'
+      - '.github/actions/generate-sbom/**'
       - '.github/actions/load-manifest/**'
     branches:
       - main

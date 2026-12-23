@@ -42,9 +42,12 @@ jobs:
 
       - uses: $/.github/actions/generate-sbom
         id: sbom
+        env:
+          GOARCH: ${{ matrix.architecture }}
+          CGO_ENABLED: '0'
         with:
           path: ${{ steps.build.outputs.artifact-path }}
-          type: go
+          working-directory: collector
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -60,8 +63,8 @@ jobs:
     uses: $/.github/workflows/github-release.yml
     with:
       working-directory: collector
-      artifact-path: opentelemetry-collector-layer-*.zip
-      dry-run: false
+      artifact-prefix: opentelemetry-collector-layer-*
+      dry-run: ${{ github.event_name == 'pull_request' }}
   publish-layer:
     if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow

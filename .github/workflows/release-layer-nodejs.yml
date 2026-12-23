@@ -49,7 +49,7 @@ jobs:
         id: sbom
         with:
           path: ${{ steps.build.outputs.artifact-path }}
-          type: js
+          working-directory: nodejs/distros/otel
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -82,8 +82,8 @@ jobs:
     uses: $/.github/workflows/github-release.yml
     with:
       working-directory: nodejs/distros/otel
-      artifact-path: ${{ needs.build-layer.outputs.artifact-name }}
-      dry-run: false
+      artifact-prefix: ${{ needs.build-layer.outputs.layer-name }}-layer
+      dry-run: ${{ github.event_name == 'pull_request' }}
 
   publish-layer:
     if: startsWith(github.ref, 'refs/tags/')

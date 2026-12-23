@@ -5,8 +5,8 @@ inputs:
   path:
     description: 'Absolute path to the built layer zip'
     required: true
-  type:
-    description: 'cdxgen project type (go, jar, js, python, ruby)'
+  working-directory:
+    description: 'Layer build directory relative to the repository root'
     required: true
 
 outputs:
@@ -20,10 +20,94 @@ outputs:
 runs:
   using: composite
   steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        package-manager-cache: false
+
+    - name: Install cdxgen
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm install --ignore-scripts --omit=optional --no-package-lock --no-audit --no-fund
+
     - name: Generate layer SBOM
       id: sbom
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         ARTIFACT_PATH: ${{ inputs.path }}
-        PROJECT_TYPE: ${{ inputs.type }}
-      run: bash "$GITHUB_ACTION_PATH/generate-sbom.sh"
+        WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        VERSION: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
+      run: |
+        layer=$(basename "$ARTIFACT_PATH" .zip)
+        sbom="$RUNNER_TEMP/$layer.sbom.json"
+        src=$(mktemp -d)
+        type=${WORKING_DIRECTORY%%/*}
+        args=(--fail-on-error)
+
+        case "$type" in
+          collector)
+            # Match the binary's build tags and skip nested Go modules.
+            GOFLAGS=$(go version -m -json build/extensions/collector |
+              yq -p=json -r '.Settings[] | select(.Key == "-tags") | "-tags=" + .Value')
+            export GOFLAGS
+            src=.
+            type=go
+            args+=(--no-recurse)
+            ;;
+          nodejs)
+            unzip -q "$ARTIFACT_PATH" package.json package-lock.json -d "$src/externals"
+            # Link bundled modules to the external versions in the ZIP. Keep their
+            # transitive dependencies separate because the bundle may use other versions.
+            # shellcheck disable=SC2016 # These are yq variables.
+            yq -o=json '
+              .packages as $installed |
+              ($installed[""].dependencies | keys | .[]) as $name ireduce (load("build/bundle-lock.json");
+                ("node_modules/" + $name) as $key |
+                .packages[$key] = ($installed[$key] | pick(["version", "integrity"]))
+              )' "$src/externals/package-lock.json" > "$src/package-lock.json"
+            type=js
+            args+=(--no-babel --project-group @opentelemetry-lambda)
+            ;;
+          java|python|ruby)
+            # Scan installed packages only. Ruby's gemspec-only scan emits a warning.
+            unzip -q "$ARTIFACT_PATH" -d "$src"
+            if [[ "$type" == java ]]; then type=jar; fi
+            if [[ "$type" == ruby ]]; then args=(); fi
+            ;;
+          *) echo "Unsupported layer: $WORKING_DIRECTORY" >&2; exit 1 ;;
+        esac
+
+        "$GITHUB_ACTION_PATH/node_modules/.bin/cdxgen" "$src" -t "$type" "${args[@]}" --no-install-deps \
+          --lifecycle build --no-include-formulation --project-name "$layer" --project-version "${VERSION##*/}" -o "$sbom"
+        yq -e '.components | length > 0' "$sbom" >/dev/null
+        if [[ "$type" == ruby ]]; then
+          # cdxgen finds the installed gems but misses some dependencies between them.
+          yq -i '.compositions += [{"aggregate": "incomplete", "dependencies": [.dependencies[].ref]}]' "$sbom"
+        fi
+        echo "artifact-name=$layer.sbom.json" >> "$GITHUB_OUTPUT"
+        echo "artifact-path=$sbom" >> "$GITHUB_OUTPUT"
+
+    - name: Identify local Collector modules by their source revision
+      if: inputs.working-directory == 'collector'
+      shell: bash
+      env:
+        SBOM: ${{ steps.sbom.outputs.artifact-path }}
+      run: |
+        # Keep package URLs and dependency references in sync.
+        # shellcheck disable=SC2016 # $local is a yq variable.
+        yq -i '
+          "github.com/open-telemetry/opentelemetry-lambda/collector*" as $local |
+          (.components[] | select(.name == $local and (.version // "") == "").version) = strenv(GITHUB_SHA) |
+          (.. | select(. == "pkg:golang/" + $local and . != "*@*")) += "@" + strenv(GITHUB_SHA)
+        ' "$SBOM"
+
+    - name: Link the upstream SBOM for dependencies shaded into the Java agent
+      if: steps.sbom.outputs.artifact-name == 'opentelemetry-javaagent-layer.sbom.json'
+      shell: bash
+      env:
+        SBOM: ${{ steps.sbom.outputs.artifact-path }}
+      run: |
+        yq -i 'with(.components[] | select(.name == "opentelemetry-javaagent");
+          .externalReferences += [{"type": "bom", "url": "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v\(.version)/opentelemetry-java-instrumentation-SBOM.zip"}]
+        )' "$SBOM"
