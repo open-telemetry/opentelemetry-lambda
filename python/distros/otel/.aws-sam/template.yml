@@ -1,0 +1,42 @@
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  Architecture:
+    Type: String
+    AllowedValues: [x86_64, arm64]
+  LayerName:
+    Type: String
+    Description: Lambda layer name to be published
+    Default: opentelemetry-python
+Resources:
+  OTelLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: !Ref LayerName
+      Description: Opentelemetry Python layer
+      ContentUri: ../dist
+      CompatibleRuntimes:
+        - python3.11
+        - python3.12
+        - python3.13
+        - python3.14
+        - python3.15
+      CompatibleArchitectures:
+        - !Ref Architecture
+  Function:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda_function.lambda_handler
+      CodeUri: ../../../../integration-tests/handlers/python
+      Runtime: python3.14
+      Architectures:
+        - !Ref Architecture
+      Timeout: 30
+      MemorySize: 512
+      Layers:
+        - !Ref OTelLayer
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler
+          OTEL_TRACES_EXPORTER: none
+          OTEL_METRICS_EXPORTER: none
+          OTEL_LOGS_EXPORTER: none
