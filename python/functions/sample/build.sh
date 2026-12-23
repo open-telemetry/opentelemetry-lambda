@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+cd "$script_dir"
+
 mkdir -p build
 build_dir=$(mktemp -d build/function.XXXXXX)
 trap 'rm -rf "$build_dir"' EXIT

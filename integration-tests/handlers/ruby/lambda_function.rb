@@ -1,7 +1,15 @@
 require "aws-sdk-core"
+require "etc"
 require "json"
 
 def handler(event:, context:)
+  if event.is_a?(Hash) && event["smoke_test"] == true
+    return {
+      architecture: Etc.uname[:machine],
+      wrapper_executable: File.executable?("/opt/otel-handler"),
+    }
+  end
+
   identity = Aws::STS::Client.new.get_caller_identity
   {
     statusCode: 200,

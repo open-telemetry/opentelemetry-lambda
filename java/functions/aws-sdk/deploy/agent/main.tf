@@ -8,7 +8,7 @@ module "hello-lambda-function" {
   runtime       = var.runtime
 
   create_package         = false
-  local_existing_package = "${path.module}/../../build/libs/aws-sdk-all.jar"
+  local_existing_package = "${path.module}/../../handler/build/libs/aws-sdk-all.jar"
 
   memory_size = 512
   timeout     = 120

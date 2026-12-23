@@ -43,6 +43,11 @@ on:
         default: 'amd64'
         type: string
 
+      artifact-name:
+        description: 'Uploaded distro layer zip for the local SAM smoke test'
+        required: false
+        type: string
+
       use-existing-layer-artifact:
         description: 'Use an existing layer artifact'
         required: false
@@ -123,7 +128,7 @@ jobs:
           name: opentelemetry-${{ matrix.language }}-layer.zip
           path: ${{ steps.build.outputs.artifact-path }}
 
-  test:
+  runtime-test:
     needs: [prepare-languages, build-collector, build-layer]
     if: |
       !cancelled() &&
@@ -194,3 +199,43 @@ jobs:
           INSTRUMENTATION_LAYER_ZIP: ${{ github.workspace }}/artifacts/opentelemetry-${{ matrix.language }}-layer.zip
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
+
+  sam-test:
+    needs: [prepare-languages, build-collector, build-layer]
+    if: >-
+      !cancelled() && inputs.artifact-name != '' &&
+      (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') &&
+      (needs.build-layer.result == 'success' || needs.build-layer.result == 'skipped') &&
+      (inputs.working-directory == 'python/distros/otel' || inputs.working-directory == 'ruby/distros/otel')
+    runs-on: ${{ inputs.architecture == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      ARCHITECTURE: ${{ inputs.architecture == 'amd64' && 'x86_64' || inputs.architecture }}
+      ARTIFACT_NAME: ${{ inputs.artifact-name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/sam-layer
+
+      - name: Unzip layer artifact
+        run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
+
+      - name: Invoke the local Lambda function
+        run: |
+          sam local start-lambda --template .aws-sam/template.yml \
+            --parameter-overrides Architecture="$ARCHITECTURE" LayerName="$ARTIFACT_NAME" &
+          trap 'kill "$!"' EXIT
+          curl --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3001/ --output /dev/null
+          curl --fail-with-body --silent --show-error --data '{"smoke_test":true}' \
+            http://127.0.0.1:3001/2015-03-31/functions/Function/invocations |
+            jq -e --arg arch "${ARCHITECTURE/arm64/aarch64}" '.architecture == $arch and .wrapper_executable == true'

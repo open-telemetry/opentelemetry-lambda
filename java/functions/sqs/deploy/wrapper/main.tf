@@ -8,7 +8,7 @@ module "hello-lambda-function" {
   runtime       = var.runtime
 
   create_package         = false
-  local_existing_package = "${path.module}/../../build/libs/sqs-all.jar"
+  local_existing_package = "${path.module}/../../handler/build/libs/sqs-all.jar"
 
   memory_size = 384
   timeout     = 20

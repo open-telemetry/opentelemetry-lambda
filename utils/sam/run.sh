@@ -103,6 +103,6 @@ main() {
 	fi
 }
 
-rm -rf .aws-sam
+rm -rf .aws-sam/build .aws-sam/build.toml
 
 main "$@"
