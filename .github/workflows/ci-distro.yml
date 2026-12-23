@@ -8,8 +8,8 @@ on:
         required: true
         type: choice
         options:
-          - python
-          - ruby
+          - 'python | otel'
+          - 'ruby | otel'
       dry-run:
         description: 'Do not make changes to releases or published assets'
         required: false
@@ -87,15 +87,11 @@ jobs:
           DISTRO: ${{ inputs.distro || '' }}
         run: |
           selected='[]'
-          case "${DISTRO}" in
-            python) selected='["python/distros/otel"]' ;;
-            ruby) selected='["ruby/distros/otel"]' ;;
-            '') ;;
-            *)
-              echo "Unknown distro: ${DISTRO}" >&2
-              exit 1
-              ;;
-          esac
+          if [ -n "${DISTRO}" ]; then
+            working_directory="${DISTRO// | //distros/}"
+            selected="$(jq -cn --arg dir "${working_directory}" '[$dir]')"
+          fi
+
           working_directories="$(jq -cn --argjson analysed "${ANALYSED}" --argjson selected "${selected}" '$analysed + $selected | unique')"
           echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
 
