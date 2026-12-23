@@ -27,17 +27,33 @@ import (
 	"go.uber.org/zap"
 )
 
-// faasInvocationID reports the invocation identifier of an execution span, looking up both the
-// current attribute and the one it replaced.
+// faasInvocationIDKey is the current attribute name. The semconv Go package in use (v1.40.0)
+// predates the rename and only defines the legacy faas.invocation_id, so there is no constant.
+const faasInvocationIDKey = "faas.invocation.id"
+
+// faasInvocationID reports the invocation identifier of an execution span.
 //
-// faas.execution was renamed to faas.invocation_id in semantic conventions v1.19.0. Current
-// instrumentations set only the new name, while older ones set only the old name, so both have
-// to be accepted for the cold start span to be paired with its execution span.
+// The attribute has had three names, and instrumentations in the wild use all of them:
+//   - faas.invocation.id (current)
+//   - faas.invocation_id (legacy, controlled by the supportLegacyInvocation feature gate)
+//   - faas.execution (legacy, controlled by the supportLegacyExecution feature gate; still set
+//     by older Node.js instrumentation)
 func faasInvocationID(span ptrace.Span) (pcommon.Value, bool) {
-	if attr, ok := span.Attributes().Get(string(semconv.FaaSInvocationIDKey)); ok {
-		return attr, true
+	attrs := span.Attributes()
+	if v, ok := attrs.Get(faasInvocationIDKey); ok {
+		return v, true
 	}
-	return span.Attributes().Get(string(semconvlegacy.FaaSExecutionKey))
+	if supportLegacyInvocation.IsEnabled() {
+		if v, ok := attrs.Get(string(semconv.FaaSInvocationIDKey)); ok {
+			return v, true
+		}
+	}
+	if supportLegacyExecution.IsEnabled() {
+		if v, ok := attrs.Get(string(semconvlegacy.FaaSExecutionKey)); ok {
+			return v, true
+		}
+	}
+	return pcommon.Value{}, false
 }
 
 type faasExecution struct {
