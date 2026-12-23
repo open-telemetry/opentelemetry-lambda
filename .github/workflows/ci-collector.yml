@@ -127,10 +127,10 @@ jobs:
         working-directory: collector
       - name: Get Lambda Layer amd64 architecture value
         if: ${{ matrix.architecture == 'amd64' }}
-        run: echo LAMBDA_LAYER_ARCHITECTURE=x86 | tee --append "$GITHUB_ENV"
+        run: echo LAMBDA_LAYER_ARCHITECTURE=x86 | tee --append $GITHUB_ENV
       - name: Get Lambda Layer arm64 architecture value
         if: ${{ matrix.architecture == 'arm64' }}
-        run: echo LAMBDA_LAYER_ARCHITECTURE=ARM | tee --append "$GITHUB_ENV"
+        run: echo LAMBDA_LAYER_ARCHITECTURE=ARM | tee --append $GITHUB_ENV
       - name: Confirm architecture of built collector
         working-directory: collector/build/extensions
         run: |

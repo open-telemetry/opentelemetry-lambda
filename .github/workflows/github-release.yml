@@ -60,10 +60,6 @@ jobs:
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
 
-      # A run that was not started by a tag push has no tag yet, so create it from the version
-      # that release drafter resolved. The tag is created with the workflow token, and events
-      # caused by that token do not start other workflows, so no layer is published by this.
-      
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
         if: ${{ !inputs.dry-run }}
         with:
