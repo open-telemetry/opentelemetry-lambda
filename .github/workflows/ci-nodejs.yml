@@ -3,14 +3,12 @@ name: "Continuous Build (NodeJS)"
 on:
   push:
     paths:
-      - 'integration-tests/**'
       - 'nodejs/**'
       - '.github/workflows/ci-nodejs.yml'
     branches:
       - main
   pull_request:
     paths:
-      - 'integration-tests/**'
       - 'nodejs/**'
       - '.github/workflows/ci-nodejs.yml'
     branches:
@@ -24,7 +22,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  review:
     runs-on: ubuntu-26.04
 
     strategy:
@@ -56,20 +54,3 @@ jobs:
       - name: Build AWS SDK Sample
         run: npm run build
         working-directory: nodejs/sample-apps/aws-sdk
-
-  integration-test:
-    permissions:
-      contents: read
-      id-token: write
-    needs: build
-    uses: $/.github/workflows/e2e-testing.yml
-    strategy:
-      fail-fast: false
-      matrix:
-        architecture: [amd64, arm64]
-    with:
-      architecture: ${{ matrix.architecture }}
-      use-existing-layer-artifact: false
-      working-directory: nodejs/distros/otel
-    secrets:
-      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}

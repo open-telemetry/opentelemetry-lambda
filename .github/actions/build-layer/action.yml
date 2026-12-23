@@ -16,7 +16,10 @@ runs:
   steps:
     - if: ${{ inputs.language == 'nodejs' }}
       id: nodejs
-      uses: $/.github/actions/build-nodejs-layer
+      uses: $/.github/actions/build-language-layer
+      with:
+        working-directory: nodejs/distros/otel
+        artifact-name: opentelemetry-nodejs-layer.zip
 
     - if: ${{ inputs.language == 'python' }}
       id: python
