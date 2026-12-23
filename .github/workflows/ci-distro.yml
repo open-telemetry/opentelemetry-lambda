@@ -1,6 +1,20 @@
 name: "Distro CI"
 
 on:
+  workflow_dispatch:
+    inputs:
+      distro:
+        description: 'Distro to build and release'
+        required: true
+        type: choice
+        options:
+          - python
+          - ruby
+      dry-run:
+        description: 'Do not make changes to releases or published assets'
+        required: false
+        default: true
+        type: boolean
   push:
     paths:
       - 'integration-tests/**'
@@ -40,6 +54,51 @@ permissions:
   contents: read
 
 jobs:
+  analyse:
+    name: Analyse
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.analyse.outputs.working-directories }}
+    steps:
+      - id: analyse
+        name: Find distros to build
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            # A manual run builds only the distro that was selected, see the plan job.
+            working_directories='[]'
+          else
+            working_directories='["python/distros/otel", "ruby/distros/otel"]'
+          fi
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+
+  plan:
+    name: Plan
+    needs: analyse
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.plan.outputs.working-directories }}
+    steps:
+      - id: plan
+        name: Resolve working directories
+        env:
+          ANALYSED: ${{ needs.analyse.outputs.working-directories }}
+          DISTRO: ${{ inputs.distro || '' }}
+        run: |
+          selected='[]'
+          case "${DISTRO}" in
+            python) selected='["python/distros/otel"]' ;;
+            ruby) selected='["ruby/distros/otel"]' ;;
+            '') ;;
+            *)
+              echo "Unknown distro: ${DISTRO}" >&2
+              exit 1
+              ;;
+          esac
+          working_directories="$(jq -cn --argjson analysed "${ANALYSED}" --argjson selected "${selected}" '$analysed + $selected | unique')"
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+
   build-collector:
     if: ${{ github.event.pull_request.head.repo.fork == false }}
     name: Pre-build
@@ -50,8 +109,8 @@ jobs:
 
   build:
     name: ${{ matrix.working-directory }}
-    needs: build-collector
-    if: ${{ always() && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
+    needs: [plan, build-collector]
+    if: ${{ always() && needs.plan.result == 'success' && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
     permissions:
       contents: write
       pull-requests: read
@@ -59,13 +118,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        working-directory:
-          - python/distros/otel
-          - ruby/distros/otel
+        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
     uses: $/.github/workflows/ci-layer.yml
     with:
       working-directory: ${{ matrix.working-directory }}
       upload-artifact: true
       collector-prebuilt: ${{ needs.build-collector.result == 'success' }}
+      dry-run: ${{ github.event_name != 'workflow_dispatch' || inputs.dry-run }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
