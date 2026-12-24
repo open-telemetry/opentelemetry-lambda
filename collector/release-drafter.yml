@@ -20,7 +20,7 @@ categories:
     when:
       labels:
         - extension/awslambda
-        - extension/encoding/telemetryapiencoding
+        - extension/encoding/awslambdalogs
   - title: Processors
     exclusive: true
     when:

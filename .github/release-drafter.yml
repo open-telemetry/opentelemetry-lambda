@@ -102,9 +102,9 @@ autolabeler:
       - collector/extension/awslambdaextension/**
 
   - labels:
-      - extension/encoding/telemetryapiencoding
+      - extension/encoding/awslambdalogs
     files:
-      - collector/extension/encoding/telemetryapiencodingextension/**
+      - collector/extension/encoding/awslambdalogsencodingextension/**
 
   - labels:
       - processor/cold_start

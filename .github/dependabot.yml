@@ -7,7 +7,7 @@ updates:
       - "/collector"
       - "/collector/confmap/converter/disablequeuedretryconverter"
       - "/collector/extension/awslambdaextension"
-      - "/collector/extension/encoding/telemetryapiencodingextension"
+      - "/collector/extension/encoding/awslambdalogsencodingextension"
       - "/collector/internal/tools"
       - "/collector/lambdacomponents"
       - "/collector/processor/coldstartprocessor"
