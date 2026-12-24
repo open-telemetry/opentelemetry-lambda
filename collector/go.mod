@@ -8,7 +8,7 @@ replace github.com/open-telemetry/opentelemetry-lambda/collector/confmap/convert
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ./extension/awslambdaextension
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension => ./extension/encoding/telemetryapiencodingextension
+replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension => ./extension/encoding/awslambdalogsencodingextension
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ./lambdacomponents
 
@@ -210,7 +210,7 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.167.0 // indirect
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0 // indirect
-	github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension v0.0.0-00010101000000-000000000000 // indirect
+	github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension v0.0.0-00010101000000-000000000000 // indirect
 	github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor v0.98.0 // indirect
 	github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor v0.0.0-00010101000000-000000000000 // indirect
 	github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver v0.98.0 // indirect

@@ -148,14 +148,6 @@ func TestValidate(t *testing.T) {
 			},
 			expectedErr: fmt.Errorf("max_read_retries value must be greater than or equal to 0"),
 		},
-		{
-			desc: "log report with encoding",
-			cfg: &Config{
-				Encoding:  component.MustNewID("telemetry_api_encoding"),
-				LogReport: true,
-			},
-			expectedErr: fmt.Errorf("log_report cannot be used with encoding, set it on the encoding extension instead"),
-		},
 	}
 
 	for _, tc := range testCases {

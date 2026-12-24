@@ -1,4 +1,4 @@
-//go:build lambdacomponents.custom && (lambdacomponents.all || lambdacomponents.extension.all || lambdacomponents.extension.telemetryapiencoding)
+//go:build lambdacomponents.custom && (lambdacomponents.all || lambdacomponents.extension.all || lambdacomponents.extension.awslambdalogsencoding)
 
 // Copyright The OpenTelemetry Authors
 //
@@ -19,11 +19,11 @@ package extension // import "github.com/open-telemetry/opentelemetry-lambda/coll
 import (
 	"go.opentelemetry.io/collector/extension"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension"
 )
 
 func init() {
 	Factories = append(Factories, func(extensionId string) extension.Factory {
-		return telemetryapiencodingextension.NewFactory()
+		return awslambdalogsencodingextension.NewFactory()
 	})
 }

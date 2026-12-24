@@ -7,7 +7,7 @@ require (
 	github.com/google/go-cmp v0.7.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil v0.161.0
 	github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension v0.0.0-00010101000000-000000000000
-	github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension v0.0.0-00010101000000-000000000000
+	github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension v0.0.0-00010101000000-000000000000
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/collector/component v1.73.0
 	go.opentelemetry.io/collector/component/componenttest v0.167.0
@@ -65,4 +65,4 @@ require (
 
 replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../../extension/awslambdaextension
 
-replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension => ../../extension/encoding/telemetryapiencodingextension
+replace github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension => ../../extension/encoding/awslambdalogsencodingextension

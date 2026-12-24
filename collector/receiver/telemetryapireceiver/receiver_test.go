@@ -526,7 +526,9 @@ func TestHandlerLogs(t *testing.T) {
 
 			var bodies []string
 			for _, logs := range sink.AllLogs() {
-				for _, logRecord := range logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().All() {
+				scopeLogs := logs.ResourceLogs().At(0).ScopeLogs().At(0)
+				require.Equal(t, scopeName, scopeLogs.Scope().Name())
+				for _, logRecord := range scopeLogs.LogRecords().All() {
 					bodies = append(bodies, logRecord.Body().Str())
 				}
 			}

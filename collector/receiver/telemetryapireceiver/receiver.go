@@ -43,17 +43,19 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver/internal/metadata"
 )
 
 const (
-	initialQueueSize       = 5
-	scopeName              = "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapi"
-	telemetrySuccessStatus = "success"
-	telemetryFailureStatus = "failure"
-	telemetryErrorStatus   = "error"
-	telemetryTimeoutStatus = "timeout"
+	initialQueueSize               = 5
+	initTypeEnvVar                 = "AWS_LAMBDA_INITIALIZATION_TYPE"
+	lambdaManagedInstancesInitType = "lambda-managed-instances"
+	scopeName                      = "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapi"
+	telemetrySuccessStatus         = "success"
+	telemetryFailureStatus         = "failure"
+	telemetryErrorStatus           = "error"
+	telemetryTimeoutStatus         = "timeout"
 )
 
 type telemetryAPIReceiver struct {
@@ -162,12 +164,14 @@ func (r *telemetryAPIReceiver) loadLogsUnmarshaler(ctx context.Context, host com
 		return unmarshaler, nil
 	}
 
-	factory := telemetryapiencodingextension.NewFactory()
+	factory := awslambdalogsencodingextension.NewFactory()
 	ext, err := factory.Create(ctx, collectorextension.Settings{
 		ID:                component.NewID(factory.Type()),
 		TelemetrySettings: r.settings.TelemetrySettings,
 		BuildInfo:         r.settings.BuildInfo,
-	}, &telemetryapiencodingextension.Config{LogReport: r.logReport})
+	}, &awslambdalogsencodingextension.Config{
+		TrackInvocationID: os.Getenv(initTypeEnvVar) != lambdaManagedInstancesInitType,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to create the default encoding extension: %w", err)
 	}
@@ -401,15 +405,34 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	if r.nextLogs != nil && r.logsConfig.Events.FaasInvocationUpdate.Enabled {
 		if logs, err := r.logsUnmarshaler.UnmarshalLogs(body); err != nil {
 			r.logger.Error("error unmarshalling logs", zap.Error(err))
-		} else if logs.LogRecordCount() > 0 {
-			if err := r.nextLogs.ConsumeLogs(context.Background(), logs); err != nil {
-				r.logger.Error("error receiving logs", zap.Error(err))
+		} else {
+			r.prepareLogs(logs)
+			if logs.LogRecordCount() > 0 {
+				if err := r.nextLogs.ConsumeLogs(context.Background(), logs); err != nil {
+					r.logger.Error("error receiving logs", zap.Error(err))
+				}
 			}
 		}
 	}
 
 	r.logger.Debug("logEvents received", zap.Int("count", len(slice)), zap.Int64("queue_length", r.queue.Len()))
 	slice = nil
+}
+
+func (r *telemetryAPIReceiver) prepareLogs(logs plog.Logs) {
+	for _, resourceLogs := range logs.ResourceLogs().All() {
+		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
+			scopeLogs.Scope().SetName(scopeName)
+			if !r.logReport {
+				scopeLogs.LogRecords().RemoveIf(isPlatformReport)
+			}
+		}
+	}
+}
+
+func isPlatformReport(logRecord plog.LogRecord) bool {
+	eventType, ok := logRecord.Attributes().Get("type")
+	return ok && eventType.Str() == string(telemetryapi.PlatformReport)
 }
 
 func semanticErrorType(err error) string {

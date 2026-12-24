@@ -3,7 +3,7 @@
   "properties": {
     "encoding": {
       "type": "string",
-      "description": "Component ID of the encoding extension that decodes Telemetry API events into logs. If empty, the receiver creates the Telemetry API encoding extension itself."
+      "description": "Component ID of the encoding extension that decodes Telemetry API events into logs. If empty, the receiver creates the AWS Lambda logs encoding extension itself."
     },
     "export_interval_ms": {
       "type": "integer",
