@@ -1,4 +1,5 @@
 confmap/converter/disablequeuedretryconverter confmap/converter/disablequeuedretry
 extension/awslambdaextension extension/awslambda
+extension/awslambdaextension/extensionapi extension/awslambda
 extension/awslambdaextension/telemetryapi extension/awslambda
 processor/coldstartprocessor processor/cold_start
