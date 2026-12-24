@@ -44,6 +44,10 @@ The following field names are reserved for internal use in logs metadata and mus
 
 > **Note:** These fields are populated internally by the receiver and will take priority over any user-provided metadata with the same name. You should be aware of these limitations and handle conflicts at the business logic level — for example, by renaming custom fields that collide with reserved names before they are emitted as log metadata.
 
+## Feature gates
+
+See ./documentation.md#feature-gates for the available feature gates.
+
 ## Configuration
 
 | Field                 | Default                               | Description                                                                                                                                                          |

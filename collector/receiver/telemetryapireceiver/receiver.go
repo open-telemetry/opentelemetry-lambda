@@ -495,6 +495,17 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 	}
 }
 
+// This adds the invocation ID attributes based on the enabled feature gates.
+func putFaaSInvocationID(attributes pcommon.Map, invocationID string) {
+	if metadata.ReceiverTelemetryapiEmitSemConvV1450FeatureGate.IsEnabled() {
+		attributes.PutStr("faas.invocation.id", invocationID)
+	}
+
+	if !metadata.ReceiverTelemetryapiDontEmitSemConvV1400FeatureGate.IsEnabled() {
+		attributes.PutStr(string(semconv.FaaSInvocationIDKey), invocationID)
+	}
+}
+
 func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()
@@ -532,7 +543,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			}
 
 			if requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+				putFaaSInvocationID(logRecord.Attributes(), requestID)
 
 				// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 				// set the current invocation id to this request id.
@@ -590,7 +601,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			}
 		} else {
 			if requestID := r.getCurrentRequestID(); requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+				putFaaSInvocationID(logRecord.Attributes(), requestID)
 			}
 
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
