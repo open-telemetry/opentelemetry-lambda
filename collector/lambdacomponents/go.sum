@@ -382,6 +382,8 @@ github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusrem
 github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0/go.mod h1:L5z2IB7hHqsTCl96b9ogSFS7RT61obF7JV6M4pjBl58=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0 h1:ASwbkfSbK4V2Uy8Xi7HR8r4z5CsLaand/nixpqnRvj8=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0/go.mod h1:F3+E1tvz/2spdK0d3SeKX+VzxCpI50A4M1cgdpEW98g=
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding v0.167.0 h1:GECZNtkdWLyLRRCuVfJlpui945YxwoYLcPxgRoxu4oQ=
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding v0.167.0/go.mod h1:hK3k7lKvgjVrqFMiftfM9IcEfUgNuTkKWxemCfDiuA0=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/internal/basicauth v0.167.0 h1:7tY5AkAaMK4IN0o1mOGTHjD7YD1DK7xrPfE20kfTeTA=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/internal/basicauth v0.167.0/go.mod h1:E04xFWR4uLy5Y0uj0BpKYyAXHyLnymWFX0/mM0KsEZM=
 github.com/open-telemetry/opentelemetry-collector-contrib/extension/internal/credentialsfile v0.167.0 h1:ehb0VrbOR8G9vCz1kUoek+5rSBtHVDSPBnQM9Ux5DPY=

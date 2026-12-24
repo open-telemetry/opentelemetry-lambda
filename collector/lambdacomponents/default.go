@@ -35,6 +35,7 @@ import (
 	"go.opentelemetry.io/collector/service/telemetry/otelconftelemetry"
 	"go.uber.org/multierr"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver"
@@ -78,6 +79,7 @@ func Components(extensionID string) (otelcol.Factories, error) {
 	extensions, err := otelcol.MakeFactoryMap(
 		sigv4authextension.NewFactory(),
 		basicauthextension.NewFactory(),
+		telemetryapiencodingextension.NewFactory(),
 	)
 	if err != nil {
 		errs = append(errs, err)
