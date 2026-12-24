@@ -495,6 +495,17 @@ func (r *telemetryAPIReceiver) recordMetrics(slice []event) {
 	}
 }
 
+// This adds the invocation ID attributes based on the enabled feature gates.
+func putFaaSInvocationID(attributes pcommon.Map, invocationID string) {
+	if metadata.ReceiverTelemetryapiEmitSemConvV1450FeatureGate.IsEnabled() {
+		attributes.PutStr("faas.invocation.id", invocationID)
+	}
+
+	if !metadata.ReceiverTelemetryapiDontEmitSemConvV1400FeatureGate.IsEnabled() {
+		attributes.PutStr(string(semconv.FaaSInvocationIDKey), invocationID)
+	}
+}
+
 func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()

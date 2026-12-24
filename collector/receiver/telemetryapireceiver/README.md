@@ -46,12 +46,7 @@ The following field names are reserved for internal use in logs metadata and mus
 
 ## Feature gates
 
-The `faas.invocation_id` attribute that this receiver sets on log records was renamed to `faas.invocation.id` in semantic conventions v1.45.0. Two feature gates control the transition, and they can be enabled with the collector's `--feature-gates` flag:
-
-- `receiver.telemetryapi.EmitSemConvV1450` also emits `faas.invocation.id`.
-- `receiver.telemetryapi.DontEmitSemConvV1400` stops emitting `faas.invocation_id`.
-
-By default only `faas.invocation_id` is emitted. See [documentation.md](./documentation.md) for the gate details.
+See ./documentation.md#feature-gates for the available feature gates.
 
 ## Configuration
 
