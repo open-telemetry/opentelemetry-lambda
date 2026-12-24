@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "log_report": {
+      "type": "boolean",
+      "description": "Include platform.report events in the decoded logs.",
+      "default": false
+    }
+  },
+  "$id": "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/telemetryapiencodingextension",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "extension/telemetry_api_encoding"
+}

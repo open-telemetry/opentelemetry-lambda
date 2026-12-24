@@ -1,0 +1,23 @@
+display_name: Telemetry API Encoding Extension
+type: telemetry_api_encoding
+description: |
+  This extension decodes AWS Lambda Telemetry API events into OpenTelemetry logs.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: extension
+  stability:
+    development: [extension]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]
+
+config:
+  type: object
+  properties:
+    log_report:
+      description: Include platform.report events in the decoded logs.
+      type: bool
+      default: false
