@@ -125,7 +125,7 @@ jobs:
           language: ${{ matrix.language }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: opentelemetry-${{ matrix.language }}-layer-${{ inputs.architecture }}.zip
+          name: opentelemetry-${{ matrix.language }}-layer.zip
           path: ${{ steps.build.outputs.artifact-path }}
 
   runtime-test:
@@ -159,7 +159,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ inputs.use-existing-layer-artifact && format('opentelemetry-{0}-layer.zip', matrix.language) || format('opentelemetry-{0}-layer-{1}.zip', matrix.language, inputs.architecture) }}
+          name: opentelemetry-${{ matrix.language }}-layer.zip
           path: artifacts/
 
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3

@@ -24,31 +24,63 @@ jobs:
       tag: ${{ steps.plan.outputs.tag }}
       version: ${{ steps.plan.outputs.version }}
       release-id: ${{ steps.plan.outputs.release-id }}
-      assets: ${{ steps.plan.outputs.assets }}
       directory: ${{ steps.plan.outputs.directory }}
-      languages: ${{ steps.plan.outputs.languages }}
-      layers: ${{ steps.plan.outputs.layers }}
+      artifact: ${{ steps.manifest.outputs.artifact-name }}
+      layer: ${{ steps.manifest.outputs.layer-name }}
+      component: ${{ steps.manifest.outputs.component-version }}
+      runtimes: ${{ steps.manifest.outputs.runtimes }}
+      digest: ${{ steps.download.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Download and verify draft assets
+
+      - name: Identify the draft from the release branch
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/prepare-release.sh
+        shell: bash
+        run: |
+          if [[ ! $GITHUB_HEAD_REF =~ ^release/layer-(python|ruby)/([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "::error::Expected release/layer-python/X.Y.Z or release/layer-ruby/X.Y.Z"
+            exit 1
+          fi
+          tag=${GITHUB_HEAD_REF#release/}
+          # The release-by-tag endpoint excludes drafts.
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -se --arg tag "$tag" '[.[][] | select(.tag_name == $tag)] |
+              if length == 1 and .[0].draft then .[0].id else error("Expected one draft for " + $tag) end')
+          {
+            echo "tag=$tag"
+            echo "version=${BASH_REMATCH[2]}"
+            echo "directory=${BASH_REMATCH[1]}/distros/otel"
+            echo "release-id=$id"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: $/.github/actions/load-manifest
+        id: manifest
+        with:
+          manifest-path: ${{ steps.plan.outputs.directory }}/manifest.yaml
+
+      - name: Download and verify the draft layer
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.plan.outputs.release-id }}
+          ARTIFACT: ${{ steps.manifest.outputs.artifact-name }}
+        shell: bash
+        run: |
+          repo="repos/$GITHUB_REPOSITORY/releases"
+          asset=$(gh api "$repo/$RELEASE_ID" | jq -ce --arg name "$ARTIFACT" '.assets[] | select(.name == $name)')
+          digest=$(jq -er '.digest | capture("^sha256:(?<hash>[a-f0-9]{64})$").hash' <<< "$asset")
+          gh api -H 'Accept: application/octet-stream' "$repo/assets/$(jq -r .id <<< "$asset")" > "$ARTIFACT"
+          echo "$digest  $ARTIFACT" | sha256sum -c -
+          echo "digest=sha256:$digest" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ fromJSON(steps.plan.outputs.layers)[0].artifact }}
-          path: ${{ fromJSON(steps.plan.outputs.layers)[0].artifact }}
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: fromJSON(steps.plan.outputs.layers)[1] != null
-        with:
-          name: ${{ fromJSON(steps.plan.outputs.layers)[1].artifact }}
-          path: ${{ fromJSON(steps.plan.outputs.layers)[1].artifact }}
+          name: ${{ steps.manifest.outputs.artifact-name }}
+          path: ${{ steps.manifest.outputs.artifact-name }}
           if-no-files-found: error
 
   e2e:
@@ -60,15 +92,12 @@ jobs:
       fail-fast: false
       matrix:
         architecture: [amd64, arm64]
-        language: ${{ fromJSON(needs.prepare.outputs.languages) }}
     uses: $/.github/workflows/e2e-testing.yml
     with:
       architecture: ${{ matrix.architecture }}
-      language: ${{ matrix.language }}
       working-directory: ${{ needs.prepare.outputs.directory }}
-      artifact-name: ${{ format('opentelemetry-{0}-layer.zip', matrix.language) }}
-      use-existing-layer-artifact: ${{ matrix.language != 'all' }}
-      collector-prebuilt: ${{ matrix.language == 'all' }}
+      artifact-name: ${{ needs.prepare.outputs.artifact }}
+      use-existing-layer-artifact: true
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 
@@ -94,7 +123,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layer: ${{ fromJSON(needs.prepare.outputs.layers) }}
         aws_region:
           - af-south-1
           - ap-east-1
@@ -131,11 +159,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: ${{ matrix.layer.artifact }}
-      layer-name: ${{ matrix.layer.name }}
-      component-version: ${{ matrix.layer.component }}
-      architecture: ${{ matrix.layer.architecture }}
-      runtimes: ${{ matrix.layer.runtimes }}
+      artifact-name: ${{ needs.prepare.outputs.artifact }}
+      layer-name: ${{ needs.prepare.outputs.layer }}
+      component-version: ${{ needs.prepare.outputs.component }}
+      runtimes: ${{ needs.prepare.outputs.runtimes }}
       layer-version: ${{ needs.prepare.outputs.version }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
@@ -154,10 +181,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ needs.prepare.outputs.release-id }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          ASSETS: ${{ needs.prepare.outputs.assets }}
+          ARTIFACT: ${{ needs.prepare.outputs.artifact }}
+          DIGEST: ${{ needs.prepare.outputs.digest }}
         run: |
           endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-          gh api "$endpoint" | jq -e --arg tag "$TAG" --argjson assets "$ASSETS" '
-            .draft and .tag_name == $tag and
-            ([.assets[] | {id, name, digest}] | sort_by(.id)) == $assets'
+          gh api "$endpoint" | jq -e --arg tag "$TAG" --arg name "$ARTIFACT" --arg digest "$DIGEST" '
+            .draft and .tag_name == $tag and any(.assets[]; .name == $name and .digest == $digest)'
           gh api --method PATCH "$endpoint" -F draft=false -f target_commitish="$GITHUB_SHA" --silent

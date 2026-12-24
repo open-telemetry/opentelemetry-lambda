@@ -15,14 +15,8 @@ permissions:
   contents: read
 
 jobs:
-  check-release:
-    permissions:
-      contents: write
-    uses: $/.github/workflows/check-release.yml
-
   build-layer:
-    needs: check-release
-    if: needs.check-release.outputs.exists != 'true'
+    if: github.event_name != 'push' || github.event.sender.type != 'Bot'
     permissions:
       contents: write
       pull-requests: read
@@ -32,7 +26,7 @@ jobs:
     with:
       working-directory: ruby/distros/otel
       upload-artifact: true
-      dry-run: ${{ github.event_name == 'pull_request' }}
+      dry-run: false
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
       OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN: ${{ secrets.OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN }}
