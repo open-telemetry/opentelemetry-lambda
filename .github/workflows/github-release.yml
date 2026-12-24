@@ -14,7 +14,16 @@ on:
         type: string
       artifact-path:
         description: 'Name or wildcard pattern matching the layer zip files and their workflow artifacts'
-        required: true
+        required: false
+        type: string
+      draft-id:
+        description: 'Update notes on this existing draft without replacing assets'
+        type: string
+      draft-tag:
+        description: 'Exact tag of the draft being updated'
+        type: string
+      draft-version:
+        description: 'Layer version from the draft tag'
         type: string
 
 permissions:
@@ -29,6 +38,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.draft-id == ''
         with:
           name: ${{ !contains(inputs.artifact-path, '*') && inputs.artifact-path || '' }}
           pattern: ${{ contains(inputs.artifact-path, '*') && inputs.artifact-path || '' }}
@@ -38,17 +48,32 @@ jobs:
         id: notes
         with:
           config-name: /${{ inputs.working-directory }}/release-drafter.yml
-          commitish: ${{ github.event.pull_request.head.sha || github.sha }}
-          tag: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          commitish: ${{ inputs.draft-id && github.sha || github.event.pull_request.head.sha || github.sha }}
+          version: ${{ inputs.draft-version }}
+          tag: ${{ inputs.draft-tag || startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
+          dry-run: true
+
+      - uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # v8.0.0
+        if: inputs.working-directory == 'java/distros/otel_agent'
+        id: wrapper
+        with:
+          config-name: /java/layer-wrapper/release-drafter.yml
+          commitish: ${{ inputs.draft-id && github.sha || github.event.pull_request.head.sha || github.sha }}
+          version: ${{ inputs.draft-version }}
+          tag: ${{ inputs.draft-tag || startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
           dry-run: true
 
       - name: Prepare release notes
         id: release-notes
         env:
           NOTES: ${{ steps.notes.outputs.body }}
-          VERSION: ${{ steps.notes.outputs.resolved_version }}
+          WRAPPER_NOTES: ${{ steps.wrapper.outputs.body }}
+          VERSION: ${{ inputs.draft-version || steps.notes.outputs.resolved_version }}
         run: |
           notes="$NOTES"
+          if [[ -n "$WRAPPER_NOTES" ]]; then
+            notes="$(printf '%s\n\n%s' "$NOTES" "$WRAPPER_NOTES")"
+          fi
           # Layer ARNs use the version with underscores, e.g. 0_26_0
           notes="${notes//LAYER_VERSION/${VERSION//./_}}"
           echo "### Release notes" >> "$GITHUB_STEP_SUMMARY"
@@ -60,8 +85,20 @@ jobs:
             echo "${delimiter}"
           } >> "$GITHUB_OUTPUT"
 
+      - name: Update draft release notes
+        if: ${{ !inputs.dry-run && inputs.draft-id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ inputs.draft-id }}
+          TAG: ${{ inputs.draft-tag }}
+          BODY: ${{ steps.release-notes.outputs.body }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$endpoint" | jq -e --arg tag "$TAG" '.draft and .tag_name == $tag'
+          gh api --method PATCH "$endpoint" -f body="$BODY" --silent
+
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
-        if: ${{ !inputs.dry-run }}
+        if: ${{ !inputs.dry-run && inputs.draft-id == '' }}
         with:
           tag_name: ${{ steps.notes.outputs.tag_name }}
           name: ${{ steps.notes.outputs.tag_name }}

@@ -15,7 +15,14 @@ permissions:
   contents: read
 
 jobs:
+  check-release:
+    permissions:
+      contents: write
+    uses: $/.github/workflows/check-release.yml
+
   build-layer:
+    needs: check-release
+    if: needs.check-release.outputs.exists != 'true'
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -69,7 +76,7 @@ jobs:
     with:
       working-directory: nodejs/distros/otel
       artifact-path: ${{ needs.build-layer.outputs.artifact-name }}
-      dry-run: false
+      dry-run: ${{ github.event_name == 'pull_request' }}
 
   publish-layer:
     if: startsWith(github.ref, 'refs/tags/')

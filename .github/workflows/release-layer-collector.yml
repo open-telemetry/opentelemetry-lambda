@@ -15,7 +15,14 @@ permissions:
   contents: read
 
 jobs:
+  check-release:
+    permissions:
+      contents: write
+    uses: $/.github/workflows/check-release.yml
+
   build-layer:
+    needs: check-release
+    if: needs.check-release.outputs.exists != 'true'
     permissions:
       contents: read
     runs-on: ubuntu-26.04
@@ -47,7 +54,7 @@ jobs:
     with:
       working-directory: collector
       artifact-path: opentelemetry-collector-layer-*.zip
-      dry-run: false
+      dry-run: ${{ github.event_name == 'pull_request' }}
   publish-layer:
     if: startsWith(github.ref, 'refs/tags/')
     permissions: # required by the reusable workflow

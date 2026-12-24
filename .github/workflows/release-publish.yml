@@ -1,0 +1,163 @@
+name: Publish merged Lambda layer release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: release-publish-${{ github.head_ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'release')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # Required to read draft releases
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      release-id: ${{ steps.plan.outputs.release-id }}
+      assets: ${{ steps.plan.outputs.assets }}
+      directory: ${{ steps.plan.outputs.directory }}
+      languages: ${{ steps.plan.outputs.languages }}
+      layers: ${{ steps.plan.outputs.layers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify draft assets
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/prepare-release.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ fromJSON(steps.plan.outputs.layers)[0].artifact }}
+          path: ${{ fromJSON(steps.plan.outputs.layers)[0].artifact }}
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: fromJSON(steps.plan.outputs.layers)[1] != null
+        with:
+          name: ${{ fromJSON(steps.plan.outputs.layers)[1].artifact }}
+          path: ${{ fromJSON(steps.plan.outputs.layers)[1].artifact }}
+          if-no-files-found: error
+
+  e2e:
+    needs: prepare
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture: [amd64, arm64]
+        language: ${{ fromJSON(needs.prepare.outputs.languages) }}
+    uses: $/.github/workflows/e2e-testing.yml
+    with:
+      architecture: ${{ matrix.architecture }}
+      language: ${{ matrix.language }}
+      working-directory: ${{ needs.prepare.outputs.directory }}
+      artifact-name: ${{ format('opentelemetry-{0}-layer.zip', matrix.language) }}
+      use-existing-layer-artifact: ${{ matrix.language != 'all' }}
+      collector-prebuilt: ${{ matrix.language == 'all' }}
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
+
+  notes:
+    needs: [prepare, e2e]
+    permissions:
+      contents: write
+      pull-requests: read
+    uses: $/.github/workflows/github-release.yml
+    with:
+      working-directory: ${{ needs.prepare.outputs.directory }}
+      draft-id: ${{ needs.prepare.outputs.release-id }}
+      draft-tag: ${{ needs.prepare.outputs.tag }}
+      draft-version: ${{ needs.prepare.outputs.version }}
+      dry-run: false
+
+  publish:
+    needs: [prepare, notes]
+    permissions:
+      contents: read
+      id-token: write
+    uses: $/.github/workflows/layer-publish.yml
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: ${{ fromJSON(needs.prepare.outputs.layers) }}
+        aws_region:
+          - af-south-1
+          - ap-east-1
+          - ap-east-2
+          - ap-northeast-1
+          - ap-northeast-2
+          - ap-northeast-3
+          - ap-south-1
+          - ap-south-2
+          - ap-southeast-1
+          - ap-southeast-2
+          - ap-southeast-3
+          - ap-southeast-4
+          - ap-southeast-5
+          - ap-southeast-6
+          - ap-southeast-7
+          - ca-central-1
+          - ca-west-1
+          - eu-central-1
+          - eu-central-2
+          - eu-north-1
+          - eu-south-1
+          - eu-south-2
+          - eu-west-1
+          - eu-west-2
+          - eu-west-3
+          - il-central-1
+          - me-central-1
+          - me-south-1
+          - mx-central-1
+          - sa-east-1
+          - us-east-1
+          - us-east-2
+          - us-west-1
+          - us-west-2
+    with:
+      artifact-name: ${{ matrix.layer.artifact }}
+      layer-name: ${{ matrix.layer.name }}
+      component-version: ${{ matrix.layer.component }}
+      architecture: ${{ matrix.layer.architecture }}
+      runtimes: ${{ matrix.layer.runtimes }}
+      layer-version: ${{ needs.prepare.outputs.version }}
+      release-group: prod
+      aws_region: ${{ matrix.aws_region }}
+    secrets:
+      OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN: ${{ secrets.OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN }}
+      PROD_LAMBDA_ROLE_ARN: ${{ secrets.PROD_LAMBDA_ROLE_ARN }}
+
+  finalize:
+    needs: [prepare, publish]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the tested GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.prepare.outputs.release-id }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          ASSETS: ${{ needs.prepare.outputs.assets }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$endpoint" | jq -e --arg tag "$TAG" --argjson assets "$ASSETS" '
+            .draft and .tag_name == $tag and
+            ([.assets[] | {id, name, digest}] | sort_by(.id)) == $assets'
+          gh api --method PATCH "$endpoint" -F draft=false -f target_commitish="$GITHUB_SHA" --silent

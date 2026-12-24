@@ -1,0 +1,28 @@
+name: Check for an existing release
+
+on:
+  workflow_call:
+    outputs:
+      exists:
+        description: Whether the pushed tag already has a draft or published release
+        value: ${{ jobs.check.outputs.exists }}
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # Needed to see drafts. No checkout or repository code runs here.
+    outputs:
+      exists: ${{ steps.lookup.outputs.exists }}
+    steps:
+      - id: lookup
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # The release-by-tag endpoint excludes drafts.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -sr --arg tag "$GITHUB_REF_NAME" '"exists=\(any(.[][]; .tag_name == $tag))"' >> "$GITHUB_OUTPUT"
