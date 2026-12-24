@@ -41,6 +41,9 @@ config:
         type: string
         enum: [platform, function, extension]
       default: [platform, function, extension]
+    encoding:
+      description: Component ID of the encoding extension that decodes Telemetry API events into logs. If empty, the receiver creates the Telemetry API encoding extension itself.
+      type: component_id
     log_report:
       description: Include platform.report events in the exported logs.
       type: bool

@@ -14,7 +14,12 @@
 
 package telemetryapireceiver // import "github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver"
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+
+	"go.opentelemetry.io/collector/component"
+)
 
 func validateReceiverConfig(cfg *Config) error {
 	if err := cfg.Validate(); err != nil {
@@ -24,6 +29,9 @@ func validateReceiverConfig(cfg *Config) error {
 		if eventType != platform && eventType != function && eventType != extension {
 			return fmt.Errorf("unknown extension type: %s", eventType)
 		}
+	}
+	if cfg.Encoding != (component.ID{}) && cfg.LogReport {
+		return errors.New("log_report cannot be used with encoding, set it on the encoding extension instead")
 	}
 	return nil
 }
