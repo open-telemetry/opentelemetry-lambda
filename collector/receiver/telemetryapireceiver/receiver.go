@@ -532,7 +532,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			}
 
 			if requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+				putFaaSInvocationID(logRecord.Attributes(), requestID)
 
 				// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 				// set the current invocation id to this request id.
@@ -590,7 +590,7 @@ func (r *telemetryAPIReceiver) createLogs(slice []event) (plog.Logs, error) {
 			}
 		} else {
 			if requestID := r.getCurrentRequestID(); requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+				putFaaSInvocationID(logRecord.Attributes(), requestID)
 			}
 
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function

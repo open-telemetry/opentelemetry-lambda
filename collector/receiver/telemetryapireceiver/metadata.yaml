@@ -7,6 +7,18 @@ description: |
 github_project: open-telemetry/opentelemetry-lambda
 sem_conv_version: 1.40.0
 
+feature_gates:
+  - id: receiver.telemetryapi.DontEmitSemConvV1400
+    description: Stop emitting the faas.invocation_id attribute from semantic conventions v1.40.0 on log records.
+    stage: alpha
+    from_version: v0.26.0
+    reference_url: https://github.com/open-telemetry/opentelemetry-lambda/issues/3058
+  - id: receiver.telemetryapi.EmitSemConvV1450
+    description: Emit the faas.invocation.id attribute from semantic conventions v1.45.0 on log records, in addition to faas.invocation_id.
+    stage: alpha
+    from_version: v0.26.0
+    reference_url: https://github.com/open-telemetry/opentelemetry-lambda/issues/3058
+
 status:
   disable_codecov_badge: true
   class: receiver

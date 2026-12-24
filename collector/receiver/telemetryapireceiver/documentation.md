@@ -88,3 +88,14 @@ A log record emitted for an AWS Lambda Telemetry API event.
 | ---- | ----------- | ------ | ------------------- |
 | faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
 | type | AWS Lambda Telemetry API event type. | Any Str | - |
+
+## Feature Gates
+
+This component has the following feature gates:
+
+| Feature Gate | Stage | Description | From Version | To Version | Reference |
+| ------------ | ----- | ----------- | ------------ | ---------- | --------- |
+| `receiver.telemetryapi.DontEmitSemConvV1400` | alpha | Stop emitting the faas.invocation_id attribute from semantic conventions v1.40.0 on log records. | v0.26.0 | N/A | [Link](https://github.com/open-telemetry/opentelemetry-lambda/issues/3058) |
+| `receiver.telemetryapi.EmitSemConvV1450` | alpha | Emit the faas.invocation.id attribute from semantic conventions v1.45.0 on log records, in addition to faas.invocation_id. | v0.26.0 | N/A | [Link](https://github.com/open-telemetry/opentelemetry-lambda/issues/3058) |
+
+For more information about feature gates, see the [Feature Gates](https://github.com/open-telemetry/opentelemetry-collector/blob/main/featuregate/README.md) documentation.
