@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package extensionapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
+package extensionapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/extensionapi"
 
 import (
 	"bytes"
