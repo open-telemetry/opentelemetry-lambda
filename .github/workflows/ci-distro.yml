@@ -54,11 +54,11 @@ permissions:
   contents: read
 
 jobs:
-  analyse:
-    name: Analyse
+  plan:
+    name: Plan
     runs-on: ubuntu-26.04
     outputs:
-      working-directories: ${{ steps.analyse.outputs.working-directories }}
+      working-directories: ${{ steps.calculate.outputs.working-directories }}
     steps:
       - name: Checkout repository
         if: ${{ github.event_name != 'workflow_dispatch' }}
@@ -68,7 +68,7 @@ jobs:
           persist-credentials: false
 
       - name: Find changed files
-        id: changes
+        id: analyse
         if: ${{ github.event_name != 'workflow_dispatch' }}
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
@@ -78,33 +78,28 @@ jobs:
               - 'ruby/distros/**'
             shared:
               - 'integration-tests/**'
-              - '.github/workflows/ci-distro.yml'
-              - '.github/workflows/ci-layer.yml'
-              - '.github/workflows/github-release.yml'
-              - '.github/workflows/distro-build.yml'
-              - '.github/workflows/e2e-testing.yml'
-              - '.github/actions/build-language-layer/**'
-              - '.github/actions/build-collector-layer/**'
-              - '.github/actions/load-manifest/**'
+              - '.github/**'
           dir_names: true
           dir_names_max_depth: 3
           json: true
           escape_json: false
 
-      - id: analyse
+      - id: calculate
         name: Find distros to build
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          CHANGED: ${{ steps.changes.outputs.distros_all_modified_files }}
-          SHARED_CHANGED: ${{ steps.changes.outputs.shared_any_modified }}
+          DISTRO: ${{ inputs.distro || '' }}
+          CHANGED: ${{ steps.analyse.outputs.distros_all_modified_files }}
+          SHARED_CHANGED: ${{ steps.analyse.outputs.shared_any_modified }}
         run: |
-          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
-            # A manual run builds only the distro that was selected, see the plan job.
-            candidates=()
+          candidates=()
+
+          if [ -n "${DISTRO}" ]; then
+            # Manually selected distro.
+            candidates=("${DISTRO// | //distros/}")
           elif [ "${SHARED_CHANGED}" = "true" ]; then
-            # Shared build or test code affects every distro.
+            # Shared changes affect every distro.
             candidates=(python/distros/* ruby/distros/*)
-          else
+          elif [ -n "${CHANGED}" ]; then
             mapfile -t candidates < <(jq -r '.[]' <<< "${CHANGED}")
           fi
 
@@ -115,29 +110,8 @@ jobs:
               working_directories="$(jq -c --arg dir "${dir}" '. + [$dir]' <<< "${working_directories}")"
             fi
           done
-          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
-     
-  plan:
-    name: Plan
-    needs: analyse
-    runs-on: ubuntu-26.04
-    outputs:
-      working-directories: ${{ steps.plan.outputs.working-directories }}
-    steps:
-      - id: plan
-        name: Resolve working directories
-        env:
-          ANALYSED: ${{ needs.analyse.outputs.working-directories }}
-          DISTRO: ${{ inputs.distro || '' }}
-        run: |
-          selected='[]'
-          if [ -n "${DISTRO}" ]; then
-            working_directory="${DISTRO// | //distros/}"
-            selected="$(jq -cn --arg dir "${working_directory}" '[$dir]')"
-          fi
 
-          working_directories="$(jq -cn --argjson analysed "${ANALYSED}" --argjson selected "${selected}" '$analysed + $selected | unique')"
-          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+          echo "working-directories=$(jq -c 'unique' <<< "${working_directories}")" >> "$GITHUB_OUTPUT"
 
   build-collector:
     if: ${{ github.event.pull_request.head.repo.fork == false }}
