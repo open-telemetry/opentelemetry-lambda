@@ -85,6 +85,34 @@ func TestCreateLogs(t *testing.T) {
 			expectError: true,
 		},
 		{
+			desc: "Invalid timestamps with a valid function log",
+			slice: []event{
+				{
+					Time:   "invalid",
+					Type:   "platform.report",
+					Record: map[string]any{"requestId": "test-id"},
+				},
+				{
+					Time:   "2022-10-12T00:03:50.000Z",
+					Type:   "function",
+					Record: map[string]any{"timestamp": "invalid", "message": "invalid record"},
+				},
+				{
+					Time:   "2022-10-12T00:03:50.000Z",
+					Type:   "function",
+					Record: "Hello world",
+				},
+			},
+			expectedLogs: []logInfo{
+				{
+					logType:   "function",
+					timestamp: "2022-10-12T00:03:50.000Z",
+					body:      "Hello world",
+				},
+			},
+			expectError: true,
+		},
+		{
 			desc: "function text",
 			slice: []event{
 				{
@@ -616,9 +644,9 @@ func TestCreateLogs(t *testing.T) {
 			log, err := e.createLogs(tc.slice)
 			if tc.expectError {
 				require.Error(t, err)
-				return
+			} else {
+				require.NoError(t, err)
 			}
-			require.NoError(t, err)
 			require.Equal(t, 1, log.ResourceLogs().Len())
 			resourceLog := log.ResourceLogs().At(0)
 			require.Zero(t, resourceLog.Resource().Attributes().Len())

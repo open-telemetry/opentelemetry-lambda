@@ -487,26 +487,40 @@ func TestHandlerLogs(t *testing.T) {
 		{"time":"2022-10-12T00:03:50.000Z", "type":"function", "record": "log line"},
 		{"time":"2022-10-12T00:03:51.000Z", "type":"platform.report", "record": {"requestId": "test-id"}}
 	]`
+	const bodyWithInvalidReport = `[
+		{"time":"invalid", "type":"platform.report", "record": {"requestId": "test-id"}},
+		{"time":"2022-10-12T00:03:50.000Z", "type":"function", "record": "log line"}
+	]`
 
 	testCases := []struct {
 		desc      string
+		body      string
 		expected  []string
 		enabled   bool
 		logReport bool
 	}{
 		{
 			desc: "event disabled",
+			body: body,
 		},
 		{
 			desc:     "event enabled",
+			body:     body,
 			enabled:  true,
 			expected: []string{"log line"},
 		},
 		{
 			desc:      "event enabled with log report",
+			body:      body,
 			enabled:   true,
 			logReport: true,
 			expected:  []string{"log line", "REPORT RequestId: test-id"},
+		},
+		{
+			desc:     "event enabled with invalid report",
+			body:     bodyWithInvalidReport,
+			enabled:  true,
+			expected: []string{"log line"},
 		},
 	}
 
@@ -521,7 +535,7 @@ func TestHandlerLogs(t *testing.T) {
 			require.NoError(t, r.Start(t.Context(), componenttest.NewNopHost()))
 			defer func() { require.NoError(t, r.Shutdown(t.Context())) }()
 
-			req := httptest.NewRequest(http.MethodPost, "http://localhost/someevent", strings.NewReader(body))
+			req := httptest.NewRequest(http.MethodPost, "http://localhost/someevent", strings.NewReader(tc.body))
 			r.httpHandler(httptest.NewRecorder(), req)
 
 			var bodies []string
