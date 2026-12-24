@@ -22,14 +22,16 @@ import (
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/processor/processorhelper"
 	"go.opentelemetry.io/collector/processor/processortest"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 )
 
 const (
-	supportLegacyInvocationID = "processor.coldstart.supportLegacyInvocation"
-	supportLegacyExecutionID  = "processor.coldstart.supportLegacyExecution"
+	ignoreLegacyInvocationID = "processor.coldstart.ignoreLegacyInvocation"
+	ignoreLegacyExecutionID  = "processor.coldstart.ignoreLegacyExecution"
 )
 
-// setGate sets a feature gate for the duration of a test and restores its default afterwards.
+// setGate sets a feature gate for the duration of a test and restores the opposite value afterwards.
 func setGate(t *testing.T, id string, enabled bool) {
 	t.Helper()
 	require.NoError(t, featuregate.GlobalRegistry().Set(id, enabled))
@@ -38,36 +40,36 @@ func setGate(t *testing.T, id string, enabled bool) {
 	})
 }
 
-func TestLegacyGatesEnabledByDefault(t *testing.T) {
-	require.True(t, supportLegacyInvocation.IsEnabled())
-	require.True(t, supportLegacyExecution.IsEnabled())
+func TestLegacyGatesDisabledByDefault(t *testing.T) {
+	require.False(t, metadata.ProcessorColdstartIgnoreLegacyInvocationFeatureGate.IsEnabled())
+	require.False(t, metadata.ProcessorColdstartIgnoreLegacyExecutionFeatureGate.IsEnabled())
 }
 
 func TestFaasInvocationIDAttributeNames(t *testing.T) {
 	tests := []struct {
-		name              string
-		attr              string
-		disableInvocation bool
-		disableExecution  bool
-		want              bool
+		name             string
+		attr             string
+		ignoreInvocation bool
+		ignoreExecution  bool
+		want             bool
 	}{
 		{"faas.invocation.id, defaults", "faas.invocation.id", false, false, true},
 		{"faas.invocation_id, defaults", "faas.invocation_id", false, false, true},
 		{"faas.execution, defaults", "faas.execution", false, false, true},
-		{"faas.invocation.id, all legacy disabled", "faas.invocation.id", true, true, true},
-		{"faas.invocation_id, its gate disabled", "faas.invocation_id", true, false, false},
-		{"faas.invocation_id, only the other gate disabled", "faas.invocation_id", false, true, true},
-		{"faas.execution, its gate disabled", "faas.execution", false, true, false},
-		{"faas.execution, only the other gate disabled", "faas.execution", true, false, true},
+		{"faas.invocation.id, all legacy ignored", "faas.invocation.id", true, true, true},
+		{"faas.invocation_id, its gate enabled", "faas.invocation_id", true, false, false},
+		{"faas.invocation_id, only the other gate enabled", "faas.invocation_id", false, true, true},
+		{"faas.execution, its gate enabled", "faas.execution", false, true, false},
+		{"faas.execution, only the other gate enabled", "faas.execution", true, false, true},
 		{"unrelated attribute", "faas.coldstart", false, false, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if tt.disableInvocation {
-				setGate(t, supportLegacyInvocationID, false)
+			if tt.ignoreInvocation {
+				setGate(t, ignoreLegacyInvocationID, true)
 			}
-			if tt.disableExecution {
-				setGate(t, supportLegacyExecutionID, false)
+			if tt.ignoreExecution {
+				setGate(t, ignoreLegacyExecutionID, true)
 			}
 
 			span := ptrace.NewSpan()
@@ -80,31 +82,30 @@ func TestFaasInvocationIDAttributeNames(t *testing.T) {
 			}
 		})
 	}
-
 }
 
 func TestPairingByInvocationIDAttributeName(t *testing.T) {
 	tests := []struct {
-		name              string
-		attr              string
-		disableInvocation bool
-		disableExecution  bool
-		wantPaired        bool
+		name             string
+		attr             string
+		ignoreInvocation bool
+		ignoreExecution  bool
+		wantPaired       bool
 	}{
 		{"faas.invocation.id", "faas.invocation.id", false, false, true},
 		{"faas.invocation_id", "faas.invocation_id", false, false, true},
 		{"faas.execution", "faas.execution", false, false, true},
-		{"faas.invocation.id with all legacy gates disabled", "faas.invocation.id", true, true, true},
-		{"faas.invocation_id with its gate disabled", "faas.invocation_id", true, false, false},
-		{"faas.execution with its gate disabled", "faas.execution", false, true, false},
+		{"faas.invocation.id with all legacy gates enabled", "faas.invocation.id", true, true, true},
+		{"faas.invocation_id with its gate enabled", "faas.invocation_id", true, false, false},
+		{"faas.execution with its gate enabled", "faas.execution", false, true, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if tt.disableInvocation {
-				setGate(t, supportLegacyInvocationID, false)
+			if tt.ignoreInvocation {
+				setGate(t, ignoreLegacyInvocationID, true)
 			}
-			if tt.disableExecution {
-				setGate(t, supportLegacyExecutionID, false)
+			if tt.ignoreExecution {
+				setGate(t, ignoreLegacyExecutionID, true)
 			}
 
 			c := newColdstartProcessor(nil, nil, processortest.NewNopSettings(Type))

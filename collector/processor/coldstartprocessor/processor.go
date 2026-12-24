@@ -17,38 +17,39 @@ package coldstartprocessor // import "github.com/open-telemetry/opentelemetry-la
 import (
 	"context"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/ptrace"
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/processorhelper"
 	semconvlegacy "go.opentelemetry.io/otel/semconv/v1.18.0"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.uber.org/zap"
 )
 
-// faasInvocationIDKey is the current attribute name. The semconv Go package in use (v1.40.0)
-// predates the rename and only defines the legacy faas.invocation_id, so there is no constant.
-const faasInvocationIDKey = "faas.invocation.id"
+// faasInvocationIDLegacyKey is the name that faas.invocation.id replaced. The semconv version in
+// use only defines the current name, so the legacy one is kept as a literal.
+const faasInvocationIDLegacyKey = "faas.invocation_id"
 
 // faasInvocationID reports the invocation identifier of an execution span.
 //
 // The attribute has had three names, and instrumentations in the wild use all of them:
 //   - faas.invocation.id (current)
-//   - faas.invocation_id (legacy, controlled by the supportLegacyInvocation feature gate)
-//   - faas.execution (legacy, controlled by the supportLegacyExecution feature gate; still set
-//     by older Node.js instrumentation)
+//   - faas.invocation_id (legacy, ignored when the ignoreLegacyInvocation feature gate is enabled)
+//   - faas.execution (legacy, ignored when the ignoreLegacyExecution feature gate is enabled;
+//     still set by older Node.js instrumentation)
 func faasInvocationID(span ptrace.Span) (pcommon.Value, bool) {
 	attrs := span.Attributes()
-	if v, ok := attrs.Get(faasInvocationIDKey); ok {
+	if v, ok := attrs.Get(string(semconv.FaaSInvocationIDKey)); ok {
 		return v, true
 	}
-	if supportLegacyInvocation.IsEnabled() {
-		if v, ok := attrs.Get(string(semconv.FaaSInvocationIDKey)); ok {
+	if !metadata.ProcessorColdstartIgnoreLegacyInvocationFeatureGate.IsEnabled() {
+		if v, ok := attrs.Get(faasInvocationIDLegacyKey); ok {
 			return v, true
 		}
 	}
-	if supportLegacyExecution.IsEnabled() {
+	if !metadata.ProcessorColdstartIgnoreLegacyExecutionFeatureGate.IsEnabled() {
 		if v, ok := attrs.Get(string(semconvlegacy.FaaSExecutionKey)); ok {
 			return v, true
 		}

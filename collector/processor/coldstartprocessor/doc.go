@@ -19,7 +19,7 @@
 //
 // It reads the following of incoming Lambda execution spans, identified by the faas.invocation.id
 // attribute. The legacy names faas.invocation_id and faas.execution are also accepted by default;
-// see the feature gates in the README:
+// see documentation.md for the feature gates that control them:
 //
 //   - trace ID
 //   - parent span ID

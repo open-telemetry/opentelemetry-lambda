@@ -37,11 +37,6 @@ processors:
 
 ## Feature gates
 
-The attribute holding the invocation ID has had three names. The processor always accepts the current name, `faas.invocation.id`, and accepts each legacy name unless its gate is disabled.
+The legacy names are matched by default. Each one can be switched off with a feature gate: `processor.coldstart.ignoreLegacyInvocation` for `faas.invocation_id` and `processor.coldstart.ignoreLegacyExecution` for `faas.execution`. Both gates are currently Alpha (disabled by default), and the default is expected to change in a future release.
 
-| Gate | Stage | Default | Effect |
-|---|---|---|---|
-| `processor.coldstart.supportLegacyInvocation` | Beta | enabled | Also match the legacy `faas.invocation_id` attribute. |
-| `processor.coldstart.supportLegacyExecution` | Beta | enabled | Also match the legacy `faas.execution` attribute, which older Node.js instrumentation still sets. |
-
-The defaults will change in a future release, after which the legacy names are matched only when their gate is explicitly enabled. The gates and the legacy names will be removed after that.
+See [documentation.md](documentation.md#feature-gates) for the full list of gates, and the Collector's [feature gate documentation](https://github.com/open-telemetry/opentelemetry-collector/blob/main/featuregate/README.md) for how to enable or disable them.
