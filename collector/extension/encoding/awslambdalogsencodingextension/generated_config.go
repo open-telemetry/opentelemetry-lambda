@@ -17,6 +17,6 @@ type Config struct {
 
 func createDefaultConfig() component.Config {
 	return &Config{
-		TrackInvocationID: true,
+		TrackInvocationID: false,
 	}
 }

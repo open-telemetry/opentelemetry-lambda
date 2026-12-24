@@ -4,7 +4,7 @@
     "track_invocation_id": {
       "type": "boolean",
       "description": "Use the request ID of the last platform.start event for events that do not carry one.",
-      "default": true
+      "default": false
     }
   },
   "$id": "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension",

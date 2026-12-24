@@ -21,14 +21,14 @@ The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) c
 
 | Field                 | Default | Description                                                                             |
 |-----------------------|---------|-----------------------------------------------------------------------------------------|
-| `track_invocation_id` | true    | Use the request ID of the last `platform.start` event for events that do not carry one. |
+| `track_invocation_id` | false   | Use the request ID of the last `platform.start` event for events that do not carry one. |
 
-Set `track_invocation_id` to `false` when invocations can run at the same time, as on Lambda Managed Instances. When it is `true`, do not share one instance between receivers.
+Set `track_invocation_id` to `true` only when invocations run one at a time, so not on Lambda Managed Instances. When it is `true`, do not share one instance between receivers.
 
 ```yaml
 extensions:
   aws_lambda_logs_encoding:
-    track_invocation_id: false
+    track_invocation_id: true
 
 receivers:
   telemetryapi:
