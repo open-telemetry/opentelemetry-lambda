@@ -403,9 +403,11 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 
 	// Logs
 	if r.nextLogs != nil && r.logsConfig.Events.FaasInvocationUpdate.Enabled {
-		if logs, err := r.logsUnmarshaler.UnmarshalLogs(body); err != nil {
+		logs, err := r.logsUnmarshaler.UnmarshalLogs(body)
+		if err != nil {
 			r.logger.Error("error unmarshalling logs", zap.Error(err))
-		} else {
+		}
+		if logs != (plog.Logs{}) {
 			r.prepareLogs(logs)
 			if logs.LogRecordCount() > 0 {
 				if err := r.nextLogs.ConsumeLogs(context.Background(), logs); err != nil {

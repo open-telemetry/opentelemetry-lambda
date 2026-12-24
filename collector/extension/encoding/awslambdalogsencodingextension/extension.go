@@ -28,6 +28,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	"go.uber.org/multierr"
 	"go.uber.org/zap"
 )
 
@@ -109,16 +110,18 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()
 	scopeLog := resourceLog.ScopeLogs().AppendEmpty()
+	var errs error
 	for _, el := range slice {
 		e.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
-		logRecord := scopeLog.LogRecords().AppendEmpty()
+		logRecord := plog.NewLogRecord()
 		logRecord.SetEventName("faas.invocation.update")
 		logRecord.Attributes().PutStr("type", el.Type)
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
 			logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
 		} else {
-			return plog.Logs{}, fmt.Errorf("error parsing time: %w", err)
+			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
+			continue
 		}
 		if record, ok := el.Record.(map[string]any); ok {
 			requestID := e.getRecordRequestID(record)
@@ -141,7 +144,8 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			if timestamp, ok := record["timestamp"].(string); ok {
 				t, err := time.Parse(time.RFC3339, timestamp)
 				if err != nil {
-					return plog.Logs{}, fmt.Errorf("error parsing time: %w", err)
+					errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
+					continue
 				}
 				logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
 			}
@@ -182,11 +186,12 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				logRecord.Body().SetStr(line)
 			}
 		}
+		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
 		if el.Type == platformRuntimeDone {
 			e.updateCurrentRequestID("")
 		}
 	}
-	return log, nil
+	return log, errs
 }
 
 func createPlatformMessage(requestID, eventType string, record map[string]any) string {
