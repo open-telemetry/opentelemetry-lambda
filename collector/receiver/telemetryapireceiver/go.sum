@@ -40,6 +40,8 @@ github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd/go.mod h1:6dJ
 github.com/modern-go/reflect2 v1.0.2/go.mod h1:yWuevngMOJpCy52FWWMvUC8ws7m/LJsjYzDa0/r8luk=
 github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee h1:W5t00kpgFdJifH4BDsTlE89Zl93FEloxaWZfGcifgq8=
 github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee/go.mod h1:yWuevngMOJpCy52FWWMvUC8ws7m/LJsjYzDa0/r8luk=
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding v0.167.0 h1:GECZNtkdWLyLRRCuVfJlpui945YxwoYLcPxgRoxu4oQ=
+github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding v0.167.0/go.mod h1:hK3k7lKvgjVrqFMiftfM9IcEfUgNuTkKWxemCfDiuA0=
 github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil v0.161.0 h1:+2B7C+G+xI8oFpXibJJrJslPBGKXpm/omzbOgBhS/R4=
 github.com/open-telemetry/opentelemetry-collector-contrib/pkg/pdatautil v0.161.0/go.mod h1:oryfiqu59Q9no8x69+C4KOvZt1Ay/twAP8IApotDE6g=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
@@ -49,6 +51,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.opentelemetry.io/auto/sdk v1.2.2 h1:ErNn7NW2t1F9CFBLb9iyPMyLRbcEd07l5m/StCe9AEE=
 go.opentelemetry.io/auto/sdk v1.2.2/go.mod h1:Ca3X8ec6gdTYjAirla//dnp05ECtQPfN4Ut74OJLVsQ=
+go.opentelemetry.io/collector/client v1.73.0 h1:Sw0WRjxSz+M0AN3yZDELN6AMNYTg3lj3COfncUqw3w4=
+go.opentelemetry.io/collector/client v1.73.0/go.mod h1:+ZOhbQZXovJIrrNGa3d4qOSZMJm02bAfUqtJkfbjAEI=
 go.opentelemetry.io/collector/component v1.73.0 h1:agYdiZHiuxgYUHXQuNdJ+IrkZgDwGy4JiX1ocbCzwvU=
 go.opentelemetry.io/collector/component v1.73.0/go.mod h1:AAShF506LYG52HfeXj4hYBgAYg4HSqaACce+SMhp0Qw=
 go.opentelemetry.io/collector/component/componenttest v0.167.0 h1:zbx9VWMakBJmkBEa8T8p+Fyx1RYOEc6hsglGrkkKH0c=
@@ -63,6 +67,10 @@ go.opentelemetry.io/collector/consumer/consumertest v0.167.0 h1:ItUgZQl4L2yUSf9B
 go.opentelemetry.io/collector/consumer/consumertest v0.167.0/go.mod h1:syQLoDxIoBgbrc90YZWwVJi4N6WE3fZ7eJmSkUUerAY=
 go.opentelemetry.io/collector/consumer/xconsumer v0.167.0 h1:SYtfB7DUiwt2RwXVF39ZQD+JW/ELiMVqpI0JTvPnjPM=
 go.opentelemetry.io/collector/consumer/xconsumer v0.167.0/go.mod h1:7PUTOZ+HjcYbMmPylxxTMgZtWeyQBNG9aQTSPh6OdcQ=
+go.opentelemetry.io/collector/extension v1.73.0 h1:jnCSh64qwTha/W//zYrcLWRZ6lCzJuBGtE3nzj5TK4I=
+go.opentelemetry.io/collector/extension v1.73.0/go.mod h1:fnGTUe+9Tc8qWAQx0d7Y4Lb3qgXmvn7SxIKFz2qZj2s=
+go.opentelemetry.io/collector/extension/extensiontest v0.167.0 h1:VBShYLgp9aYu6LTaxMvFljFlzaWBXt6mMawIkorbDh4=
+go.opentelemetry.io/collector/extension/extensiontest v0.167.0/go.mod h1:r7WC/2mTDVpfETCdFSQCLAi4jshlIpb15xMSTy4pN8A=
 go.opentelemetry.io/collector/featuregate v1.73.0 h1:bWcLFafHukeQREP8pxl7vYyC/SdbVmfEfo5d3Y9VS1k=
 go.opentelemetry.io/collector/featuregate v1.73.0/go.mod h1:dRYifiJa2vQ6LWpPwHny4mL82mnGWsWEVeVWw+DhYJw=
 go.opentelemetry.io/collector/internal/componentalias v0.167.0 h1:aeRL+sXs4TMoFzth6xHStnSz2D4n6QGqXGQXmU9lgc4=

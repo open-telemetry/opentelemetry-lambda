@@ -23,6 +23,9 @@ type Config struct {
 	// Types telemetry API event types to subscribe to: platform, function, or extension.
 	Types []string `mapstructure:"types"`
 
+	// Encoding component ID of the encoding extension that decodes Telemetry API events into logs. If empty, the receiver creates the AWS Lambda logs encoding extension itself.
+	Encoding component.ID `mapstructure:"encoding,omitempty"`
+
 	// LogReport include platform.report events in the exported logs.
 	LogReport bool `mapstructure:"log_report"`
 

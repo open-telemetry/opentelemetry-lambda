@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "track_invocation_id": {
+      "type": "boolean",
+      "description": "Use the request ID of the last platform.start event for events that do not carry one.",
+      "default": false
+    }
+  },
+  "$id": "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "extension/aws_lambda_logs_encoding"
+}
