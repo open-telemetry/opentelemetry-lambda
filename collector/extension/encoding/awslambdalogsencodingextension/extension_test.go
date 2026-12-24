@@ -29,23 +29,50 @@ import (
 func TestUnmarshalLogs(t *testing.T) {
 	t.Parallel()
 
-	e := newExtension(&Config{TrackInvocationID: true}, extensiontest.NewNopSettings(metadata.Type))
+	const (
+		startID = "34472a47-5ff0-4df9-a9ad-03776afa5473"
+		otherID = "79b4f56e-95b1-4643-9700-2807f4e68189"
+	)
 
-	_, err := e.UnmarshalLogs([]byte("invalid json"))
-	require.Error(t, err)
+	testCases := []struct {
+		inheritedID       any
+		desc              string
+		trackInvocationID bool
+	}{
+		{
+			desc:              "invocation ID tracking enabled",
+			trackInvocationID: true,
+			inheritedID:       startID,
+		},
+		{
+			desc: "invocation ID tracking disabled",
+		},
+	}
 
-	logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:00:15.064Z","type":"platform.start","record":{"requestId":"34472a47-5ff0-4df9-a9ad-03776afa5473","version":"$LATEST"}}]`))
-	require.NoError(t, err)
-	require.Equal(t, 1, logs.LogRecordCount())
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			e := newExtension(&Config{TrackInvocationID: tc.trackInvocationID}, extensiontest.NewNopSettings(metadata.Type))
 
-	logs, err = e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:00:16.064Z","type":"function","record":"Hello world"}]`))
-	require.NoError(t, err)
-	require.Equal(t, 1, logs.LogRecordCount())
-	logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
-	require.Equal(t, "Hello world", logRecord.Body().Str())
-	requestID, ok := logRecord.Attributes().Get("faas.invocation_id")
-	require.True(t, ok)
-	require.Equal(t, "34472a47-5ff0-4df9-a9ad-03776afa5473", requestID.Str())
+			_, err := e.UnmarshalLogs([]byte("invalid json"))
+			require.Error(t, err)
+
+			requireLog := func(event, body string, requestID any) {
+				t.Helper()
+				logs, err := e.UnmarshalLogs([]byte(event))
+				require.NoError(t, err)
+				require.Equal(t, 1, logs.LogRecordCount())
+				logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+				require.Equal(t, body, logRecord.Body().Str())
+				require.Equal(t, requestID, logRecord.Attributes().AsRaw()["faas.invocation_id"])
+			}
+
+			requireLog(`[{"time":"2022-10-12T00:00:15.064Z","type":"platform.start","record":{"requestId":"`+startID+`","version":"$LATEST"}}]`,
+				"START RequestId: "+startID+" Version: $LATEST", startID)
+			requireLog(`[{"time":"2022-10-12T00:00:16.064Z","type":"function","record":"text log"}]`, "text log", tc.inheritedID)
+			requireLog(`[{"time":"2022-10-12T00:00:17.064Z","type":"function","record":{"message":"JSON log"}}]`, "JSON log", tc.inheritedID)
+			requireLog(`[{"time":"2022-10-12T00:00:18.064Z","type":"function","record":{"requestId":"`+otherID+`","message":"log with ID"}}]`, "log with ID", otherID)
+		})
+	}
 }
 
 func TestCreateLogs(t *testing.T) {
