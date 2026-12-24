@@ -17,7 +17,6 @@ package coldstartprocessor // import "github.com/open-telemetry/opentelemetry-la
 import (
 	"context"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/ptrace"
@@ -26,6 +25,8 @@ import (
 	semconvlegacy "go.opentelemetry.io/otel/semconv/v1.18.0"
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.uber.org/zap"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 )
 
 // faasInvocationIDLegacyKey is the name that faas.invocation.id replaced. The semconv version in
