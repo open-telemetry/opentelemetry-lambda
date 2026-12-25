@@ -34,17 +34,6 @@
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
       ],
     },
-    {
-      customType: 'regex',
-      managerFilePatterns: ['/^(python|ruby)\\/functions\\/sample\\/\\.aws-sam\\/template\\.yml$/'],
-      matchStrings: ['(?<depName>opentelemetry-(?<language>python|ruby))-(?<arnVersion>\\d+_\\d+_\\d+):1'],
-      datasourceTemplate: 'github-releases',
-      packageNameTemplate: 'open-telemetry/opentelemetry-lambda',
-      extractVersionTemplate: '^layer-{{{language}}}/(?<version>\\d+\\.\\d+\\.\\d+)$',
-      versioningTemplate: 'semver',
-      currentValueTemplate: '{{{replace "_" "." arnVersion}}}',
-      autoReplaceStringTemplate: '{{{depName}}}-{{{replace "[.]" "_" newValue}}}:1',
-    },
   ],
   packageRules: [
     {
