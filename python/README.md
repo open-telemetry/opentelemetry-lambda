@@ -2,7 +2,11 @@
 
 Scripts and files used to build AWS Lambda Layers for running OpenTelemetry on AWS Lambda for Python.
 
-### Sample App 
+### Sample App
+
+From `python/functions/sample`, run `sam build --use-container --template-file .aws-sam/template.yml`. The function uses the published OpenTelemetry Python layer for the selected AWS region.
+
+### Building the layer
 
 1. Install
    * [SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/serverless-sam-cli-install.html) 1.174.0 or later
