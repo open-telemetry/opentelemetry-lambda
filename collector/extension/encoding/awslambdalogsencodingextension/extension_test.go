@@ -15,10 +15,12 @@
 package awslambdalogsencodingextension // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension"
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/extension/extensiontest"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
@@ -73,6 +75,163 @@ func TestUnmarshalLogs(t *testing.T) {
 			requireLog(`[{"time":"2022-10-12T00:00:18.064Z","type":"function","record":{"requestId":"`+otherID+`","message":"log with ID"}}]`, "log with ID", otherID)
 		})
 	}
+}
+
+type extensionHost map[component.ID]component.Component
+
+func (h extensionHost) GetExtensions() map[component.ID]component.Component {
+	return h
+}
+
+type fakeJSONEncoder struct {
+	component.Component
+	unmarshal func(buf []byte, logRecord plog.LogRecord) error
+}
+
+func (f *fakeJSONEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
+	logs := plog.NewLogs()
+	logRecord := logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords().AppendEmpty()
+	return logs, f.unmarshal(buf, logRecord)
+}
+
+func newFallbackExtension(t *testing.T, unmarshal func(buf []byte, logRecord plog.LogRecord) error) *encodingExtension {
+	t.Helper()
+	encoderID := component.MustNewID("fake_json")
+	e := newExtension(&Config{FallbackJSONEncoder: encoderID, TrackInvocationID: true}, extensiontest.NewNopSettings(metadata.Type))
+	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeJSONEncoder{unmarshal: unmarshal}}))
+	return e
+}
+
+func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		desc             string
+		eventType        string
+		record           string
+		expectedBody     string
+		expectedTime     string
+		expectedSeverity plog.SeverityNumber
+		expectedFallback bool
+	}{
+		{
+			desc:             "JSON without message",
+			eventType:        "function",
+			record:           `{"level":"error","msg":"hello","userId":9007199254740993}`,
+			expectedBody:     `{"level":"error","msg":"hello","userId":9007199254740993}`,
+			expectedTime:     "2022-10-12T00:03:50.000Z",
+			expectedSeverity: plog.SeverityNumberError,
+			expectedFallback: true,
+		},
+		{
+			desc:             "JSON with another timestamp format",
+			eventType:        "extension",
+			record:           `{"timestamp":"12/10/2022","message":"hello"}`,
+			expectedBody:     `{"timestamp":"12/10/2022","message":"hello"}`,
+			expectedTime:     "2022-10-12T00:03:50.000Z",
+			expectedFallback: true,
+		},
+		{
+			desc:             "AWS JSON",
+			eventType:        "function",
+			record:           `{"timestamp":"2022-10-12T00:03:49.000Z","level":"INFO","message":"hello"}`,
+			expectedBody:     "hello",
+			expectedTime:     "2022-10-12T00:03:49.000Z",
+			expectedSeverity: plog.SeverityNumberInfo,
+		},
+		{
+			desc:         "text",
+			eventType:    "function",
+			record:       `"hello"`,
+			expectedBody: "hello",
+			expectedTime: "2022-10-12T00:03:50.000Z",
+		},
+		{
+			desc:         "platform event",
+			eventType:    "platform.initRuntimeDone",
+			record:       `{"status":"success"}`,
+			expectedBody: "INIT_RUNTIME_DONE Status: success",
+			expectedTime: "2022-10-12T00:03:50.000Z",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			usedFallback := false
+			e := newFallbackExtension(t, func(buf []byte, logRecord plog.LogRecord) error {
+				usedFallback = true
+				logRecord.Body().SetStr(string(buf))
+				return nil
+			})
+			e.updateCurrentRequestID("test-id")
+
+			logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:03:50.000Z","type":"` + tc.eventType + `","record":` + tc.record + `}]`))
+			require.NoError(t, err)
+			require.Equal(t, tc.expectedFallback, usedFallback)
+			require.Equal(t, 1, logs.LogRecordCount())
+
+			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+			expectedTime, err := time.Parse(time.RFC3339, tc.expectedTime)
+			require.NoError(t, err)
+			require.Equal(t, tc.expectedBody, logRecord.Body().Str())
+			require.Equal(t, pcommon.NewTimestampFromTime(expectedTime), logRecord.Timestamp())
+			require.NotZero(t, logRecord.ObservedTimestamp())
+			require.Equal(t, tc.expectedSeverity, logRecord.SeverityNumber())
+			require.Equal(t, "faas.invocation.update", logRecord.EventName())
+			require.Equal(t, map[string]any{"type": tc.eventType, "faas.invocation_id": "test-id"}, logRecord.Attributes().AsRaw())
+		})
+	}
+}
+
+func TestUnmarshalLogsFallbackJSONEncoderKeepsDecodedFields(t *testing.T) {
+	t.Parallel()
+
+	e := newFallbackExtension(t, func(_ []byte, logRecord plog.LogRecord) error {
+		logRecord.SetTimestamp(1)
+		logRecord.SetObservedTimestamp(2)
+		logRecord.SetSeverityNumber(plog.SeverityNumberWarn)
+		logRecord.Attributes().PutStr("userId", "user-123")
+		return nil
+	})
+
+	logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:03:50.000Z","type":"function","record":{"level":"info"}}]`))
+	require.NoError(t, err)
+	logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+	require.Equal(t, pcommon.Timestamp(1), logRecord.Timestamp())
+	require.Equal(t, pcommon.Timestamp(2), logRecord.ObservedTimestamp())
+	require.Equal(t, plog.SeverityNumberWarn, logRecord.SeverityNumber())
+	require.Equal(t, map[string]any{"type": "function", "userId": "user-123"}, logRecord.Attributes().AsRaw())
+}
+
+func TestUnmarshalLogsFallbackJSONEncoderError(t *testing.T) {
+	t.Parallel()
+
+	e := newFallbackExtension(t, func([]byte, plog.LogRecord) error { return errors.New("bad log") })
+
+	logs, err := e.UnmarshalLogs([]byte(`[
+		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":{"msg":"hello"}},
+		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":"valid"}
+	]`))
+	require.EqualError(t, err, `failed to decode JSON log with "fake_json": bad log`)
+	require.Equal(t, 1, logs.LogRecordCount())
+	require.Equal(t, "valid", logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().Str())
+}
+
+func TestFallbackJSONEncoderConfig(t *testing.T) {
+	t.Parallel()
+
+	encoderID := component.MustNewID("fake_json")
+	settings := extensiontest.NewNopSettings(metadata.Type)
+	e := newExtension(&Config{FallbackJSONEncoder: encoderID}, settings)
+
+	require.Equal(t, []component.ID{encoderID}, e.Dependencies())
+	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_json"`)
+	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_json" is not a logs unmarshaler`)
+
+	require.Empty(t, newExtension(&Config{}, settings).Dependencies())
+
+	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackJSONEncoder: settings.ID})
+	require.ErrorContains(t, err, "fallback_json_encoder cannot be the extension itself")
 }
 
 func TestCreateLogs(t *testing.T) {
