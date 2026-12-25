@@ -6,6 +6,7 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.167.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0
+	github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding/jsonlogencodingextension v0.167.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/extension/sigv4authextension v0.167.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.167.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0
