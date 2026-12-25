@@ -3,7 +3,7 @@
   "properties": {
     "fallback_json_encoder": {
       "type": "string",
-      "description": "Component ID of the encoding extension that decodes JSON logs that are not in the AWS Lambda format."
+      "description": "Component ID of the encoding extension that decodes JSON logs."
     },
     "track_invocation_id": {
       "type": "boolean",

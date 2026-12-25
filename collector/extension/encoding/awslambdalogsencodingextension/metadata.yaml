@@ -18,7 +18,7 @@ config:
   type: object
   properties:
     fallback_json_encoder:
-      description: Component ID of the encoding extension that decodes JSON logs that are not in the AWS Lambda format.
+      description: Component ID of the encoding extension that decodes JSON logs.
       type: component_id
     track_invocation_id:
       description: Use the request ID of the last platform.start event for events that do not carry one.
