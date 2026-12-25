@@ -28,6 +28,13 @@ import (
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension/internal/metadata"
 )
 
+func newTestExtension(t *testing.T, cfg *Config) *encodingExtension {
+	t.Helper()
+	e, err := newExtension(t.Context(), cfg, extensiontest.NewNopSettings(metadata.Type))
+	require.NoError(t, err)
+	return e
+}
+
 func TestUnmarshalLogs(t *testing.T) {
 	t.Parallel()
 
@@ -53,7 +60,7 @@ func TestUnmarshalLogs(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			e := newExtension(&Config{TrackInvocationID: tc.trackInvocationID}, extensiontest.NewNopSettings(metadata.Type))
+			e := newTestExtension(t, &Config{TrackInvocationID: tc.trackInvocationID})
 
 			_, err := e.UnmarshalLogs([]byte("invalid json"))
 			require.Error(t, err)
@@ -64,15 +71,15 @@ func TestUnmarshalLogs(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, 1, logs.LogRecordCount())
 				logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
-				require.Equal(t, body, logRecord.Body().Str())
+				require.Equal(t, body, logRecord.Body().AsString())
 				require.Equal(t, requestID, logRecord.Attributes().AsRaw()["faas.invocation_id"])
 			}
 
 			requireLog(`[{"time":"2022-10-12T00:00:15.064Z","type":"platform.start","record":{"requestId":"`+startID+`","version":"$LATEST"}}]`,
 				"START RequestId: "+startID+" Version: $LATEST", startID)
 			requireLog(`[{"time":"2022-10-12T00:00:16.064Z","type":"function","record":"text log"}]`, "text log", tc.inheritedID)
-			requireLog(`[{"time":"2022-10-12T00:00:17.064Z","type":"function","record":{"message":"JSON log"}}]`, "JSON log", tc.inheritedID)
-			requireLog(`[{"time":"2022-10-12T00:00:18.064Z","type":"function","record":{"requestId":"`+otherID+`","message":"log with ID"}}]`, "log with ID", otherID)
+			requireLog(`[{"time":"2022-10-12T00:00:17.064Z","type":"function","record":{"message":"JSON log"}}]`, `{"message":"JSON log"}`, tc.inheritedID)
+			requireLog(`[{"time":"2022-10-12T00:00:18.064Z","type":"function","record":{"requestId":"`+otherID+`","message":"log with ID"}}]`, `{"message":"log with ID","requestId":"`+otherID+`"}`, otherID)
 		})
 	}
 }
@@ -85,19 +92,18 @@ func (h extensionHost) GetExtensions() map[component.ID]component.Component {
 
 type fakeJSONEncoder struct {
 	component.Component
-	unmarshal func(buf []byte, logRecord plog.LogRecord) error
+	unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error
 }
 
 func (f *fakeJSONEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
 	logs := plog.NewLogs()
-	logRecord := logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords().AppendEmpty()
-	return logs, f.unmarshal(buf, logRecord)
+	return logs, f.unmarshal(buf, logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords())
 }
 
-func newFallbackExtension(t *testing.T, unmarshal func(buf []byte, logRecord plog.LogRecord) error) *encodingExtension {
+func newFallbackExtension(t *testing.T, unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error) *encodingExtension {
 	t.Helper()
 	encoderID := component.MustNewID("fake_json")
-	e := newExtension(&Config{FallbackJSONEncoder: encoderID, TrackInvocationID: true}, extensiontest.NewNopSettings(metadata.Type))
+	e := newTestExtension(t, &Config{FallbackJSONEncoder: encoderID, TrackInvocationID: true})
 	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeJSONEncoder{unmarshal: unmarshal}}))
 	return e
 }
@@ -136,7 +142,7 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			eventType:        "function",
 			record:           `{"level":"INFO","message":"hello","timestamp":"2022-10-12T00:03:49.000Z"}`,
 			expectedBody:     `{"level":"INFO","message":"hello","timestamp":"2022-10-12T00:03:49.000Z"}`,
-			expectedTime:     "2022-10-12T00:03:50.000Z",
+			expectedTime:     "2022-10-12T00:03:49.000Z",
 			expectedSeverity: plog.SeverityNumberInfo,
 			expectedFallback: true,
 		},
@@ -153,6 +159,20 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			eventType:    "function",
 			record:       `"{hello}"`,
 			expectedBody: "{hello}",
+			expectedTime: "2022-10-12T00:03:50.000Z",
+		},
+		{
+			desc:         "JSON in text with a number that is too large",
+			eventType:    "function",
+			record:       `"{\"size\":1e999}"`,
+			expectedBody: `{"size":1e999}`,
+			expectedTime: "2022-10-12T00:03:50.000Z",
+		},
+		{
+			desc:         "null in text",
+			eventType:    "function",
+			record:       `"null"`,
+			expectedBody: "null",
 			expectedTime: "2022-10-12T00:03:50.000Z",
 		},
 		{
@@ -181,9 +201,9 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
 			usedFallback := false
-			e := newFallbackExtension(t, func(buf []byte, logRecord plog.LogRecord) error {
+			e := newFallbackExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
 				usedFallback = true
-				logRecord.Body().SetStr(string(buf))
+				logRecords.AppendEmpty().Body().SetStr(string(buf))
 				return nil
 			})
 			e.updateCurrentRequestID("test-id")
@@ -206,36 +226,56 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 	}
 }
 
-func TestUnmarshalLogsFallbackJSONEncoderKeepsDecodedFields(t *testing.T) {
+func TestUnmarshalLogsFallbackJSONEncoderCombinesBodies(t *testing.T) {
 	t.Parallel()
 
-	e := newFallbackExtension(t, func(_ []byte, logRecord plog.LogRecord) error {
-		logRecord.SetTimestamp(1)
-		logRecord.SetObservedTimestamp(2)
-		logRecord.SetSeverityNumber(plog.SeverityNumberWarn)
-		logRecord.Attributes().PutStr("userId", "user-123")
-		return nil
-	})
+	testCases := []struct {
+		expectedBody any
+		desc         string
+		bodies       []string
+	}{
+		{
+			desc: "no body",
+		},
+		{
+			desc:         "one body",
+			bodies:       []string{"first"},
+			expectedBody: "first",
+		},
+		{
+			desc:         "many bodies",
+			bodies:       []string{"first", "second"},
+			expectedBody: []any{"first", "second"},
+		},
+	}
 
-	logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:03:50.000Z","type":"function","record":{"level":"info"}}]`))
-	require.NoError(t, err)
-	logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
-	require.Equal(t, pcommon.Timestamp(1), logRecord.Timestamp())
-	require.Equal(t, pcommon.Timestamp(2), logRecord.ObservedTimestamp())
-	require.Equal(t, plog.SeverityNumberWarn, logRecord.SeverityNumber())
-	require.Equal(t, map[string]any{"type": "function", "userId": "user-123"}, logRecord.Attributes().AsRaw())
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			e := newFallbackExtension(t, func(_ []byte, logRecords plog.LogRecordSlice) error {
+				for _, body := range tc.bodies {
+					logRecords.AppendEmpty().Body().SetStr(body)
+				}
+				return nil
+			})
+
+			logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:03:50.000Z","type":"function","record":{"msg":"hello"}}]`))
+			require.NoError(t, err)
+			require.Equal(t, 1, logs.LogRecordCount())
+			require.Equal(t, tc.expectedBody, logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().AsRaw())
+		})
+	}
 }
 
 func TestUnmarshalLogsFallbackJSONEncoderError(t *testing.T) {
 	t.Parallel()
 
-	e := newFallbackExtension(t, func([]byte, plog.LogRecord) error { return errors.New("bad log") })
+	e := newFallbackExtension(t, func([]byte, plog.LogRecordSlice) error { return errors.New("bad log") })
 
 	logs, err := e.UnmarshalLogs([]byte(`[
 		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":{"msg":"hello"}},
 		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":"valid"}
 	]`))
-	require.EqualError(t, err, `failed to decode JSON log with "fake_json": bad log`)
+	require.EqualError(t, err, "failed to decode JSON log: bad log")
 	require.Equal(t, 1, logs.LogRecordCount())
 	require.Equal(t, "valid", logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().Str())
 }
@@ -244,15 +284,15 @@ func TestFallbackJSONEncoderConfig(t *testing.T) {
 	t.Parallel()
 
 	encoderID := component.MustNewID("fake_json")
-	settings := extensiontest.NewNopSettings(metadata.Type)
-	e := newExtension(&Config{FallbackJSONEncoder: encoderID}, settings)
+	e := newTestExtension(t, &Config{FallbackJSONEncoder: encoderID})
 
 	require.Equal(t, []component.ID{encoderID}, e.Dependencies())
 	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_json"`)
 	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_json" is not a logs unmarshaler`)
 
-	require.Empty(t, newExtension(&Config{}, settings).Dependencies())
+	require.Empty(t, newTestExtension(t, &Config{}).Dependencies())
 
+	settings := extensiontest.NewNopSettings(metadata.Type)
 	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackJSONEncoder: settings.ID})
 	require.ErrorContains(t, err, "fallback_json_encoder cannot be the extension itself")
 }
@@ -261,7 +301,7 @@ func TestCreateLogs(t *testing.T) {
 	t.Parallel()
 
 	type logInfo struct {
-		attributes        map[string]any
+		jsonBody          map[string]any
 		logType           string
 		timestamp         string
 		body              string
@@ -313,6 +353,11 @@ func TestCreateLogs(t *testing.T) {
 				},
 			},
 			expectedLogs: []logInfo{
+				{
+					logType:   "function",
+					timestamp: "2022-10-12T00:03:50.000Z",
+					jsonBody:  map[string]any{"timestamp": "invalid", "message": "invalid record"},
+				},
 				{
 					logType:   "function",
 					timestamp: "2022-10-12T00:03:50.000Z",
@@ -406,9 +451,14 @@ func TestCreateLogs(t *testing.T) {
 			},
 			expectedLogs: []logInfo{
 				{
-					logType:           "function",
-					timestamp:         "2022-10-12T00:03:50.000Z",
-					body:              "Hello world, I am a function!",
+					logType:   "function",
+					timestamp: "2022-10-12T00:03:50.000Z",
+					jsonBody: map[string]any{
+						"timestamp": "2022-10-12T00:03:50.000Z",
+						"level":     "INFO",
+						"requestId": "79b4f56e-95b1-4643-9700-2807f4e68189",
+						"message":   "Hello world, I am a function!",
+					},
 					containsRequestID: true,
 					requestID:         "79b4f56e-95b1-4643-9700-2807f4e68189",
 					severityText:      "Info",
@@ -461,12 +511,15 @@ func TestCreateLogs(t *testing.T) {
 				{
 					logType:           "function",
 					timestamp:         "2026-02-26T20:15:32.000Z",
-					body:              "Hello world, I am a function with extra data!",
 					containsRequestID: true,
 					requestID:         "79b4f56e-95b1-4643-9700-2807f4e6",
 					severityText:      "Info",
 					severityNumber:    plog.SeverityNumberInfo,
-					attributes: map[string]any{
+					jsonBody: map[string]any{
+						"timestamp":    "2026-02-26T20:15:32.000Z",
+						"level":        "INFO",
+						"requestId":    "79b4f56e-95b1-4643-9700-2807f4e6",
+						"message":      "Hello world, I am a function with extra data!",
 						"extraString":  "stringValue",
 						"extraNumber":  float64(2217),
 						"extraFloat":   float64(3.14),
@@ -537,9 +590,15 @@ func TestCreateLogs(t *testing.T) {
 			},
 			expectedLogs: []logInfo{
 				{
-					logType:           "function",
-					timestamp:         "2026-02-26T20:15:32.000Z",
-					body:              "Hello world, I am a function with overridden type field!",
+					logType:   "function",
+					timestamp: "2026-02-26T20:15:32.000Z",
+					jsonBody: map[string]any{
+						"timestamp": "2026-02-26T20:15:32.000Z",
+						"level":     "INFO",
+						"requestId": "79b4f56e-95b1-4643-9700-2807f4e6",
+						"message":   "Hello world, I am a function with overridden type field!",
+						"type":      "override",
+					},
 					containsRequestID: true,
 					requestID:         "79b4f56e-95b1-4643-9700-2807f4e6",
 					severityText:      "Info",
@@ -584,9 +643,14 @@ func TestCreateLogs(t *testing.T) {
 			},
 			expectedLogs: []logInfo{
 				{
-					logType:           "extension",
-					timestamp:         "2022-10-12T00:03:50.000Z",
-					body:              "Hello world, I am an extension!",
+					logType:   "extension",
+					timestamp: "2022-10-12T00:03:50.000Z",
+					jsonBody: map[string]any{
+						"timestamp": "2022-10-12T00:03:50.000Z",
+						"level":     "INFO",
+						"requestId": "79b4f56e-95b1-4643-9700-2807f4e68689",
+						"message":   "Hello world, I am an extension!",
+					},
 					containsRequestID: true,
 					requestID:         "79b4f56e-95b1-4643-9700-2807f4e68689",
 					severityText:      "Info",
@@ -611,9 +675,14 @@ func TestCreateLogs(t *testing.T) {
 			},
 			expectedLogs: []logInfo{
 				{
-					logType:           "extension",
-					timestamp:         "2022-10-12T00:03:50.000Z",
-					body:              "Hello world, I am an extension!",
+					logType:   "extension",
+					timestamp: "2022-10-12T00:03:50.000Z",
+					jsonBody: map[string]any{
+						"timestamp": "2022-10-12T00:03:50.000Z",
+						"level":     "anything",
+						"requestId": "79b4f56e-95b1-4643-9700-2807f4e68689",
+						"message":   "Hello world, I am an extension!",
+					},
 					containsRequestID: true,
 					requestID:         "79b4f56e-95b1-4643-9700-2807f4e68689",
 					severityText:      "Unspecified",
@@ -849,7 +918,7 @@ func TestCreateLogs(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			e := newExtension(&Config{TrackInvocationID: true}, extensiontest.NewNopSettings(metadata.Type))
+			e := newTestExtension(t, &Config{TrackInvocationID: true})
 			log, err := e.createLogs(tc.slice)
 			if tc.expectError {
 				require.Error(t, err)
@@ -883,13 +952,10 @@ func TestCreateLogs(t *testing.T) {
 
 				require.Equal(t, expected.severityText, logRecord.SeverityText())
 				require.Equal(t, expected.severityNumber, logRecord.SeverityNumber())
-				require.Equal(t, expected.body, logRecord.Body().Str())
-
-				// Check expected attributes
-				for key, value := range expected.attributes {
-					attr, ok := logRecord.Attributes().Get(key)
-					require.True(t, ok, "expected attribute %s not found", key)
-					require.Equal(t, value, attr.AsRaw(), "expected attribute %s to have value %v, got %v", key, value, attr.AsRaw())
+				if expected.jsonBody != nil {
+					require.Equal(t, expected.jsonBody, logRecord.Body().AsRaw())
+				} else {
+					require.Equal(t, expected.body, logRecord.Body().Str())
 				}
 			}
 		})
@@ -1104,7 +1170,7 @@ func TestCreateLogsPlatformReport(t *testing.T) {
 	}
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			e := newExtension(&Config{TrackInvocationID: true}, extensiontest.NewNopSettings(metadata.Type))
+			e := newTestExtension(t, &Config{TrackInvocationID: true})
 			log, err := e.createLogs(tc.slice)
 			if tc.expectError {
 				require.Error(t, err)

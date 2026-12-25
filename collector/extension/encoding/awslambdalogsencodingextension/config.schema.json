@@ -3,7 +3,7 @@
   "properties": {
     "fallback_json_encoder": {
       "type": "string",
-      "description": "Component ID of the encoding extension that decodes JSON logs."
+      "description": "Component ID of the encoding extension that decodes JSON logs. If empty, the extension creates the JSON log encoding extension itself."
     },
     "track_invocation_id": {
       "type": "boolean",

@@ -37,7 +37,7 @@ func NewFactory() extension.Factory {
 	)
 }
 
-func createExtension(_ context.Context, settings extension.Settings, cfg component.Config) (extension.Extension, error) {
+func createExtension(ctx context.Context, settings extension.Settings, cfg component.Config) (extension.Extension, error) {
 	c, ok := cfg.(*Config)
 	if !ok {
 		return nil, errConfigNotAWSLambdaLogsEncoding
@@ -45,5 +45,5 @@ func createExtension(_ context.Context, settings extension.Settings, cfg compone
 	if c.FallbackJSONEncoder == settings.ID {
 		return nil, fmt.Errorf("fallback_json_encoder cannot be the extension itself: %q", settings.ID)
 	}
-	return newExtension(c, settings), nil
+	return newExtension(ctx, c, settings)
 }
