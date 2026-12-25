@@ -19,6 +19,7 @@ package lambdacomponents // import "github.com/open-telemetry/opentelemetry-lamb
 import (
 	"github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding/jsonlogencodingextension"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/sigv4authextension"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor"
@@ -80,6 +81,7 @@ func Components(extensionID string) (otelcol.Factories, error) {
 		sigv4authextension.NewFactory(),
 		basicauthextension.NewFactory(),
 		awslambdalogsencodingextension.NewFactory(),
+		jsonlogencodingextension.NewFactory(),
 	)
 	if err != nil {
 		errs = append(errs, err)
