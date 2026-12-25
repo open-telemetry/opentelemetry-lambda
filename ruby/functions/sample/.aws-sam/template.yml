@@ -1,22 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: 'AWS::Serverless-2016-10-31'
 Description: OpenTelemetry Ruby Lambda layer for Ruby
-Parameters:
-  LayerName:
-    Type: String
-    Description: Lambda layer name to be published
-    Default: opentelemetry-ruby
 Resources:
-  OTelLayer:
-    Type: AWS::Serverless::LayerVersion
-    Properties:
-      LayerName: !Ref LayerName
-      Description: Opentelemetry Ruby layer
-      ContentUri: ../../../distros/otel
-      CompatibleRuntimes:
-        - ruby3.3
-    Metadata:
-      BuildMethod: makefile
   api:
     Type: AWS::Serverless::Api
     Properties:
@@ -32,7 +17,7 @@ Resources:
       Policies:
         - AmazonS3ReadOnlyAccess
       Layers:
-        - !Ref OTelLayer
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-ruby-0_17_0:1'
       Events:
         getEndpoint:
           Type: Api
