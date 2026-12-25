@@ -31,7 +31,8 @@ const (
 )
 
 type event struct {
-	Record any    `json:"record"`
-	Time   string `json:"time"`
-	Type   string `json:"type"`
+	Record    any    `json:"record"`
+	Time      string `json:"time"`
+	Type      string `json:"type"`
+	rawRecord []byte
 }

@@ -19,9 +19,10 @@ The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) c
 
 ## Configuration
 
-| Field                 | Default | Description                                                                             |
-|-----------------------|---------|-----------------------------------------------------------------------------------------|
-| `track_invocation_id` | false   | Use the request ID of the last `platform.start` event for events that do not carry one. |
+| Field                   | Default | Description                                                                                          |
+|-------------------------|---------|------------------------------------------------------------------------------------------------------|
+| `fallback_json_encoder` |         | Component ID of the encoding extension that decodes JSON logs that are not in the AWS Lambda format. |
+| `track_invocation_id`   | false   | Use the request ID of the last `platform.start` event for events that do not carry one.              |
 
 Set `track_invocation_id` to `true` only when invocations run one at a time, so not on Lambda Managed Instances. When it is `true`, do not share one instance between receivers.
 
@@ -36,4 +37,26 @@ receivers:
 
 service:
   extensions: [aws_lambda_logs_encoding]
+```
+
+### JSON logs
+
+A function can write its own JSON to stdout, for example `{"msg":"hello","userId":"user-123"}`. Set `fallback_json_encoder` to decode these logs with another encoding extension, such as the [JSON log encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/jsonlogencodingextension). It receives one JSON object at a time, so set its `array_mode` to `false`.
+
+The default layer does not include the JSON log encoding extension. Use a [custom build](../../../README.md#build-tags) with the `lambdacomponents.extension.jsonlogencoding` build tag to add it.
+
+```yaml
+extensions:
+  json_log_encoding:
+    array_mode: false
+  aws_lambda_logs_encoding:
+    fallback_json_encoder: json_log_encoding
+    track_invocation_id: true
+
+receivers:
+  telemetryapi:
+    encoding: aws_lambda_logs_encoding
+
+service:
+  extensions: [json_log_encoding, aws_lambda_logs_encoding]
 ```
