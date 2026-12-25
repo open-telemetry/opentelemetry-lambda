@@ -136,7 +136,7 @@ func (r *telemetryAPIReceiver) Start(ctx context.Context, host component.Host) e
 
 	if r.exportInterval > 0 {
 		r.wg.Add(1)
-		go r.startMetricsExporter()
+		go r.startMetricsExporter() //nolint:gosec // G118: the exporter outlives Start
 	}
 
 	telemetryClient := telemetryapi.NewClient(r.logger)
