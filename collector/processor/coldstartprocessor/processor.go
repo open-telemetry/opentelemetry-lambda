@@ -23,21 +23,19 @@ import (
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/processorhelper"
 	semconvlegacy "go.opentelemetry.io/otel/semconv/v1.18.0"
+	semconv140 "go.opentelemetry.io/otel/semconv/v1.40.0"
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.uber.org/zap"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 )
 
-// faasInvocationIDLegacyKey is the name that faas.invocation.id replaced. The semconv version in
-// use only defines the current name, so the legacy one is kept as a literal.
-const faasInvocationIDLegacyKey = "faas.invocation_id"
-
 // faasInvocationID reports the invocation identifier of an execution span.
 //
 // The attribute has had three names, and instrumentations in the wild use all of them:
 //   - faas.invocation.id (current)
-//   - faas.invocation_id (legacy, ignored when the ignoreLegacyInvocation feature gate is enabled)
+//   - faas.invocation_id (legacy, ignored when the ignoreLegacyInvocation feature gate is enabled;
+//     taken from semconv v1.40.0, the version used before the rename)
 //   - faas.execution (legacy, ignored when the ignoreLegacyExecution feature gate is enabled;
 //     still set by older Node.js instrumentation)
 func faasInvocationID(span ptrace.Span) (pcommon.Value, bool) {
@@ -46,7 +44,7 @@ func faasInvocationID(span ptrace.Span) (pcommon.Value, bool) {
 		return v, true
 	}
 	if !metadata.ProcessorColdstartIgnoreLegacyInvocationFeatureGate.IsEnabled() {
-		if v, ok := attrs.Get(faasInvocationIDLegacyKey); ok {
+		if v, ok := attrs.Get(string(semconv140.FaaSInvocationIDKey)); ok {
 			return v, true
 		}
 	}
