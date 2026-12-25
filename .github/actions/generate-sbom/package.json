@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "@cdxgen/cdxgen": "13.11.0"
+  }
+}

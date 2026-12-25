@@ -70,7 +70,7 @@ jobs:
     uses: $/.github/workflows/github-release.yml
     with:
       working-directory: ${{ inputs.working-directory }}
-      artifact-path: ${{ needs.build.outputs.artifact-name }}
+      artifact-prefix: ${{ needs.build.outputs.layer-name }}-layer
       dry-run: ${{ inputs.dry-run }}
 
   publish:

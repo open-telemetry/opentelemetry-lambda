@@ -83,3 +83,17 @@ jobs:
         with:
           name: ${{ steps.manifest.outputs.artifact-name }}
           path: ${{ steps.build-language.outputs.artifact-path }}
+
+      - uses: $/.github/actions/generate-sbom
+        id: sbom
+        if: inputs.upload-artifact && steps.build-language.outcome == 'success'
+        with:
+          path: ${{ steps.build-language.outputs.artifact-path }}
+          working-directory: ${{ inputs.working-directory }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.sbom.outcome == 'success'
+        with:
+          name: ${{ steps.sbom.outputs.artifact-name }}
+          path: ${{ steps.sbom.outputs.artifact-path }}
+          if-no-files-found: error
