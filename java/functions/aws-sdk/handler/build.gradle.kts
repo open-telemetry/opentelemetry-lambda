@@ -24,7 +24,7 @@ dependencyLocking {
 dependencies {
     implementation(platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha"))
     implementation(platform("org.apache.logging.log4j:log4j-bom:2.26.1"))
-    implementation(platform("software.amazon.awssdk:bom:2.61.1"))
+    implementation(platform("software.amazon.awssdk:bom:2.61.4"))
 
     implementation("io.opentelemetry:opentelemetry-api")
     implementation("com.amazonaws:aws-lambda-java-core:1.4.1")
