@@ -4,11 +4,14 @@ on:
   pull_request:
     branches: [main]
     types: [closed]
+    paths:
+      - 'python/distros/*/.github/latest-release.yml'
+      - 'ruby/distros/*/.github/latest-release.yml'
 
 permissions: {}
 
 concurrency:
-  group: release-publish-${{ github.head_ref }}
+  group: release-publish-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
@@ -19,154 +22,90 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'release')
     runs-on: ubuntu-26.04
     permissions:
-      contents: write # Required to read draft releases
+      actions: read
+      contents: write # Required to see drafts
+      pull-requests: read
     outputs:
-      tag: ${{ steps.plan.outputs.tag }}
-      version: ${{ steps.plan.outputs.version }}
-      release-id: ${{ steps.plan.outputs.release-id }}
       directory: ${{ steps.plan.outputs.directory }}
-      artifact: ${{ steps.manifest.outputs.artifact-name }}
-      layer: ${{ steps.manifest.outputs.layer-name }}
-      component: ${{ steps.manifest.outputs.component-version }}
-      runtimes: ${{ steps.manifest.outputs.runtimes }}
-      digest: ${{ steps.download.outputs.digest }}
+      tag: ${{ steps.plan.outputs.tag }}
+      asset-id: ${{ steps.plan.outputs.asset-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Identify the draft from the release branch
+      - name: Identify the release from the changed metadata
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
-          if [[ ! $GITHUB_HEAD_REF =~ ^release/layer-(python|ruby)/([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
-            echo "::error::Expected release/layer-python/X.Y.Z or release/layer-ruby/X.Y.Z"
+          file=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" |
+            jq -ser '[.[][] | .filename | select(test("^(python|ruby)/distros/[a-zA-Z0-9._-]+/[.]github/latest-release[.]yml$"))] |
+              if length == 1 then .[0] else error("Expected one latest-release.yml") end')
+          directory=${file%/.github/latest-release.yml}
+          tag=$(yq -er '.tag' "$file")
+          run_id=$(yq -er '.run-id' "$file")
+          prefix=$(yq -er '.tag-prefix' "$directory/release-drafter.yml")
+          if [[ "$tag" != "$prefix"* || ! "$run_id" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid release tag or run ID in $file"
             exit 1
           fi
-          tag=${GITHUB_HEAD_REF#release/}
-          # The release-by-tag endpoint excludes drafts.
-          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-            jq -se --arg tag "$tag" '[.[][] | select(.tag_name == $tag)] |
-              if length == 1 and .[0].draft then .[0].id else error("Expected one draft for " + $tag) end')
+          git check-ref-format "refs/tags/$tag"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -e '
+            .path == ".github/workflows/ci-distro.yml" and .event == "workflow_dispatch"
+            and .head_branch == "main" and .conclusion == "success"'
+          # Each language draft has one layer ZIP. Ignore other assets such as SBOMs.
+          gh release view "$tag" --json isDraft,assets |
+            jq -er 'select(.isDraft) | [.assets[] | select(.name | test("^[a-zA-Z0-9_-]+-layer[.]zip$"))] |
+              if length != 1 then error("Expected one layer ZIP on the draft") else
+                .[0] | "artifact=\(.name)\nasset-id=\(.id)\ndigest=\(.digest)"
+              end' >> "$GITHUB_OUTPUT"
           {
+            echo "directory=$directory"
             echo "tag=$tag"
-            echo "version=${BASH_REMATCH[2]}"
-            echo "directory=${BASH_REMATCH[1]}/distros/otel"
-            echo "release-id=$id"
+            echo "run-id=$run_id"
           } >> "$GITHUB_OUTPUT"
 
-      - uses: $/.github/actions/load-manifest
-        id: manifest
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          manifest-path: ${{ steps.plan.outputs.directory }}/manifest.yaml
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.plan.outputs.run-id }}
+          name: ${{ steps.plan.outputs.artifact }}
+          path: ${{ runner.temp }}/layer
 
-      - name: Download and verify the draft layer
-        id: download
+      - name: Verify the ZIP matches the draft
         env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.plan.outputs.release-id }}
-          ARTIFACT: ${{ steps.manifest.outputs.artifact-name }}
+          ARTIFACT: ${{ steps.plan.outputs.artifact }}
+          DIGEST: ${{ steps.plan.outputs.digest }}
         shell: bash
         run: |
-          repo="repos/$GITHUB_REPOSITORY/releases"
-          asset=$(gh api "$repo/$RELEASE_ID" | jq -ce --arg name "$ARTIFACT" '.assets[] | select(.name == $name)')
-          digest=$(jq -er '.digest | capture("^sha256:(?<hash>[a-f0-9]{64})$").hash' <<< "$asset")
-          gh api -H 'Accept: application/octet-stream' "$repo/assets/$(jq -r .id <<< "$asset")" > "$ARTIFACT"
-          echo "$digest  $ARTIFACT" | sha256sum -c -
-          echo "digest=sha256:$digest" >> "$GITHUB_OUTPUT"
+          actual=$(sha256sum "$RUNNER_TEMP/layer/$ARTIFACT" | cut -d' ' -f1)
+          test "$DIGEST" = "sha256:$actual"
 
+      # E2E and regional publishing consume artifacts from the current run.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.manifest.outputs.artifact-name }}
-          path: ${{ steps.manifest.outputs.artifact-name }}
+          name: ${{ steps.plan.outputs.artifact }}
+          path: ${{ runner.temp }}/layer/${{ steps.plan.outputs.artifact }}
           if-no-files-found: error
 
-  e2e:
+  publish:
     needs: prepare
-    permissions:
-      contents: read
-      id-token: write
-    strategy:
-      fail-fast: false
-      matrix:
-        architecture: [amd64, arm64]
-    uses: $/.github/workflows/e2e-testing.yml
-    with:
-      architecture: ${{ matrix.architecture }}
-      working-directory: ${{ needs.prepare.outputs.directory }}
-      artifact-name: ${{ needs.prepare.outputs.artifact }}
-      use-existing-layer-artifact: true
-    secrets:
-      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
-
-  notes:
-    needs: [prepare, e2e]
     permissions:
       contents: write
       pull-requests: read
-    uses: $/.github/workflows/github-release.yml
+      id-token: write
+    uses: $/.github/workflows/ci-layer.yml
     with:
       working-directory: ${{ needs.prepare.outputs.directory }}
-      draft-id: ${{ needs.prepare.outputs.release-id }}
       draft-tag: ${{ needs.prepare.outputs.tag }}
-      draft-version: ${{ needs.prepare.outputs.version }}
+      upload-artifact: true
       dry-run: false
-
-  publish:
-    needs: [prepare, notes]
-    permissions:
-      contents: read
-      id-token: write
-    uses: $/.github/workflows/layer-publish.yml
-    strategy:
-      fail-fast: false
-      matrix:
-        aws_region:
-          - af-south-1
-          - ap-east-1
-          - ap-east-2
-          - ap-northeast-1
-          - ap-northeast-2
-          - ap-northeast-3
-          - ap-south-1
-          - ap-south-2
-          - ap-southeast-1
-          - ap-southeast-2
-          - ap-southeast-3
-          - ap-southeast-4
-          - ap-southeast-5
-          - ap-southeast-6
-          - ap-southeast-7
-          - ca-central-1
-          - ca-west-1
-          - eu-central-1
-          - eu-central-2
-          - eu-north-1
-          - eu-south-1
-          - eu-south-2
-          - eu-west-1
-          - eu-west-2
-          - eu-west-3
-          - il-central-1
-          - me-central-1
-          - me-south-1
-          - mx-central-1
-          - sa-east-1
-          - us-east-1
-          - us-east-2
-          - us-west-1
-          - us-west-2
-    with:
-      artifact-name: ${{ needs.prepare.outputs.artifact }}
-      layer-name: ${{ needs.prepare.outputs.layer }}
-      component-version: ${{ needs.prepare.outputs.component }}
-      runtimes: ${{ needs.prepare.outputs.runtimes }}
-      layer-version: ${{ needs.prepare.outputs.version }}
-      release-group: prod
-      aws_region: ${{ matrix.aws_region }}
+      publish: true
     secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
       OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN: ${{ secrets.OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN }}
       PROD_LAMBDA_ROLE_ARN: ${{ secrets.PROD_LAMBDA_ROLE_ARN }}
 
@@ -176,15 +115,18 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Publish the tested GitHub release
+      - name: Check the tested asset is still on the draft
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ needs.prepare.outputs.release-id }}
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          ARTIFACT: ${{ needs.prepare.outputs.artifact }}
-          DIGEST: ${{ needs.prepare.outputs.digest }}
+          ASSET_ID: ${{ needs.prepare.outputs.asset-id }}
+        shell: bash
         run: |
-          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-          gh api "$endpoint" | jq -e --arg tag "$TAG" --arg name "$ARTIFACT" --arg digest "$DIGEST" '
-            .draft and .tag_name == $tag and any(.assets[]; .name == $name and .digest == $digest)'
-          gh api --method PATCH "$endpoint" -F draft=false -f target_commitish="$GITHUB_SHA" --silent
+          gh release view "$TAG" --json isDraft,assets |
+            jq -e --arg id "$ASSET_ID" '.isDraft and any(.assets[]; (.id | tostring) == $id)'
+
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          draft: false

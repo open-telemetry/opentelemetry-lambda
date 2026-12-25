@@ -47,8 +47,12 @@ on:
       - main
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  # Serialize releases of the same distro without interrupting an active release.
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name }}-${{
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && !inputs.dry-run && inputs.distro ||
+      github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
@@ -61,10 +65,9 @@ jobs:
       working-directories: ${{ steps.calculate.outputs.working-directories }}
     steps:
       - name: Checkout repository
-        if: ${{ github.event_name != 'workflow_dispatch' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 1 || 0 }}
           persist-credentials: false
 
       - name: Find changed files
@@ -138,6 +141,44 @@ jobs:
       working-directory: ${{ matrix.working-directory }}
       upload-artifact: true
       collector-prebuilt: ${{ needs.build-collector.result == 'success' }}
-      dry-run: ${{ github.event_name != 'workflow_dispatch' || inputs.dry-run }}
+      dry-run: ${{ github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main' || inputs.dry-run }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
+
+  release-pr:
+    if: github.event_name == 'workflow_dispatch' && !inputs.dry-run && github.ref == 'refs/heads/main'
+    needs: [plan, build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write # Create the release label if it is missing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Record the draft and the run that built its layer
+        env:
+          # Manual dispatch selects exactly one distro.
+          DIRECTORY: ${{ fromJSON(needs.plan.outputs.working-directories)[0] }}
+          TAG: ${{ needs.build.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$TAG"
+          test -f "$DIRECTORY/manifest.yaml"
+          mkdir -p "$DIRECTORY/.github"
+          yq -n '.tag = strenv(TAG) | .run-id = strenv(GITHUB_RUN_ID)' > "$DIRECTORY/.github/latest-release.yml"
+          labels=$(gh label list --search release --json name --jq '.[].name')
+          if ! grep -Fxq release <<< "$labels"; then
+            gh label create release
+          fi
+
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: release/${{ needs.build.outputs.tag }}
+          title: Release ${{ needs.build.outputs.tag }}
+          commit-message: Release ${{ needs.build.outputs.tag }}
+          body: Merge to test and publish the layer from [this build](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+          labels: release
+          add-paths: ${{ fromJSON(needs.plan.outputs.working-directories)[0] }}/.github/latest-release.yml

@@ -7,6 +7,10 @@ on:
         description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel), or collector to build the collector layer for amd64 and arm64'
         required: true
         type: string
+      prebuilt:
+        description: 'Only load the manifest when the language layer is already uploaded to this run'
+        default: false
+        type: boolean
       upload-artifact:
         description: 'Whether to upload the built layer zip as a workflow artifact'
         required: false
@@ -71,14 +75,14 @@ jobs:
 
       - name: Build language layer
         id: build-language
-        if: ${{ !startsWith(inputs.working-directory, 'collector') }}
+        if: ${{ !inputs.prebuilt && !startsWith(inputs.working-directory, 'collector') }}
         uses: $/.github/actions/build-language-layer
         with:
           working-directory: ${{ inputs.working-directory }}
           artifact-name: ${{ steps.manifest.outputs.artifact-name }}
 
       - name: Upload layer artifact
-        if: ${{ !startsWith(inputs.working-directory, 'collector') && inputs.upload-artifact }}
+        if: ${{ steps.build-language.outcome == 'success' && inputs.upload-artifact }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.manifest.outputs.artifact-name }}
