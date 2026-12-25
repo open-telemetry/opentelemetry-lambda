@@ -14,3 +14,15 @@ status:
   distributions: [lambda]
   codeowners:
     active: [open-telemetry/lambda-extension-approvers]
+
+feature_gates:
+  - id: processor.coldstart.ignoreLegacyExecution
+    description: 'When enabled, the legacy faas.execution attribute is no longer used to identify Lambda execution spans.'
+    stage: alpha
+    from_version: 'v0.26.0'
+    reference_url: 'https://github.com/open-telemetry/opentelemetry-lambda/issues/2872'
+  - id: processor.coldstart.ignoreLegacyInvocation
+    description: 'When enabled, the legacy faas.invocation_id attribute is no longer used to identify Lambda execution spans; only faas.invocation.id is matched.'
+    stage: alpha
+    from_version: 'v0.26.0'
+    reference_url: 'https://github.com/open-telemetry/opentelemetry-lambda/issues/2872'
