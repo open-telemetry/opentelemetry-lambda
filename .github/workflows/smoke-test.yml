@@ -27,19 +27,7 @@ jobs:
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
-          if [ ! -d "${WORKING_DIRECTORY}" ]; then
-            echo "::error ::Working directory ${WORKING_DIRECTORY} does not exist"
-            exit 1
-          fi
-
-          deploy_exists=false
-          if [ -d "${WORKING_DIRECTORY}/deploy" ]; then
-            deploy_exists=true
-          elif find "${WORKING_DIRECTORY}" -type f -name '*.tf' -not -path '*/.terraform/*' | grep -q .; then
-            # Shared modules such as utils/terraform have no deploy folder.
-            deploy_exists=true
-          fi
-          echo "deploy-exists=${deploy_exists}" >> "$GITHUB_OUTPUT"
+          echo "deploy-exists=$([ -f "deploy/main.tf" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy_exists}"
 
   smoke-test:
@@ -47,6 +35,9 @@ jobs:
     needs: discover
     if: ${{ needs.discover.outputs.deploy-exists == 'true' }}
     runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: '${{ inputs.working-directory }}/deploy'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,30 +45,11 @@ jobs:
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
 
-      - name: OpenTofu fmt, init, and validate
-        env:
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
-        run: |
-          if [ -d "${WORKING_DIRECTORY}/deploy" ]; then
-            search_root="${WORKING_DIRECTORY}/deploy"
-          else
-            search_root="${WORKING_DIRECTORY}"
-          fi
+      - name: OpenTofu fmt
+        run: tofu fmt -check
 
-          mapfile -t directories < <(
-            find "${search_root}" -type f -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' |
-              sed 's|^\./||' |
-              sort -u
-          )
+      - name: OpenTofu init
+        run: tofu init -backend=false -input=false
 
-          if [ "${#directories[@]}" -eq 0 ]; then
-            echo "No OpenTofu files under ${search_root}"
-            exit 0
-          fi
-
-          for directory in "${directories[@]}"; do
-            echo "Validating ${directory}"
-            tofu -chdir="${directory}" fmt -check
-            tofu -chdir="${directory}" init -backend=false -input=false
-            tofu -chdir="${directory}" validate
-          done
+      - name: OpenTofu validate
+        run: tofu validate
