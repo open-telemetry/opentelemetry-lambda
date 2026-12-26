@@ -23,8 +23,10 @@ import (
 	"time"
 
 	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding"
+	"github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding/jsonlogencodingextension"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/extension"
+	"go.opentelemetry.io/collector/extension/extensioncapabilities"
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
@@ -49,23 +51,66 @@ const (
 	platformLogsDroppedLogFmt           = "LOGS_DROPPED DroppedRecords: %.0f DroppedBytes: %.0f Reason: %s"
 )
 
-var _ encoding.LogsUnmarshalerExtension = (*encodingExtension)(nil)
+var (
+	_ encoding.LogsUnmarshalerExtension = (*encodingExtension)(nil)
+	_ extensioncapabilities.Dependent   = (*encodingExtension)(nil)
+)
 
 type encodingExtension struct {
 	cfg                     *Config
 	logger                  *zap.Logger
+	fallbackJSONEncoder     plog.Unmarshaler
 	currentFaasInvocationID string
 	mu                      sync.Mutex
 }
 
-func newExtension(cfg *Config, settings extension.Settings) *encodingExtension {
-	return &encodingExtension{
+func newExtension(ctx context.Context, cfg *Config, settings extension.Settings) (*encodingExtension, error) {
+	e := &encodingExtension{
 		cfg:    cfg,
 		logger: settings.Logger,
 	}
+	if cfg.FallbackJSONEncoder != (component.ID{}) {
+		return e, nil
+	}
+
+	factory := jsonlogencodingextension.NewFactory()
+	ext, err := factory.Create(ctx, extension.Settings{
+		ID:                component.NewID(factory.Type()),
+		TelemetrySettings: settings.TelemetrySettings,
+		BuildInfo:         settings.BuildInfo,
+	}, &jsonlogencodingextension.Config{
+		Mode: jsonlogencodingextension.JSONEncodingModeBody,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to create the default JSON encoding extension: %w", err)
+	}
+	unmarshaler, ok := ext.(plog.Unmarshaler)
+	if !ok {
+		return nil, fmt.Errorf("extension %q is not a logs unmarshaler", factory.Type())
+	}
+	e.fallbackJSONEncoder = unmarshaler
+	return e, nil
 }
 
-func (*encodingExtension) Start(context.Context, component.Host) error {
+func (e *encodingExtension) Dependencies() []component.ID {
+	if e.cfg.FallbackJSONEncoder == (component.ID{}) {
+		return nil
+	}
+	return []component.ID{e.cfg.FallbackJSONEncoder}
+}
+
+func (e *encodingExtension) Start(_ context.Context, host component.Host) error {
+	if e.cfg.FallbackJSONEncoder == (component.ID{}) {
+		return nil
+	}
+	ext, ok := host.GetExtensions()[e.cfg.FallbackJSONEncoder]
+	if !ok {
+		return fmt.Errorf("unknown encoding extension %q", e.cfg.FallbackJSONEncoder)
+	}
+	e.fallbackJSONEncoder, ok = ext.(plog.Unmarshaler)
+	if !ok {
+		return fmt.Errorf("extension %q is not a logs unmarshaler", e.cfg.FallbackJSONEncoder)
+	}
 	return nil
 }
 
@@ -114,7 +159,6 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 	for _, el := range slice {
 		e.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
 		logRecord := plog.NewLogRecord()
-		logRecord.SetEventName("faas.invocation.update")
 		logRecord.Attributes().PutStr("type", el.Type)
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -123,7 +167,11 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
 			continue
 		}
-		if record, ok := el.Record.(map[string]any); ok {
+
+		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
+		record, isRecord := el.Record.(map[string]any)
+		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
+			logRecord.SetEventName("faas.invocation.update")
 			requestID := e.getRecordRequestID(record)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
@@ -132,66 +180,80 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				e.updateCurrentRequestID(requestID)
 			}
 
-			if requestID == "" {
-				requestID = e.getCurrentRequestID()
+			message := createPlatformMessage(requestID, el.Type, record)
+			if message != "" {
+				logRecord.Body().SetStr(message)
 			}
-
-			if requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
-			}
-
-			// in JSON format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
-			if timestamp, ok := record["timestamp"].(string); ok {
-				t, err := time.Parse(time.RFC3339, timestamp)
-				if err != nil {
-					errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
-					continue
-				}
-				logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
-			}
-			if level, ok := record["level"].(string); ok {
-				logRecord.SetSeverityNumber(severityTextToNumber(strings.ToUpper(level)))
-				logRecord.SetSeverityText(logRecord.SeverityNumber().String())
-			}
-
-			if strings.HasPrefix(el.Type, platformPrefix) {
-				message := createPlatformMessage(requestID, el.Type, record)
-				if message != "" {
-					logRecord.Body().SetStr(message)
-				}
-			} else if line, ok := record["message"].(string); ok {
-				logRecord.Body().SetStr(line)
-
-				for key, value := range record {
-					switch key {
-					case "level", "message", "requestId", "timestamp", "type":
-						continue
-					default:
-						attr, _ := logRecord.Attributes().GetOrPutEmpty(key)
-						if err := attr.FromRaw(value); err != nil {
-							logRecord.Attributes().Remove(key)
-							e.logger.Warn("Failed while converting field to attribute", zap.String("key", key), zap.Error(err))
-							continue
-						}
+		} else if jsonLog, ok := getJSONLog(el); ok {
+			if isRecord {
+				if timestamp, ok := record["timestamp"].(string); ok {
+					if t, err := time.Parse(time.RFC3339, timestamp); err == nil {
+						logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
 					}
 				}
-			}
-		} else {
-			if requestID := e.getCurrentRequestID(); requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+				if level, ok := record["level"].(string); ok {
+					logRecord.SetSeverityNumber(severityTextToNumber(strings.ToUpper(level)))
+					logRecord.SetSeverityText(logRecord.SeverityNumber().String())
+				}
 			}
 
-			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
-			if line, ok := el.Record.(string); ok {
-				logRecord.Body().SetStr(line)
+			if err := e.decodeJSONLog(jsonLog, logRecord.Body()); err != nil {
+				errs = multierr.Append(errs, err)
+				continue
 			}
+		} else if line, ok := el.Record.(string); ok {
+			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
+			logRecord.Body().SetStr(line)
 		}
+		currentRequestID := e.getCurrentRequestID()
+		if currentRequestID != "" {
+			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), currentRequestID)
+		}
+
 		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
 		if el.Type == platformRuntimeDone {
 			e.updateCurrentRequestID("")
 		}
 	}
 	return log, errs
+}
+
+func getJSONLog(el event) ([]byte, bool) {
+	if strings.HasPrefix(el.Type, platformPrefix) {
+		return nil, false
+	}
+	switch record := el.Record.(type) {
+	case map[string]any:
+		jsonLog, err := json.Marshal(record)
+		return jsonLog, err == nil
+	case string:
+		var object map[string]any
+		err := json.Unmarshal([]byte(record), &object)
+		return []byte(record), err == nil && object != nil
+	default:
+		return nil, false
+	}
+}
+
+func (e *encodingExtension) decodeJSONLog(jsonLog []byte, body pcommon.Value) error {
+	logs, err := e.fallbackJSONEncoder.UnmarshalLogs(jsonLog)
+	if err != nil {
+		return fmt.Errorf("failed to decode JSON log: %w", err)
+	}
+	bodies := pcommon.NewSlice()
+	for _, resourceLogs := range logs.ResourceLogs().All() {
+		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
+			for _, logRecord := range scopeLogs.LogRecords().All() {
+				logRecord.Body().MoveTo(bodies.AppendEmpty())
+			}
+		}
+	}
+	if bodies.Len() == 1 {
+		bodies.At(0).MoveTo(body)
+	} else if bodies.Len() > 1 {
+		bodies.MoveAndAppendTo(body.SetEmptySlice())
+	}
+	return nil
 }
 
 func createPlatformMessage(requestID, eventType string, record map[string]any) string {

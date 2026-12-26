@@ -19,9 +19,10 @@ The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) c
 
 ## Configuration
 
-| Field                 | Default | Description                                                                             |
-|-----------------------|---------|-----------------------------------------------------------------------------------------|
-| `track_invocation_id` | false   | Use the request ID of the last `platform.start` event for events that do not carry one. |
+| Field                   | Default | Description                                                                                                                              |
+|-------------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `fallback_json_encoder` |         | Component ID of the encoding extension that decodes JSON logs. If not set, the extension creates the JSON log encoding extension itself. |
+| `track_invocation_id`   | false   | Use the request ID of the last `platform.start` event for events that do not carry one.                                                  |
 
 Set `track_invocation_id` to `true` only when invocations run one at a time, so not on Lambda Managed Instances. When it is `true`, do not share one instance between receivers.
 
@@ -36,4 +37,29 @@ receivers:
 
 service:
   extensions: [aws_lambda_logs_encoding]
+```
+
+### JSON logs
+
+Every function or extension log that is a JSON object, for example `{"msg":"hello","userId":"user-123"}`, is decoded with the [JSON log encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/jsonlogencodingextension), and the whole object becomes the body of the log. This includes logs in the AWS Lambda JSON format and text logs whose whole text is a JSON object. Platform events are not decoded this way.
+
+When Lambda sends the log as a JSON object, its `level`, `requestId` and `timestamp` fields also set the severity, the invocation ID and the time of the log.
+
+Set `fallback_json_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. Only the body of the decoded log is used. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.
+
+```yaml
+extensions:
+  json_log_encoding:
+    array_mode: false
+    parse_ints: true
+  aws_lambda_logs_encoding:
+    fallback_json_encoder: json_log_encoding
+    track_invocation_id: true
+
+receivers:
+  telemetryapi:
+    encoding: aws_lambda_logs_encoding
+
+service:
+  extensions: [json_log_encoding, aws_lambda_logs_encoding]
 ```
