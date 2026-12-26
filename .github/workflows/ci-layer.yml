@@ -61,9 +61,15 @@ jobs:
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
 
+  smoke-test:
+    name: Smoke test
+    uses: $/.github/workflows/smoke-test.yml
+    with:
+      working-directory: ${{ inputs.working-directory }}
+
   release:
     name: GitHub release
-    needs: [build, e2e]
+    needs: [build, e2e, smoke-test]
     permissions:
       contents: write
       pull-requests: read

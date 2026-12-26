@@ -1,0 +1,70 @@
+name: "Smoke Test"
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: 'Function, layer, or stack directory whose Terraform files should be validated (e.g., python/functions/sample)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    name: Discover Terraform
+    runs-on: ubuntu-26.04
+    outputs:
+      directories: ${{ steps.discover.outputs.directories }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: discover
+        name: Find Terraform roots
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          if [ ! -d "${WORKING_DIRECTORY}" ]; then
+            echo "::error ::Working directory ${WORKING_DIRECTORY} does not exist"
+            exit 1
+          fi
+
+          directories="$(
+            find "${WORKING_DIRECTORY}" -type f -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' |
+              sed 's|^\./||' |
+              sort -u |
+              jq -Rsc 'split("\n") | map(select(length > 0))'
+          )"
+          echo "directories=${directories}" >> "$GITHUB_OUTPUT"
+          echo "Terraform roots under ${WORKING_DIRECTORY}: ${directories}"
+
+  terraform:
+    name: Terraform [${{ matrix.directory }}]
+    needs: discover
+    if: ${{ needs.discover.outputs.directories != '[]' }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: ${{ fromJson(needs.discover.outputs.directories) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+
+      - name: Terraform fmt
+        run: terraform fmt -check
+
+      - name: Terraform init
+        run: terraform init -backend=false -input=false
+
+      - name: Terraform validate
+        run: terraform validate

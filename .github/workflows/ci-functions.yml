@@ -1,0 +1,82 @@
+name: "Functions CI"
+
+on:
+  push:
+    paths:
+      - '**/functions/**'
+      - '**/sample-apps/**'
+      - 'functions/**'
+      - 'stacks/**'
+      - 'utils/terraform/**'
+      - '.github/workflows/ci-functions.yml'
+      - '.github/workflows/smoke-test.yml'
+    branches:
+      - main
+  pull_request:
+    paths:
+      - '**/functions/**'
+      - '**/sample-apps/**'
+      - 'functions/**'
+      - 'stacks/**'
+      - 'utils/terraform/**'
+      - '.github/workflows/ci-functions.yml'
+      - '.github/workflows/smoke-test.yml'
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: Analyse
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.analyse.outputs.working-directories }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: analyse
+        name: Find function directories
+        run: |
+          # Current layout is language/functions/name and language/sample-apps/name.
+          # Also accept the target functions/name and stacks/name layout from
+          # https://github.com/open-telemetry/opentelemetry-lambda/issues/3048
+          working_directories="$(
+            find . -mindepth 2 -maxdepth 3 -type d \( \
+              -path './functions/*' -o \
+              -path './*/functions/*' -o \
+              -path './*/sample-apps/*' -o \
+              -path './stacks/*' -o \
+              -path './*/stacks/*' \
+            \) |
+              sed 's|^\./||' |
+              sort -u |
+              jq -Rsc 'split("\n") | map(select(length > 0))'
+          )"
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+          echo "Function working directories: ${working_directories}"
+
+  smoke-test:
+    name: Smoke test [${{ matrix.working-directory }}]
+    needs: analyse
+    if: ${{ needs.analyse.outputs.working-directories != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        working-directory: ${{ fromJson(needs.analyse.outputs.working-directories) }}
+    uses: $/.github/workflows/smoke-test.yml
+    with:
+      working-directory: ${{ matrix.working-directory }}
+
+  smoke-test-shared-modules:
+    name: Smoke test [utils/terraform]
+    uses: $/.github/workflows/smoke-test.yml
+    with:
+      working-directory: utils/terraform
