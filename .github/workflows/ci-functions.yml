@@ -4,9 +4,6 @@ on:
   push:
     paths:
       - '**/functions/**'
-      - '**/sample-apps/**'
-      - 'functions/**'
-      - 'stacks/**'
       - 'utils/terraform/**'
       - '.github/workflows/ci-functions.yml'
       - '.github/workflows/smoke-test.yml'
@@ -15,9 +12,6 @@ on:
   pull_request:
     paths:
       - '**/functions/**'
-      - '**/sample-apps/**'
-      - 'functions/**'
-      - 'stacks/**'
       - 'utils/terraform/**'
       - '.github/workflows/ci-functions.yml'
       - '.github/workflows/smoke-test.yml'
