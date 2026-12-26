@@ -14,7 +14,7 @@ Resources:
       BuildMethod: python-uv
     Properties:
       Handler: lambda_function.lambda_handler
-      Runtime: python3.10
+      Runtime: python3.14
       CodeUri: ../handler
       Description: Build OTel Python Lambda Sample from scratch
       MemorySize: 512
@@ -26,10 +26,10 @@ Resources:
         - AmazonS3FullAccess
       Environment:
         Variables:
-          AWS_LAMBDA_EXEC_WRAPPER: /opt/python/otel-handler
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler
       Tracing: Active
       Layers:
-        - !Ref OTelLayer
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-python-0_23_0:1'
       Events:
         getEndpoint:
           Type: Api
@@ -37,17 +37,3 @@ Resources:
             RestApiId: !Ref api
             Path: /
             Method: GET
-  OTelLayer:
-    Type: AWS::Serverless::LayerVersion
-    Properties:
-      LayerName: opentelemetry-python
-      Description: Opentelemetry Python layer
-      ContentUri: ../otel
-      CompatibleRuntimes:
-        - python3.10
-        - python3.11
-        - python3.12
-        - python3.13
-        - python3.14
-    Metadata:
-      BuildMethod: makefile

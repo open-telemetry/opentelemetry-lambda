@@ -1,6 +1,20 @@
 name: "Distro CI"
 
 on:
+  workflow_dispatch:
+    inputs:
+      distro:
+        description: 'Distro to build and release'
+        required: true
+        type: choice
+        options:
+          - 'python | otel'
+          - 'ruby | otel'
+      dry-run:
+        description: 'Do not make changes to releases or published assets'
+        required: false
+        default: true
+        type: boolean
   push:
     paths:
       - 'integration-tests/**'
@@ -8,6 +22,7 @@ on:
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
       - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/smoke-test.yml'
       - '.github/workflows/github-release.yml'
       - '.github/workflows/distro-build.yml'
       - '.github/workflows/e2e-testing.yml'
@@ -23,6 +38,7 @@ on:
       - 'ruby/distros/**'
       - '.github/workflows/ci-distro.yml'
       - '.github/workflows/ci-layer.yml'
+      - '.github/workflows/smoke-test.yml'
       - '.github/workflows/github-release.yml'
       - '.github/workflows/distro-build.yml'
       - '.github/workflows/e2e-testing.yml'
@@ -33,16 +49,80 @@ on:
       - main
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  # Serialize releases of the same distro without interrupting an active release.
+  group: >-
+    ${{ github.workflow }}-${{ github.event_name }}-${{
+      github.event_name == 'workflow_dispatch' && !inputs.dry-run && inputs.distro ||
+      github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.calculate.outputs.working-directories }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 1 || 0 }}
+          persist-credentials: false
+
+      - name: Find changed files
+        id: analyse
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files_yaml: |
+            distros:
+              - 'python/distros/**'
+              - 'ruby/distros/**'
+            shared:
+              - 'integration-tests/**'
+              - '.github/**'
+          dir_names: true
+          dir_names_max_depth: 3
+          json: true
+          escape_json: false
+
+      - id: calculate
+        name: Find distros to build
+        env:
+          DISTRO: ${{ inputs.distro || '' }}
+          CHANGED: ${{ steps.analyse.outputs.distros_all_modified_files }}
+          SHARED_CHANGED: ${{ steps.analyse.outputs.shared_any_modified }}
+        run: |
+          candidates=()
+
+          if [ -n "${DISTRO}" ]; then
+            # Manually selected distro.
+            candidates=("${DISTRO// | //distros/}")
+          elif [ "${SHARED_CHANGED}" = "true" ]; then
+            # Shared changes affect every distro.
+            candidates=(python/distros/* ruby/distros/*)
+          elif [ -n "${CHANGED}" ]; then
+            mapfile -t candidates < <(jq -r '.[]' <<< "${CHANGED}")
+          fi
+
+          working_directories='[]'
+          for dir in "${candidates[@]}"; do
+            # Skips removed distros and files that sit directly in distros/.
+            if [ -f "${dir}/manifest.yaml" ]; then
+              working_directories="$(jq -c --arg dir "${dir}" '. + [$dir]' <<< "${working_directories}")"
+            fi
+          done
+
+          echo "working-directories=$(jq -c 'unique' <<< "${working_directories}")" >> "$GITHUB_OUTPUT"
+
   build-collector:
     if: ${{ github.event.pull_request.head.repo.fork == false }}
     name: Pre-build
+    permissions:
+      contents: write
     uses: $/.github/workflows/distro-build.yml
     with:
       working-directory: collector
@@ -50,22 +130,21 @@ jobs:
 
   build:
     name: ${{ matrix.working-directory }}
-    needs: build-collector
-    if: ${{ always() && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
+    needs: [plan, build-collector]
+    if: ${{ always() && needs.plan.result == 'success' && needs.plan.outputs.working-directories != '[]' && (needs.build-collector.result == 'success' || needs.build-collector.result == 'skipped') }}
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write # Open the release PR on manual non-dry runs
       id-token: write
     strategy:
       fail-fast: false
       matrix:
-        working-directory:
-          - python/distros/otel
-          - ruby/distros/otel
+        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
     uses: $/.github/workflows/ci-layer.yml
     with:
       working-directory: ${{ matrix.working-directory }}
       upload-artifact: true
       collector-prebuilt: ${{ needs.build-collector.result == 'success' }}
+      dry-run: ${{ github.event_name != 'workflow_dispatch' || inputs.dry-run }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}

@@ -102,6 +102,11 @@ autolabeler:
       - collector/extension/awslambdaextension/**
 
   - labels:
+      - extension/encoding/awslambdalogs
+    files:
+      - collector/extension/encoding/awslambdalogsencodingextension/**
+
+  - labels:
       - processor/cold_start
     files:
       - collector/processor/coldstartprocessor/**

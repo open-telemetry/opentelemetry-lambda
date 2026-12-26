@@ -14,8 +14,11 @@ else
     exit 2
 fi
 
+script_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+cd "$script_dir"
+
 mkdir -p build/dotnet
-dotnet publish \
+dotnet publish handler/AwsSdkSample.csproj \
     --output "./build/dotnet" \
     --configuration "Release" \
     --framework "net8.0" /p:GenerateRuntimeConfigurationFiles=true \

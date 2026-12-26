@@ -1,0 +1,16 @@
+display_name: AWS Lambda Extensions API
+type: extensionapi
+description: |
+  This package provides a client for registering with, receiving events from, and reporting errors to the AWS Lambda
+  Extensions API.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: pkg
+  stability:
+    development: [extension]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]

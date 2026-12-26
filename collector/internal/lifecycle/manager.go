@@ -27,8 +27,8 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/extensionapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 )
 
 type collectorWrapper interface {

@@ -30,8 +30,8 @@ import (
 	"go.uber.org/zap/zaptest"
 	"go.uber.org/zap/zaptest/observer"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/extensionapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 )
 
 const startupCompleteMsg = "OpenTelemetry Lambda extension startup complete"
