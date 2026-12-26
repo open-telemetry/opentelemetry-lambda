@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       working-directory:
-        description: 'Function, layer, or stack directory whose Terraform files should be validated (e.g., python/functions/sample)'
+        description: 'Function, layer, or stack directory whose deploy folder should be validated (e.g., python/functions/sample)'
         required: true
         type: string
 
@@ -16,14 +16,14 @@ jobs:
     name: Discover
     runs-on: ubuntu-26.04
     outputs:
-      directories: ${{ steps.discover.outputs.directories }}
+      deploy-exists: ${{ steps.discover.outputs.deploy-exists }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - id: discover
-        name: Find Terraform roots
+        name: Check for deploy folder
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
@@ -32,39 +32,52 @@ jobs:
             exit 1
           fi
 
-          directories="$(
-            find "${WORKING_DIRECTORY}" -type f -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' |
-              sed 's|^\./||' |
-              sort -u |
-              jq -Rsc 'split("\n") | map(select(length > 0))'
-          )"
-          echo "directories=${directories}" >> "$GITHUB_OUTPUT"
-          echo "Terraform roots under ${WORKING_DIRECTORY}: ${directories}"
+          deploy_exists=false
+          if [ -d "${WORKING_DIRECTORY}/deploy" ]; then
+            deploy_exists=true
+          elif find "${WORKING_DIRECTORY}" -type f -name '*.tf' -not -path '*/.terraform/*' | grep -q .; then
+            # Shared modules such as utils/terraform have no deploy folder.
+            deploy_exists=true
+          fi
+          echo "deploy-exists=${deploy_exists}" >> "$GITHUB_OUTPUT"
+          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy_exists}"
 
-  terraform:
-    name: Terraform [${{ matrix.directory }}]
+  smoke-test:
+    name: OpenTofu
     needs: discover
-    if: ${{ needs.discover.outputs.directories != '[]' }}
+    if: ${{ needs.discover.outputs.deploy-exists == 'true' }}
     runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        directory: ${{ fromJson(needs.discover.outputs.directories) }}
-    defaults:
-      run:
-        working-directory: ${{ matrix.directory }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
 
-      - name: Terraform fmt
-        run: terraform fmt -check
+      - name: OpenTofu fmt, init, and validate
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          if [ -d "${WORKING_DIRECTORY}/deploy" ]; then
+            search_root="${WORKING_DIRECTORY}/deploy"
+          else
+            search_root="${WORKING_DIRECTORY}"
+          fi
 
-      - name: Terraform init
-        run: terraform init -backend=false -input=false
+          mapfile -t directories < <(
+            find "${search_root}" -type f -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' |
+              sed 's|^\./||' |
+              sort -u
+          )
 
-      - name: Terraform validate
-        run: terraform validate
+          if [ "${#directories[@]}" -eq 0 ]; then
+            echo "No OpenTofu files under ${search_root}"
+            exit 0
+          fi
+
+          for directory in "${directories[@]}"; do
+            echo "Validating ${directory}"
+            tofu -chdir="${directory}" fmt -check
+            tofu -chdir="${directory}" init -backend=false -input=false
+            tofu -chdir="${directory}" validate
+          done

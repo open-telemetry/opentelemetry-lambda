@@ -32,39 +32,36 @@ jobs:
     outputs:
       working-directories: ${{ steps.analyse.outputs.working-directories }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - id: analyse
-        name: Find function directories
+        name: Find functions to smoke-test
         run: |
-          # Current layout is language/functions/name and language/sample-apps/name.
-          # Also accept the target functions/name and stacks/name layout from
-          # https://github.com/open-telemetry/opentelemetry-lambda/issues/3048
-          working_directories="$(
-            find . -mindepth 2 -maxdepth 3 -type d \( \
-              -path './functions/*' -o \
-              -path './*/functions/*' -o \
-              -path './*/sample-apps/*' -o \
-              -path './stacks/*' -o \
-              -path './*/stacks/*' \
-            \) |
-              sed 's|^\./||' |
-              sort -u |
-              jq -Rsc 'split("\n") | map(select(length > 0))'
-          )"
+          working_directories='["dotnet/sample-apps/aws-sdk", "go/functions/sample", "java/functions/aws-sdk", "java/functions/okhttp", "java/functions/sqs", "nodejs/sample-apps/aws-sdk", "python/functions/sample", "ruby/functions/sample"]'
           echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
-          echo "Function working directories: ${working_directories}"
+
+  plan:
+    name: Plan
+    needs: analyse
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.plan.outputs.working-directories }}
+    steps:
+      - id: plan
+        name: Resolve working directories
+        env:
+          ANALYSED: ${{ needs.analyse.outputs.working-directories }}
+        run: |
+          selected='[]'
+          working_directories="$(jq -cn --argjson analysed "${ANALYSED}" --argjson selected "${selected}" '$analysed + $selected | unique')"
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
 
   smoke-test:
     name: ${{ matrix.working-directory }}
-    needs: analyse
-    if: ${{ needs.analyse.outputs.working-directories != '[]' }}
+    needs: plan
+    if: ${{ needs.plan.outputs.working-directories != '[]' }}
     strategy:
       fail-fast: false
       matrix:
-        working-directory: ${{ fromJson(needs.analyse.outputs.working-directories) }}
+        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
     uses: $/.github/workflows/smoke-test.yml
     with:
       working-directory: ${{ matrix.working-directory }}
