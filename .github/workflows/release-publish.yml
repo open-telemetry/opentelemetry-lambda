@@ -1,0 +1,91 @@
+name: Publish merged Lambda layer release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+    paths:
+      - 'python/distros/*/.github/latest-release.yml'
+      - 'ruby/distros/*/.github/latest-release.yml'
+
+permissions: {}
+
+concurrency:
+  group: release-publish-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'release')
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      directory: ${{ steps.plan.outputs.directory }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        id: changes
+        with:
+          use_rest_api: true
+          files: |
+            python/distros/*/.github/latest-release.yml
+            ruby/distros/*/.github/latest-release.yml
+
+      - name: Read the changed release metadata
+        id: plan
+        env:
+          FILE: ${{ steps.changes.outputs.all_changed_files }}
+          COUNT: ${{ steps.changes.outputs.all_changed_files_count }}
+        run: |
+          if [[ "$COUNT" != 1 ]]; then
+            echo "::error::Expected one changed latest-release.yml"
+            exit 1
+          fi
+          directory=${FILE%/.github/latest-release.yml}
+          tag=$(yq -er '.tag' "$FILE")
+          prefix=$(yq -er '.tag-prefix' "$directory/release-drafter.yml")
+          if [[ "$tag" != "$prefix"* ]]; then
+            echo "::error::Release tag does not match $directory"
+            exit 1
+          fi
+          git check-ref-format "refs/tags/$tag"
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: prepare
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    uses: $/.github/workflows/ci-layer.yml
+    with:
+      working-directory: ${{ needs.prepare.outputs.directory }}
+      draft-tag: ${{ needs.prepare.outputs.tag }}
+      upload-artifact: true
+      dry-run: false
+      publish: true
+    secrets:
+      INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
+      OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN: ${{ secrets.OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN }}
+      PROD_LAMBDA_ROLE_ARN: ${{ secrets.PROD_LAMBDA_ROLE_ARN }}
+
+  finalize:
+    needs: [prepare, publish]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          draft: false

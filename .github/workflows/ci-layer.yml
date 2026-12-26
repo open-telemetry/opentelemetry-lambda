@@ -8,6 +8,13 @@ on:
         required: false
         default: true
         type: boolean
+      publish:
+        description: 'Publish the tested layer to AWS'
+        default: false
+        type: boolean
+      draft-tag:
+        description: 'Download the layer from this draft instead of building it'
+        type: string
       working-directory:
         description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel)'
         required: true
@@ -36,10 +43,13 @@ permissions:
 jobs:
   build:
     name: Build
+    permissions:
+      contents: write # Required to download draft releases
     uses: $/.github/workflows/distro-build.yml
     with:
       working-directory: ${{ inputs.working-directory }}
       upload-artifact: ${{ inputs.upload-artifact }}
+      draft-tag: ${{ inputs.draft-tag }}
 
   e2e:
     name: E2E [${{ matrix.architecture }}]
@@ -66,17 +76,19 @@ jobs:
     needs: [build, e2e]
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write
     uses: $/.github/workflows/github-release.yml
     with:
       working-directory: ${{ inputs.working-directory }}
       artifact-path: ${{ needs.build.outputs.artifact-name }}
       dry-run: ${{ inputs.dry-run }}
+      tag: ${{ inputs.draft-tag }}
+      update-assets: ${{ inputs.draft-tag == '' }}
 
   publish:
     name: Publish [${{ matrix.aws_region }}]
     needs: [build, e2e, release]
-    if: ${{ !inputs.dry-run && startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ !inputs.dry-run && inputs.publish }}
     permissions:
       contents: read
       id-token: write
@@ -124,6 +136,7 @@ jobs:
       layer-name: ${{ needs.build.outputs.layer-name }}
       component-version: ${{ needs.build.outputs.component-version }}
       runtimes: ${{ needs.build.outputs.runtimes }}
+      layer-version: ${{ inputs.draft-tag && needs.release.outputs.version || '' }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}
     secrets:

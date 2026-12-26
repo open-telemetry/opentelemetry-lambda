@@ -63,7 +63,7 @@ jobs:
   create-release:
     permissions:
       contents: write
-      pull-requests: read # release drafter reads merged pull requests
+      pull-requests: write # Required by the shared GitHub release workflow
     needs: [build-layer, integration-test]
     uses: $/.github/workflows/github-release.yml
     with:
