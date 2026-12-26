@@ -27,7 +27,16 @@ jobs:
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
-          echo "deploy-exists=$([ -f "deploy/main.tf" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          if [ ! -d "${WORKING_DIRECTORY}" ]; then
+            echo "::error ::Working directory ${WORKING_DIRECTORY} does not exist"
+            exit 1
+          fi
+
+          deploy_exists=false
+          if [ -d "${WORKING_DIRECTORY}/deploy" ]; then
+            deploy_exists=true
+          fi
+          echo "deploy-exists=${deploy_exists}" >> "$GITHUB_OUTPUT"
           echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy_exists}"
 
   smoke-test:
@@ -37,7 +46,7 @@ jobs:
     runs-on: ubuntu-26.04
     defaults:
       run:
-        working-directory: '${{ inputs.working-directory }}/deploy'
+        working-directory: ${{ inputs.working-directory }}/deploy
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,11 +54,21 @@ jobs:
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
 
-      - name: OpenTofu fmt
-        run: tofu fmt -check
+      - name: OpenTofu fmt, init, and validate
+        run: |
+          mapfile -t directories < <(
+            find . -type f -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' |
+              sort -u
+          )
 
-      - name: OpenTofu init
-        run: tofu init -backend=false -input=false
+          if [ "${#directories[@]}" -eq 0 ]; then
+            echo "No OpenTofu files under $(pwd)"
+            exit 0
+          fi
 
-      - name: OpenTofu validate
-        run: tofu validate
+          for directory in "${directories[@]}"; do
+            echo "Validating ${directory}"
+            tofu -chdir="${directory}" fmt -check
+            tofu -chdir="${directory}" init -backend=false -input=false
+            tofu -chdir="${directory}" validate
+          done
