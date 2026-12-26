@@ -15,6 +15,7 @@ io.opentelemetry.contrib:opentelemetry-aws-xray-propagator:1.62.1-alpha=runtimeC
 io.opentelemetry.instrumentation:opentelemetry-aws-lambda-core-1.0:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
 io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-3.11:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
 io.opentelemetry.instrumentation:opentelemetry-aws-lambda-events-common-2.2:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
+io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2-autoconfigure:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
 io.opentelemetry.instrumentation:opentelemetry-aws-sdk-2.2:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
 io.opentelemetry.instrumentation:opentelemetry-instrumentation-api-incubator:2.34.0-alpha=runtimeClasspath,testRuntimeClasspath
 io.opentelemetry.instrumentation:opentelemetry-instrumentation-api:2.34.0=runtimeClasspath,testRuntimeClasspath
