@@ -58,6 +58,10 @@ jobs:
             exit 1
           fi
           git check-ref-format "refs/tags/$tag"
+          if [[ "$GITHUB_HEAD_REF" != "release/$tag" ]]; then
+            echo "::error::Expected release branch release/$tag"
+            exit 1
+          fi
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 

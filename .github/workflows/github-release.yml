@@ -82,6 +82,7 @@ jobs:
         with:
           tag_name: ${{ steps.notes.outputs.tag_name }}
           name: ${{ steps.notes.outputs.tag_name }}
+          target_commitish: ${{ inputs.update-assets && github.sha || '' }}
           draft: true
           body: ${{ steps.release-notes.outputs.body }}
           files: ${{ inputs.update-assets && inputs.artifact-path || '' }}
