@@ -33,7 +33,6 @@ import (
 	"go.uber.org/zap/zapcore"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/confmap/converter/deprecatedprocessorconverter"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
 )
 
@@ -80,9 +79,6 @@ func NewCollector(logger *zap.Logger, factories otelcol.Factories, version strin
 			ProviderFactories: []confmap.ProviderFactory{fileprovider.NewFactory(), envprovider.NewFactory(), yamlprovider.NewFactory(), httpsprovider.NewFactory(), httpprovider.NewFactory(), s3provider.NewFactory(), secretsmanagerprovider.NewFactory()},
 			ConverterFactories: []confmap.ConverterFactory{
 				disablequeuedretryconverter.NewFactory(),
-				confmap.NewConverterFactory(func(_ confmap.ConverterSettings) confmap.Converter {
-					return deprecatedprocessorconverter.New(l)
-				}),
 			},
 		},
 	}
