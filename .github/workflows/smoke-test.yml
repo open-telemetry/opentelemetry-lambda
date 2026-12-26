@@ -32,7 +32,7 @@ jobs:
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
-          echo "deploy-exists=$([ -f ".aws-sam/template.yml" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "aws-sam-exists=$([ -f ".aws-sam/template.yml" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "deploy-exists=$([ -f "deploy/main.tf" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy_exists}"
 
