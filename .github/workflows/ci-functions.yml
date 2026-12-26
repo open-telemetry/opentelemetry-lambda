@@ -58,7 +58,7 @@ jobs:
           echo "Function working directories: ${working_directories}"
 
   smoke-test:
-    name: Smoke test [${{ matrix.working-directory }}]
+    name: ${{ matrix.working-directory }}
     needs: analyse
     if: ${{ needs.analyse.outputs.working-directories != '[]' }}
     strategy:

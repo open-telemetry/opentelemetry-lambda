@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   discover:
-    name: Discover Terraform
+    name: Discover
     runs-on: ubuntu-26.04
     outputs:
       directories: ${{ steps.discover.outputs.directories }}
