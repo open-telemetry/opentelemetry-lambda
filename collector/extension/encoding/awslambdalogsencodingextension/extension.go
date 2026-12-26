@@ -159,7 +159,6 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 	for _, el := range slice {
 		e.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
 		logRecord := plog.NewLogRecord()
-		logRecord.SetEventName("faas.invocation.update")
 		logRecord.Attributes().PutStr("type", el.Type)
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -169,8 +168,10 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			continue
 		}
 
+		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 		record, isRecord := el.Record.(map[string]any)
 		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
+			logRecord.SetEventName("faas.invocation.update")
 			requestID := e.getRecordRequestID(record)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
@@ -179,26 +180,12 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				e.updateCurrentRequestID(requestID)
 			}
 
-			if requestID == "" {
-				requestID = e.getCurrentRequestID()
-			}
-
-			if requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
-			}
-
 			message := createPlatformMessage(requestID, el.Type, record)
 			if message != "" {
 				logRecord.Body().SetStr(message)
 			}
-		} else {
-			requestID := e.getCurrentRequestID()
-
-			// in JSON format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
+		} else if jsonLog, ok := getJSONLog(el); ok {
 			if isRecord {
-				if recordRequestID := e.getRecordRequestID(record); recordRequestID != "" {
-					requestID = recordRequestID
-				}
 				if timestamp, ok := record["timestamp"].(string); ok {
 					if t, err := time.Parse(time.RFC3339, timestamp); err == nil {
 						logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -210,20 +197,19 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				}
 			}
 
-			if requestID != "" {
-				logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+			if err := e.decodeJSONLog(jsonLog, logRecord.Body()); err != nil {
+				errs = multierr.Append(errs, err)
+				continue
 			}
-
-			if jsonLog, ok := getJSONLog(el); ok {
-				if err := e.decodeJSONLog(jsonLog, logRecord.Body()); err != nil {
-					errs = multierr.Append(errs, err)
-					continue
-				}
-			} else if line, ok := el.Record.(string); ok {
-				// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
-				logRecord.Body().SetStr(line)
-			}
+		else if line, ok := el.Record.(string); ok {
+			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
+			logRecord.Body().SetStr(line)
 		}
+		currentRequestID := e.getCurrentRequestID()
+		if currentRequestID != "" {
+			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), currentRequestID)
+		}
+
 		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
 		if el.Type == platformRuntimeDone {
 			e.updateCurrentRequestID("")
