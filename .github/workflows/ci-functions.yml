@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '**/functions/**'
+      - '**/sample-apps/**'
       - 'utils/terraform/**'
       - '.github/workflows/ci-functions.yml'
       - '.github/workflows/smoke-test.yml'
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - '**/functions/**'
+      - '**/sample-apps/**'
       - 'utils/terraform/**'
       - '.github/workflows/ci-functions.yml'
       - '.github/workflows/smoke-test.yml'
@@ -35,7 +37,7 @@ jobs:
       - id: analyse
         name: Find functions to smoke-test
         run: |
-          working_directories='["dotnet/sample-apps/aws-sdk", "go/functions/sample", "java/functions/aws-sdk", "java/functions/okhttp", "java/functions/sqs", "nodejs/sample-apps/aws-sdk", "python/functions/sample", "ruby/functions/sample"]'
+          working_directories='["dotnet/functions/sample", "go/functions/sample", "java/functions/aws-sdk", "java/functions/okhttp", "java/functions/sqs", "nodejs/sample-apps/aws-sdk", "python/functions/sample", "ruby/functions/sample"]'
           echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
 
   plan:
