@@ -201,8 +201,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				errs = multierr.Append(errs, err)
 				continue
 			}
-		}
-		else if line, ok := el.Record.(string); ok {
+		} else if line, ok := el.Record.(string); ok {
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 			logRecord.Body().SetStr(line)
 		}
