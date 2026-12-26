@@ -18,7 +18,7 @@ jobs:
   build-layer:
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write
       id-token: write
     name: ruby/distros/otel
     uses:  $/.github/workflows/ci-layer.yml

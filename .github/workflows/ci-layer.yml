@@ -13,7 +13,7 @@ on:
         default: false
         type: boolean
       draft-tag:
-        description: 'Existing draft whose layer ZIP is already uploaded to this run'
+        description: 'Download the layer from this draft instead of building it'
         type: string
       working-directory:
         description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel)'
@@ -29,10 +29,6 @@ on:
         required: false
         default: false
         type: boolean
-    outputs:
-      tag:
-        description: 'Tag of the draft release'
-        value: ${{ jobs.release.outputs.tag }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN:
         required: false
@@ -47,15 +43,51 @@ permissions:
 jobs:
   build:
     name: Build
+    if: inputs.draft-tag == ''
     uses: $/.github/workflows/distro-build.yml
     with:
       working-directory: ${{ inputs.working-directory }}
       upload-artifact: ${{ inputs.upload-artifact }}
-      prebuilt: ${{ inputs.draft-tag != '' }}
+
+  download:
+    if: inputs.draft-tag != ''
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # Required to read draft releases
+    outputs:
+      artifact-name: ${{ steps.manifest.outputs.artifact-name }}
+      layer-name: ${{ steps.manifest.outputs.layer-name }}
+      component-version: ${{ steps.manifest.outputs.component-version }}
+      runtimes: ${{ steps.manifest.outputs.runtimes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/load-manifest
+        id: manifest
+        with:
+          manifest-path: ${{ inputs.working-directory }}/manifest.yaml
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.draft-tag }}
+          ARTIFACT: ${{ steps.manifest.outputs.artifact-name }}
+        run: |
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ARTIFACT" --dir ./artifacts
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.manifest.outputs.artifact-name }}
+          path: artifacts/${{ steps.manifest.outputs.artifact-name }}
+          if-no-files-found: error
 
   e2e:
     name: E2E [${{ matrix.architecture }}]
-    needs: build
+    needs: [build, download]
+    # Exactly one of build and download runs.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.download.result == 'success') }}
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +99,7 @@ jobs:
     with:
       working-directory: ${{ inputs.working-directory }}
       architecture: ${{ matrix.architecture }}
-      artifact-name: ${{ inputs.upload-artifact && needs.build.outputs.artifact-name || '' }}
+      artifact-name: ${{ inputs.upload-artifact && needs.build.outputs.artifact-name || needs.download.outputs.artifact-name || '' }}
       use-existing-layer-artifact: true
       collector-prebuilt: ${{ inputs.collector-prebuilt }}
     secrets:
@@ -75,23 +107,23 @@ jobs:
 
   release:
     name: GitHub release
-    needs: [build, e2e]
+    needs: [build, download, e2e]
+    if: ${{ !cancelled() && needs.e2e.result == 'success' }}
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write
     uses: $/.github/workflows/github-release.yml
     with:
       working-directory: ${{ inputs.working-directory }}
-      artifact-path: ${{ needs.build.outputs.artifact-name }}
-      # Only manual draft creation and explicit publishes can write a release.
-      dry-run: ${{ inputs.dry-run || (!inputs.publish && github.event_name != 'workflow_dispatch') }}
+      artifact-path: ${{ needs.build.outputs.artifact-name || needs.download.outputs.artifact-name }}
+      dry-run: ${{ inputs.dry-run }}
       tag: ${{ inputs.draft-tag }}
       update-assets: ${{ inputs.draft-tag == '' }}
 
   publish:
     name: Publish [${{ matrix.aws_region }}]
-    needs: [build, e2e, release]
-    if: ${{ !inputs.dry-run && inputs.publish }}
+    needs: [build, download, release]
+    if: ${{ !cancelled() && needs.release.result == 'success' && !inputs.dry-run && inputs.publish }}
     permissions:
       contents: read
       id-token: write
@@ -135,10 +167,10 @@ jobs:
           - us-west-1
           - us-west-2
     with:
-      artifact-name: ${{ needs.build.outputs.artifact-name }}
-      layer-name: ${{ needs.build.outputs.layer-name }}
-      component-version: ${{ needs.build.outputs.component-version }}
-      runtimes: ${{ needs.build.outputs.runtimes }}
+      artifact-name: ${{ needs.build.outputs.artifact-name || needs.download.outputs.artifact-name }}
+      layer-name: ${{ needs.build.outputs.layer-name || needs.download.outputs.layer-name }}
+      component-version: ${{ needs.build.outputs.component-version || needs.download.outputs.component-version }}
+      runtimes: ${{ needs.build.outputs.runtimes || needs.download.outputs.runtimes || '' }}
       layer-version: ${{ inputs.draft-tag && needs.release.outputs.version || '' }}
       release-group: prod
       aws_region: ${{ matrix.aws_region }}

@@ -25,15 +25,9 @@ on:
         type: string
 
     outputs:
-      tag:
-        description: 'Tag of the draft release'
-        value: ${{ jobs.create-release.outputs.tag }}
       version:
         description: 'Layer version resolved by Release Drafter'
         value: ${{ jobs.create-release.outputs.version }}
-
-permissions:
-  contents: read
 
 jobs:
   create-release:
@@ -85,7 +79,34 @@ jobs:
         with:
           tag_name: ${{ steps.notes.outputs.tag_name }}
           name: ${{ steps.notes.outputs.tag_name }}
-          target_commitish: ${{ inputs.update-assets && github.sha || '' }}
           draft: true
           body: ${{ steps.release-notes.outputs.body }}
           files: ${{ inputs.update-assets && inputs.artifact-path || '' }}
+
+  release-pr:
+    if: github.event_name == 'workflow_dispatch' && !inputs.dry-run
+    needs: create-release
+    runs-on: ubuntu-26.04
+    # Inherit the caller's PR permission only for manual release creation.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Record the release metadata
+        env:
+          DIRECTORY: ${{ inputs.working-directory }}
+          TAG: ${{ needs.create-release.outputs.tag }}
+        run: |
+          test -n "$TAG"
+          mkdir -p "$DIRECTORY/.github"
+          yq -n '.tag = strenv(TAG) | .run-id = strenv(GITHUB_RUN_ID)' > "$DIRECTORY/.github/latest-release.yml"
+
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          branch: release/${{ needs.create-release.outputs.tag }}
+          title: Release ${{ needs.create-release.outputs.tag }}
+          commit-message: Release ${{ needs.create-release.outputs.tag }}
+          labels: release
+          add-paths: ${{ inputs.working-directory }}/.github/latest-release.yml

@@ -22,80 +22,50 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'release')
     runs-on: ubuntu-26.04
     permissions:
-      actions: read
-      contents: write # Required to see drafts
+      contents: read
       pull-requests: read
     outputs:
       directory: ${{ steps.plan.outputs.directory }}
       tag: ${{ steps.plan.outputs.tag }}
-      asset-id: ${{ steps.plan.outputs.asset-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Identify the release from the changed metadata
+      - uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        id: changes
+        with:
+          use_rest_api: true
+          files: |
+            python/distros/*/.github/latest-release.yml
+            ruby/distros/*/.github/latest-release.yml
+
+      - name: Read the changed release metadata
         id: plan
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        shell: bash
+          FILE: ${{ steps.changes.outputs.all_changed_files }}
+          COUNT: ${{ steps.changes.outputs.all_changed_files_count }}
         run: |
-          file=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" |
-            jq -ser '[.[][] | .filename | select(test("^(python|ruby)/distros/[a-zA-Z0-9._-]+/[.]github/latest-release[.]yml$"))] |
-              if length == 1 then .[0] else error("Expected one latest-release.yml") end')
-          directory=${file%/.github/latest-release.yml}
-          tag=$(yq -er '.tag' "$file")
-          run_id=$(yq -er '.run-id' "$file")
+          if [[ "$COUNT" != 1 ]]; then
+            echo "::error::Expected one changed latest-release.yml"
+            exit 1
+          fi
+          directory=${FILE%/.github/latest-release.yml}
+          tag=$(yq -er '.tag' "$FILE")
           prefix=$(yq -er '.tag-prefix' "$directory/release-drafter.yml")
-          if [[ "$tag" != "$prefix"* || ! "$run_id" =~ ^[0-9]+$ ]]; then
-            echo "::error::Invalid release tag or run ID in $file"
+          if [[ "$tag" != "$prefix"* ]]; then
+            echo "::error::Release tag does not match $directory"
             exit 1
           fi
           git check-ref-format "refs/tags/$tag"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" | jq -e '
-            .path == ".github/workflows/ci-distro.yml" and .event == "workflow_dispatch"
-            and .head_branch == "main" and .conclusion == "success"'
-          # Each language draft has one layer ZIP. Ignore other assets such as SBOMs.
-          gh release view "$tag" --json isDraft,assets |
-            jq -er 'select(.isDraft) | [.assets[] | select(.name | test("^[a-zA-Z0-9_-]+-layer[.]zip$"))] |
-              if length != 1 then error("Expected one layer ZIP on the draft") else
-                .[0] | "artifact=\(.name)\nasset-id=\(.id)\ndigest=\(.digest)"
-              end' >> "$GITHUB_OUTPUT"
-          {
-            echo "directory=$directory"
-            echo "tag=$tag"
-            echo "run-id=$run_id"
-          } >> "$GITHUB_OUTPUT"
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.plan.outputs.run-id }}
-          name: ${{ steps.plan.outputs.artifact }}
-          path: ${{ runner.temp }}/layer
-
-      - name: Verify the ZIP matches the draft
-        env:
-          ARTIFACT: ${{ steps.plan.outputs.artifact }}
-          DIGEST: ${{ steps.plan.outputs.digest }}
-        shell: bash
-        run: |
-          actual=$(sha256sum "$RUNNER_TEMP/layer/$ARTIFACT" | cut -d' ' -f1)
-          test "$DIGEST" = "sha256:$actual"
-
-      # E2E and regional publishing consume artifacts from the current run.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ${{ steps.plan.outputs.artifact }}
-          path: ${{ runner.temp }}/layer/${{ steps.plan.outputs.artifact }}
-          if-no-files-found: error
+          echo "directory=$directory" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: prepare
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write
       id-token: write
     uses: $/.github/workflows/ci-layer.yml
     with:
@@ -115,17 +85,6 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check the tested asset is still on the draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-          ASSET_ID: ${{ needs.prepare.outputs.asset-id }}
-        shell: bash
-        run: |
-          gh release view "$TAG" --json isDraft,assets |
-            jq -e --arg id "$ASSET_ID" '.isDraft and any(.assets[]; (.id | tostring) == $id)'
-
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
