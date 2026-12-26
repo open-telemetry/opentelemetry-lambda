@@ -1,0 +1,75 @@
+name: "Functions CI"
+
+on:
+  push:
+    paths:
+      - '**/functions/**'
+      - '**/sample-apps/**'
+      - 'utils/terraform/**'
+      - '.github/workflows/ci-functions.yml'
+      - '.github/workflows/smoke-test.yml'
+    branches:
+      - main
+  pull_request:
+    paths:
+      - '**/functions/**'
+      - '**/sample-apps/**'
+      - 'utils/terraform/**'
+      - '.github/workflows/ci-functions.yml'
+      - '.github/workflows/smoke-test.yml'
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyse:
+    name: Analyse
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.analyse.outputs.working-directories }}
+    steps:
+      - id: analyse
+        name: Find functions to smoke-test
+        run: |
+          working_directories='["dotnet/functions/sample", "go/functions/sample", "java/functions/aws-sdk", "java/functions/okhttp", "java/functions/sqs", "nodejs/sample-apps/aws-sdk", "python/functions/sample", "ruby/functions/sample"]'
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+
+  plan:
+    name: Plan
+    needs: analyse
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.plan.outputs.working-directories }}
+    steps:
+      - id: plan
+        name: Resolve working directories
+        env:
+          ANALYSED: ${{ needs.analyse.outputs.working-directories }}
+        run: |
+          selected='[]'
+          working_directories="$(jq -cn --argjson analysed "${ANALYSED}" --argjson selected "${selected}" '$analysed + $selected | unique')"
+          echo "working-directories=${working_directories}" >> "$GITHUB_OUTPUT"
+
+  smoke-test:
+    name: ${{ matrix.working-directory }}
+    needs: plan
+    if: ${{ needs.plan.outputs.working-directories != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
+    uses: $/.github/workflows/smoke-test.yml
+    with:
+      working-directory: ${{ matrix.working-directory }}
+
+  smoke-test-shared-modules:
+    name: Smoke test [utils/terraform]
+    uses: $/.github/workflows/smoke-test.yml
+    with:
+      working-directory: utils/terraform
