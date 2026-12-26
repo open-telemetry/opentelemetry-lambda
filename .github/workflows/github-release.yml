@@ -29,6 +29,9 @@ on:
         description: 'Layer version resolved by Release Drafter'
         value: ${{ jobs.create-release.outputs.version }}
 
+permissions:
+  contents: read
+
 jobs:
   create-release:
     name: draft release
@@ -75,7 +78,7 @@ jobs:
 
       - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
         id: release
-        if: ${{ !inputs.dry-run }}
+        if: ${{ !inputs.dry-run && !github.event.pull_request.head.repo.fork }}
         with:
           tag_name: ${{ steps.notes.outputs.tag_name }}
           name: ${{ steps.notes.outputs.tag_name }}
@@ -87,7 +90,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && !inputs.dry-run
     needs: create-release
     runs-on: ubuntu-26.04
-    # Inherit the caller's PR permission only for manual release creation.
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

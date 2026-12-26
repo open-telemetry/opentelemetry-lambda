@@ -7,6 +7,9 @@ on:
         description: 'Path to the directory containing manifest.yaml and Dockerfile (e.g., python/distros/otel), or collector to build the collector layer for amd64 and arm64'
         required: true
         type: string
+      draft-tag:
+        description: 'Download the layer from this draft instead of building it'
+        type: string
       upload-artifact:
         description: 'Whether to upload the built layer zip as a workflow artifact'
         required: false
@@ -27,7 +30,7 @@ on:
         value: ${{ jobs.build.outputs.runtimes }}
 
 permissions:
-  contents: read
+  contents: write # Required to download draft releases
 
 jobs:
   build:
@@ -69,9 +72,17 @@ jobs:
         with:
           manifest-path: ${{ inputs.working-directory }}/manifest.yaml
 
+      - name: Download release assets
+        if: inputs.draft-tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.draft-tag }}
+          ARTIFACT: ${{ steps.manifest.outputs.artifact-name }}
+        run: gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ARTIFACT"
+
       - name: Build language layer
         id: build-language
-        if: ${{ !startsWith(inputs.working-directory, 'collector') }}
+        if: ${{ !startsWith(inputs.working-directory, 'collector') && inputs.draft-tag == '' }}
         uses: $/.github/actions/build-language-layer
         with:
           working-directory: ${{ inputs.working-directory }}
@@ -82,4 +93,5 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.manifest.outputs.artifact-name }}
-          path: ${{ steps.build-language.outputs.artifact-path }}
+          path: ${{ steps.build-language.outputs.artifact-path || steps.manifest.outputs.artifact-name }}
+          if-no-files-found: error
