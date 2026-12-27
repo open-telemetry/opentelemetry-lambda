@@ -15,7 +15,10 @@
 package awslambdalogsencodingextension // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension"
 
 import (
+	"cmp"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -151,6 +154,162 @@ func TestUnmarshalLogsWithoutTypeOrRecord(t *testing.T) {
 	}
 }
 
+func TestUnmarshalTextLogs(t *testing.T) {
+	t.Parallel()
+
+	const (
+		trackedID = "34472a47-5ff0-4df9-a9ad-03776afa5473"
+		lineID    = "79b4f56e-95b1-4643-9700-2807f4e68189"
+		prefix    = "2022-10-12T00:03:49.000Z\t" + lineID + "\tINFO\t"
+	)
+
+	// Every text log must decode to the same log record as the event in the JSON log format.
+	testCases := []struct {
+		record    map[string]any
+		desc      string
+		eventType string
+		text      string
+	}{
+		{
+			desc: "message",
+			text: prefix + "Hello World\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "INFO", "requestId": lineID, "message": "Hello World",
+			},
+		},
+		{
+			desc: "JSON message",
+			text: prefix + `{"msg":"hello","userId":"user-123"}` + "\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "INFO", "requestId": lineID, "message": `{"msg":"hello","userId":"user-123"}`,
+			},
+		},
+		{
+			desc:      "extension log",
+			eventType: "extension",
+			text:      prefix + "Hello World\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "INFO", "requestId": lineID, "message": "Hello World",
+			},
+		},
+		{
+			desc: "tabs and line breaks in the message",
+			text: prefix + "one\ttwo\nthree\n\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "INFO", "requestId": lineID, "message": "one\ttwo\nthree\n",
+			},
+		},
+		{
+			desc: "empty message",
+			text: prefix + "\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "INFO", "requestId": lineID, "message": "",
+			},
+		},
+		{
+			desc: "dash as request ID",
+			text: "2022-10-12T00:03:49.000Z\t-\tERROR\tfailed\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "ERROR", "message": "failed",
+			},
+		},
+		{
+			desc: "undefined as request ID",
+			text: "2022-10-12T00:03:49.000Z\tundefined\tERROR\tfailed\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "ERROR", "message": "failed",
+			},
+		},
+		{
+			desc: "empty request ID and .NET level",
+			text: "2022-10-12T00:03:49.000Z\t\tfail\tfailed\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "fail", "message": "failed",
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		for _, trackInvocationID := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s/tracking=%t", tc.desc, trackInvocationID), func(t *testing.T) {
+				eventType := cmp.Or(tc.eventType, "function")
+				decode := func(e *encodingExtension, record any) plog.LogRecord {
+					t.Helper()
+					buf, err := json.Marshal([]event{{Time: "2022-10-12T00:03:50.000Z", Type: eventType, Record: record}})
+					require.NoError(t, err)
+					logs, err := e.UnmarshalLogs(buf)
+					require.NoError(t, err)
+					require.Equal(t, 1, logs.LogRecordCount())
+					return logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+				}
+
+				e := newTestExtension(t, &Config{TrackInvocationID: trackInvocationID})
+				e.updateCurrentRequestID(trackedID)
+				actual, expected := decode(e, tc.text), decode(e, tc.record)
+
+				require.Equal(t, tc.record, actual.Body().AsRaw())
+				require.Equal(t, "2022-10-12T00:03:49Z", actual.Timestamp().AsTime().Format(time.RFC3339))
+				require.NotEqual(t, plog.SeverityNumberUnspecified, actual.SeverityNumber())
+
+				require.Equal(t, expected.Body().AsRaw(), actual.Body().AsRaw())
+				require.Equal(t, expected.Attributes().AsRaw(), actual.Attributes().AsRaw())
+				require.Equal(t, expected.Timestamp(), actual.Timestamp())
+				require.Equal(t, expected.SeverityNumber(), actual.SeverityNumber())
+				require.Equal(t, expected.SeverityText(), actual.SeverityText())
+				require.Equal(t, expected.EventName(), actual.EventName())
+
+				attributes := map[string]any{"type": eventType}
+				if id, ok := tc.record["requestId"]; ok {
+					attributes["faas.invocation_id"] = id
+				} else if trackInvocationID {
+					attributes["faas.invocation_id"] = trackedID
+				}
+				require.Equal(t, attributes, actual.Attributes().AsRaw())
+
+				// The request ID of a log does not replace the tracked one.
+				require.Equal(t, trackInvocationID, e.getCurrentRequestID() == trackedID)
+			})
+		}
+	}
+}
+
+func TestUnmarshalOtherTextLogs(t *testing.T) {
+	t.Parallel()
+
+	const requestID = "79b4f56e-95b1-4643-9700-2807f4e68189"
+
+	testCases := []struct {
+		desc      string
+		eventType string
+		text      string
+	}{
+		{desc: "no prefix", text: "Plain text written directly to stdout\n"},
+		{desc: "invalid timestamp", text: "12/10/2022\t" + requestID + "\tINFO\thello\n"},
+		{desc: "invalid request ID", text: "2022-10-12T00:03:49.000Z\tuser-123\tINFO\thello\n"},
+		{desc: "unknown level", text: "2022-10-12T00:03:49.000Z\t" + requestID + "\tOTHER\thello\n"},
+		{desc: "no message", text: "2022-10-12T00:03:49.000Z\t" + requestID + "\tINFO\n"},
+		{desc: "Python", text: "[INFO]\t2022-10-12T00:03:49.000Z\t" + requestID + "\thello\n"},
+		{desc: "platform event", eventType: "platform.report", text: "2022-10-12T00:03:49.000Z\t" + requestID + "\tINFO\thello\n"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			e := newTestExtension(t, &Config{})
+			buf, err := json.Marshal([]event{{Time: "2022-10-12T00:03:50.000Z", Type: cmp.Or(tc.eventType, "function"), Record: tc.text}})
+			require.NoError(t, err)
+			logs, err := e.UnmarshalLogs(buf)
+			require.NoError(t, err)
+			require.Equal(t, 1, logs.LogRecordCount())
+
+			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+			require.Equal(t, tc.text, logRecord.Body().Str())
+			require.Equal(t, "2022-10-12T00:03:50Z", logRecord.Timestamp().AsTime().Format(time.RFC3339))
+			require.Equal(t, plog.SeverityNumberUnspecified, logRecord.SeverityNumber())
+			require.NotContains(t, logRecord.Attributes().AsRaw(), "faas.invocation_id")
+		})
+	}
+}
+
 type extensionHost map[component.ID]component.Component
 
 func (h extensionHost) GetExtensions() map[component.ID]component.Component {
@@ -212,6 +371,15 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			expectedBody:     `{"level":"INFO","message":"hello","timestamp":"2022-10-12T00:03:49.000Z"}`,
 			expectedTime:     "2022-10-12T00:03:49.000Z",
 			expectedSeverity: plog.SeverityNumberInfo,
+			expectedFallback: true,
+		},
+		{
+			desc:             "text with a prefix",
+			eventType:        "function",
+			record:           `"2022-10-12T00:03:49.000Z\t-\tWARN\thello\n"`,
+			expectedBody:     `{"level":"WARN","message":"hello","timestamp":"2022-10-12T00:03:49.000Z"}`,
+			expectedTime:     "2022-10-12T00:03:49.000Z",
+			expectedSeverity: plog.SeverityNumberWarn,
 			expectedFallback: true,
 		},
 		{
@@ -1683,6 +1851,10 @@ func TestSeverityTextToNumber(t *testing.T) {
 		"CRITICAL": plog.SeverityNumberFatal,
 		"ALL":      plog.SeverityNumberTrace,
 		"WARNING":  plog.SeverityNumberWarn,
+		"TRCE":     plog.SeverityNumberTrace,
+		"DBUG":     plog.SeverityNumberDebug,
+		"FAIL":     plog.SeverityNumberError,
+		"CRIT":     plog.SeverityNumberFatal,
 	}
 	for level, number := range goldenMapping {
 		require.Equal(t, number, severityTextToNumber(level))
