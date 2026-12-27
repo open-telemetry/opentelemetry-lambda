@@ -59,12 +59,26 @@ resource "aws_lambda_provisioned_concurrency_config" "lambda_api" {
   qualifier                         = aws_lambda_alias.provisioned.name
 }
 
-module "api-gateway" {
-  source = "../../../../../utils/terraform/api-gateway-proxy"
+resource "aws_lambda_function_url" "this" {
+  function_name      = aws_lambda_alias.provisioned.function_name
+  qualifier          = aws_lambda_alias.provisioned.name
+  authorization_type = "NONE"
+}
 
-  name                = var.name
-  function_name       = aws_lambda_alias.provisioned.function_name
-  function_qualifier  = aws_lambda_alias.provisioned.name
-  function_invoke_arn = aws_lambda_alias.provisioned.invoke_arn
-  enable_xray_tracing = var.tracing_mode == "Active"
+resource "aws_lambda_permission" "allow_function_url" {
+  statement_id           = "AllowFunctionUrlInvoke"
+  action                 = "lambda:InvokeFunctionUrl"
+  function_name          = aws_lambda_alias.provisioned.function_name
+  qualifier              = aws_lambda_alias.provisioned.name
+  principal              = "*"
+  function_url_auth_type = "NONE"
+}
+
+resource "aws_lambda_permission" "allow_function_invocation_via_function_url" {
+  statement_id             = "AllowFunctionInvocationViaFunctionUrl"
+  action                   = "lambda:InvokeFunction"
+  function_name            = aws_lambda_alias.provisioned.function_name
+  qualifier                = aws_lambda_alias.provisioned.name
+  principal                = "*"
+  invoked_via_function_url = true
 }

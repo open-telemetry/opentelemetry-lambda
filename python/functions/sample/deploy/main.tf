@@ -24,6 +24,23 @@ module "hello-lambda-function" {
 
   tracing_mode = var.tracing_mode
 
+  create_lambda_function_url                   = true
+  authorization_type                           = "NONE"
+  create_unqualified_alias_lambda_function_url = true
+
+  allowed_triggers = {
+    AllowFunctionUrl = {
+      principal              = "*"
+      action                 = "lambda:InvokeFunctionUrl"
+      function_url_auth_type = "NONE"
+    }
+    AllowFunctionInvocationViaFunctionUrl = {
+      principal                = "*"
+      action                   = "lambda:InvokeFunction"
+      invoked_via_function_url = true
+    }
+  }
+
   attach_policy_statements = true
   policy_statements = {
     s3 = {
@@ -38,11 +55,3 @@ module "hello-lambda-function" {
   }
 }
 
-module "api-gateway" {
-  source = "../../../../utils/terraform/api-gateway-proxy"
-
-  name                = var.name
-  function_name       = module.hello-lambda-function.lambda_function_name
-  function_invoke_arn = module.hello-lambda-function.lambda_function_invoke_arn
-  enable_xray_tracing = var.tracing_mode == "Active"
-}

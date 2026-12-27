@@ -2,11 +2,6 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: 'AWS::Serverless-2016-10-31'
 Description: OpenTelemetry Ruby Lambda layer for Ruby
 Resources:
-  api:
-    Type: AWS::Serverless::Api
-    Properties:
-      StageName: api
-      OpenApiVersion: 3.0.2
   function:
     Type: AWS::Serverless::Function
     Properties:
@@ -18,13 +13,9 @@ Resources:
         - AmazonS3ReadOnlyAccess
       Layers:
         - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-ruby-0_17_0:1'
-      Events:
-        getEndpoint:
-          Type: Api
-          Properties:
-            RestApiId: !Ref api
-            Path: /
-            Method: GET
+      FunctionUrlConfig:
+        AuthType: NONE
+        InvokeMode: BUFFERED
       Timeout: 60
       Environment:
         Variables:

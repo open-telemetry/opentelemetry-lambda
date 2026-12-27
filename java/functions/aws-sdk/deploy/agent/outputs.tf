@@ -1,5 +1,5 @@
-output "api-gateway-url" {
-  value = module.api-gateway.api_gateway_url
+output "function_url" {
+  value = aws_lambda_function_url.this.function_url
 }
 
 output "function_role_name" {
