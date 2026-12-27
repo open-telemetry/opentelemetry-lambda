@@ -43,6 +43,8 @@ service:
 
 Every function or extension log that is a JSON object, for example `{"msg":"hello","userId":"user-123"}`, is decoded with the [JSON log encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/jsonlogencodingextension), and the whole object becomes the body of the log. This includes logs in the AWS Lambda JSON format and text logs whose whole text is a JSON object. Platform events are not decoded this way.
 
+An event without a `type` or a `record` field is also decoded as a JSON log, and the whole event becomes the body.
+
 When Lambda sends the log as a JSON object, its `level`, `requestId` and `timestamp` fields also set the severity, the invocation ID and the time of the log.
 
 Set `fallback_json_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. Only the body of the decoded log is used. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.

@@ -16,6 +16,7 @@ package awslambdalogsencodingextension // import "github.com/open-telemetry/open
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -84,6 +85,72 @@ func TestUnmarshalLogs(t *testing.T) {
 	}
 }
 
+func TestUnmarshalLogsWithoutTypeOrRecord(t *testing.T) {
+	t.Parallel()
+
+	eventTime := pcommon.NewTimestampFromTime(time.Date(2022, 10, 12, 0, 3, 50, 0, time.UTC))
+
+	testCases := []struct {
+		expectedBody       map[string]any
+		expectedAttributes map[string]any
+		desc               string
+		event              string
+		expectedTime       pcommon.Timestamp
+		expectedSeverity   plog.SeverityNumber
+	}{
+		{
+			desc:               "no type and no record",
+			event:              `{"msg":"hello","userId":"user-123"}`,
+			expectedBody:       map[string]any{"msg": "hello", "userId": "user-123"},
+			expectedAttributes: map[string]any{},
+		},
+		{
+			desc:               "no type",
+			event:              `{"time":"2022-10-12T00:03:50.000Z","record":"hello"}`,
+			expectedBody:       map[string]any{"time": "2022-10-12T00:03:50.000Z", "record": "hello"},
+			expectedAttributes: map[string]any{},
+			expectedTime:       eventTime,
+		},
+		{
+			desc:               "no record",
+			event:              `{"time":"2022-10-12T00:03:50.000Z","type":"platform.report"}`,
+			expectedBody:       map[string]any{"time": "2022-10-12T00:03:50.000Z", "type": "platform.report"},
+			expectedAttributes: map[string]any{},
+			expectedTime:       eventTime,
+		},
+		{
+			desc:               "level, request ID and timestamp",
+			event:              `{"level":"error","requestId":"test-id","timestamp":"2022-10-12T00:03:50.000Z"}`,
+			expectedBody:       map[string]any{"level": "error", "requestId": "test-id", "timestamp": "2022-10-12T00:03:50.000Z"},
+			expectedAttributes: map[string]any{"faas.invocation_id": "test-id"},
+			expectedTime:       eventTime,
+			expectedSeverity:   plog.SeverityNumberError,
+		},
+		{
+			desc:               "time and type that are not strings",
+			event:              `{"time":1665533030000,"type":1,"record":"hello"}`,
+			expectedBody:       map[string]any{"time": float64(1665533030000), "type": float64(1), "record": "hello"},
+			expectedAttributes: map[string]any{},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			logs, err := newTestExtension(t, &Config{}).UnmarshalLogs([]byte("[" + tc.event + "]"))
+			require.NoError(t, err)
+			require.Equal(t, 1, logs.LogRecordCount())
+
+			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
+			require.Equal(t, tc.expectedAttributes, logRecord.Attributes().AsRaw())
+			require.Equal(t, tc.expectedTime, logRecord.Timestamp())
+			require.NotZero(t, logRecord.ObservedTimestamp())
+			require.Equal(t, tc.expectedSeverity, logRecord.SeverityNumber())
+			require.Empty(t, logRecord.EventName())
+		})
+	}
+}
+
 type extensionHost map[component.ID]component.Component
 
 func (h extensionHost) GetExtensions() map[component.ID]component.Component {
@@ -112,13 +179,14 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		desc             string
-		eventType        string
-		record           string
-		expectedBody     string
-		expectedTime     string
-		expectedSeverity plog.SeverityNumber
-		expectedFallback bool
+		desc              string
+		eventType         string
+		record            string
+		expectedBody      string
+		expectedEventName string
+		expectedTime      string
+		expectedSeverity  plog.SeverityNumber
+		expectedFallback  bool
 	}{
 		{
 			desc:             "JSON without message",
@@ -183,11 +251,12 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			expectedTime: "2022-10-12T00:03:50.000Z",
 		},
 		{
-			desc:         "platform event",
-			eventType:    "platform.initRuntimeDone",
-			record:       `{"status":"success"}`,
-			expectedBody: "INIT_RUNTIME_DONE Status: success",
-			expectedTime: "2022-10-12T00:03:50.000Z",
+			desc:              "platform event",
+			eventType:         "platform.initRuntimeDone",
+			record:            `{"status":"success"}`,
+			expectedBody:      "INIT_RUNTIME_DONE Status: success",
+			expectedEventName: "faas.invocation.update",
+			expectedTime:      "2022-10-12T00:03:50.000Z",
 		},
 		{
 			desc:         "platform event with JSON in text",
@@ -220,7 +289,7 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			require.Equal(t, pcommon.NewTimestampFromTime(expectedTime), logRecord.Timestamp())
 			require.NotZero(t, logRecord.ObservedTimestamp())
 			require.Equal(t, tc.expectedSeverity, logRecord.SeverityNumber())
-			require.Equal(t, "faas.invocation.update", logRecord.EventName())
+			require.Equal(t, tc.expectedEventName, logRecord.EventName())
 			require.Equal(t, map[string]any{"type": tc.eventType, "faas.invocation_id": "test-id"}, logRecord.Attributes().AsRaw())
 		})
 	}
@@ -934,7 +1003,11 @@ func TestCreateLogs(t *testing.T) {
 
 			for i, expected := range tc.expectedLogs {
 				logRecord := scopeLog.LogRecords().At(i)
-				require.Equal(t, "faas.invocation.update", logRecord.EventName())
+				expectedEventName := ""
+				if strings.HasPrefix(expected.logType, platformPrefix) {
+					expectedEventName = "faas.invocation.update"
+				}
+				require.Equal(t, expectedEventName, logRecord.EventName())
 
 				attr, ok := logRecord.Attributes().Get("type")
 				require.True(t, ok)

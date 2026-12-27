@@ -15,6 +15,7 @@
 package awslambdalogsencodingextension // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension"
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -159,22 +160,24 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 	for _, el := range slice {
 		e.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
 		var level, timestamp string
-		var levelSet, timestampSet boolean
+		var levelSet, timestampSet bool
 		logRecord := plog.NewLogRecord()
-		logRecord.Attributes().PutStr("type", el.Type)
+		logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
+		if el.Type != "" {
+			logRecord.Attributes().PutStr("type", el.Type)
+		}
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
-			logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
-		} else {
+		} else if el.Type != "" {
 			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
 			continue
 		}
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 		record, isRecord := el.Record.(map[string]any)
+		requestID := cmp.Or(e.getRecordRequestID(record), e.getCurrentRequestID())
 		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
 			logRecord.SetEventName("faas.invocation.update")
-			requestID := e.getRecordRequestID(record)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 			// set the current invocation id to this request id.
@@ -211,9 +214,8 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			logRecord.SetSeverityText(logRecord.SeverityNumber().String())
 		}
 
-		currentRequestID := e.getCurrentRequestID()
-		if currentRequestID != "" {
-			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), currentRequestID)
+		if requestID != "" {
+			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
 		}
 
 		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
