@@ -19,7 +19,7 @@ export class OtelSampleLambdaStack extends cdk.Stack {
     new lambda.Function(this, 'MyLambdaFunction', {
       runtime: lambda.Runtime.NODEJS_22_X,
       handler: 'index.handler',
-      code: lambda.Code.fromAsset(path.join(__dirname, '../build/lambda')),
+      code: lambda.Code.fromAsset(path.join(__dirname, '../../../build/handler')),
       layers: [
         lambda.LayerVersion.fromLayerVersionArn(this, 'OtelCollectorLayer', collectorLayerArn),
         lambda.LayerVersion.fromLayerVersionArn(this, 'NodeJsInstrumentationLayer', nodejsInstrumentationLayerArn)

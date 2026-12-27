@@ -10,9 +10,9 @@ module.exports = [
     ignores: [
       '**/build/**',
       '**/node_modules/**',
-      'sample-apps/aws-sdk/cdk.out/**',
-      'sample-apps/aws-sdk/bin/**',
-      'sample-apps/aws-sdk/lib/**',
+      'functions/sample/deploy/cdk/cdk.out/**',
+      'functions/sample/deploy/cdk/bin/**',
+      'functions/sample/deploy/cdk/lib/**',
     ],
   },
   {

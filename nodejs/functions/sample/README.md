@@ -14,10 +14,13 @@ Follow these steps to deploy the demo stack via CDK:
 1. **Install dependencies**  
    `npm install`
 
-2. **Bootstrap your AWS environment (if not done already)**  
+2. **Move to deploy/cdk folder**
+   `cd deploy/cdk`
+
+3. **Bootstrap your AWS environment (if not done already)**
    `npx cdk bootstrap`
 
-3. **Deploy the stack**  
+4. **Deploy the stack**
    `npx cdk deploy OtelSampleLambdaStack`
 
 ---
