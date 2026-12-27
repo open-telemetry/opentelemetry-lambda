@@ -26,7 +26,7 @@ jobs:
     name: Analyse changed functions
     runs-on: ubuntu-26.04
     outputs:
-      working-directories: ${{ steps.analyse.outputs.all_changed_files }}
+      working-directories: ${{ steps.analyse.outputs.functions_all_changed_files }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
