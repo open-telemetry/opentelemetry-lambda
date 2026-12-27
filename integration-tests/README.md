@@ -5,7 +5,7 @@ The setup is very basic, it serves more as a smoke check than an "all-covering" 
 
 ## How it works
 
-A single parameterized test (`tests/layer.test.ts`) runs for one language per invocation, selected via the `TEST_LANGUAGE` env var. Each language's runtime, handler and expected instrumentation scopes live in the `LANGUAGE_CONFIG` map in `globalSetup.ts`, which deploys a CDK stack (real AWS resources, so AWS credentials are required) and provides the function/log-group/scopes to the test. To add a language, add an entry to `LANGUAGE_CONFIG` and a handler under `handlers/`.
+A single parameterized test (`tests/layer.test.ts`) runs for one language per invocation, selected via the `TEST_LANGUAGE` env var. Each language's runtime, handler and expected instrumentation scopes live in the `LANGUAGE_CONFIG` map in `globalSetup.ts`, which deploys a CDK stack (real AWS resources, so AWS credentials are required) and provides the function/log-group/scopes to the test. To add a language, add an entry to `LANGUAGE_CONFIG` and a handler under `{{language}}/functions/function-details/handler`.
 
 Supported languages: `nodejs`, `python`, `ruby`, `javaagent`, `javawrapper`.
 
@@ -72,5 +72,5 @@ npm test
 The Java tests (`javaagent`, `javawrapper`) deploy a prebuilt handler jar. Build it first before running those tests locally:
 
 ```
-cd handlers/java && ./gradlew shadowJar
+cd ../java/functions/function-details/handler && ./gradlew shadowJar
 ```
