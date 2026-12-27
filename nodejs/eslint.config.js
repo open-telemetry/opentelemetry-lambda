@@ -10,9 +10,9 @@ module.exports = [
     ignores: [
       '**/build/**',
       '**/node_modules/**',
-      'functions/sample/deploy/cdk/cdk.out/**',
-      'functions/sample/deploy/cdk/bin/**',
-      'functions/sample/deploy/cdk/lib/**',
+      'functions/sample/cdk/cdk.out/**',
+      'functions/sample/cdk/bin/**',
+      'functions/sample/cdk/lib/**',
     ],
   },
   {

@@ -14,8 +14,8 @@ Follow these steps to deploy the demo stack via CDK:
 1. **Install dependencies**  
    `npm install`
 
-2. **Move to deploy/cdk folder**
-   `cd deploy/cdk`
+2. **Move to cdk folder**
+   `cd cdk`
 
 3. **Bootstrap your AWS environment (if not done already)**
    `npx cdk bootstrap`
@@ -35,8 +35,8 @@ Follow these steps to deploy the demo stack via Terraform:
 2. **Build the Lambda function artifact**
    `npm run build`
 
-3. **Move to deploy/wrapper folder**
-   `cd deploy/wrapper`
+3. **Move to deploy folder**
+   `cd deploy`
 
 4. **Terraform init**
    `terraform init`
