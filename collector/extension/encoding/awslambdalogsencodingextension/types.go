@@ -14,6 +14,8 @@
 
 package awslambdalogsencodingextension // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension"
 
+import "encoding/json"
+
 const (
 	platformPrefix                = "platform"
 	platformInitStart             = "platform.initStart"
@@ -34,4 +36,21 @@ type event struct {
 	Record any    `json:"record"`
 	Time   string `json:"time"`
 	Type   string `json:"type"`
+}
+
+// UnmarshalJSON uses the whole object as the record when it has no type or no record.
+func (e *event) UnmarshalJSON(data []byte) error {
+	var envelope map[string]any
+	if err := json.Unmarshal(data, &envelope); err != nil {
+		return err
+	}
+	e.Time, _ = envelope["time"].(string)
+	eventType, _ := envelope["type"].(string)
+	record, hasRecord := envelope["record"]
+	if eventType == "" || !hasRecord {
+		e.Record = envelope
+		return nil
+	}
+	e.Type, e.Record = eventType, record
+	return nil
 }

@@ -30,19 +30,9 @@ To detect AWS Lambda resource attributes, configure the
 with the `lambda` detector in each Collector pipeline that uses this receiver.
 If you need `service.name` or `service.instance.id`, set them separately.
 
-## Logs metadata reserved fields
+## JSON logs
 
-The following field names are reserved for internal use in logs metadata and must not be used as custom metadata keys:
-
-| Field       | Description                              |
-|-------------|------------------------------------------|
-| `level`     | Log severity level                       |
-| `message`   | Log message body                         |
-| `requestId` | AWS Lambda request identifier            |
-| `timestamp` | Time of the log event                    |
-| `type`      | Telemetry API event type                 |
-
-> **Note:** These fields are populated internally by the receiver and will take priority over any user-provided metadata with the same name. You should be aware of these limitations and handle conflicts at the business logic level — for example, by renaming custom fields that collide with reserved names before they are emitted as log metadata.
+When a function or extension log is a JSON object, the whole object becomes the body of the log. See the [AWS Lambda logs encoding extension](../../extension/encoding/awslambdalogsencodingextension/README.md#json-logs) for details.
 
 ## Configuration
 
