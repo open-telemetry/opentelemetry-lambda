@@ -12,7 +12,7 @@
     "lint:fix": "eslint . --fix",
     "build": "npm run clean && npm run compile && npm run postcompile",
     "compile": "tsc -p .",
-    "postcompile": "copyfiles 'package*.json' build/lambda/ && npm install --production --ignore-scripts --prefix build/lambda/ && cd build/lambda && bestzip ../function.zip *"
+    "postcompile": "copyfiles 'package*.json' build/handler/ && npm install --production --ignore-scripts --prefix build/handler/ && cd build/handler && bestzip ../function.zip *"
   },
   "keywords": [
     "opentelemetry",
