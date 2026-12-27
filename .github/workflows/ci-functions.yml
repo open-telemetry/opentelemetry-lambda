@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        working-directory: ${{ needs.plan.outputs.working-directories }}
+        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
     uses: $/.github/workflows/smoke-test.yml
     with:
       working-directory: ${{ matrix.working-directory }}
