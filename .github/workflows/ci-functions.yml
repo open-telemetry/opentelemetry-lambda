@@ -26,7 +26,7 @@ jobs:
     name: Analyse changed functions
     runs-on: ubuntu-26.04
     outputs:
-      working-directories: ${{ steps.calculate.outputs.working-directories }}
+      working-directories: ${{ steps.analyse.outputs.all_changed_files }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,25 +43,7 @@ jobs:
               - '*/functions/**'
           dir_names: true
           dir_names_max_depth: 3
-          json: true
-          escape_json: false
-
-      - id: calculate
-        name: Find functions to test
-        env:
-          CHANGED: ${{ steps.analyse.outputs.functions_all_modified_files }}
-        run: |
-          working_directories='[]'
-
-          if [ -n "${CHANGED}" ]; then
-            while IFS= read -r dir; do
-              if [[ "${dir}" =~ ^[^/]+/functions/[^/]+$ ]] && [ -d "${dir}" ]; then
-                working_directories="$(jq -c --arg dir "${dir}" '. + [$dir]' <<< "${working_directories}")"
-              fi
-            done < <(jq -r '.[]' <<< "${CHANGED}")
-          fi
-
-          echo "working-directories=$(jq -c 'unique' <<< "${working_directories}")" >> "$GITHUB_OUTPUT"
+          matrix: true
 
   smoke-test:
     name: ${{ matrix.working-directory }}
@@ -70,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
+        working-directory: ${{ needs.plan.outputs.working-directories }}
     uses: $/.github/workflows/smoke-test.yml
     with:
       working-directory: ${{ matrix.working-directory }}
