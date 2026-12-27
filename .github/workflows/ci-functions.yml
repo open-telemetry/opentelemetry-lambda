@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   plan:
-    name: Analyse changed functions
+    name: plan
     runs-on: ubuntu-26.04
     outputs:
       working-directories: ${{ steps.analyse.outputs.functions_all_changed_files }}
