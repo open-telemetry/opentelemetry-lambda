@@ -55,7 +55,7 @@ jobs:
         working-directory: nodejs
       - name: Build AWS SDK Sample
         run: npm run build
-        working-directory: nodejs/sample-apps/aws-sdk
+        working-directory: nodejs/functions/sample
 
   integration-test:
     permissions:

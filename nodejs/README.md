@@ -104,4 +104,4 @@ You'll find the generated layer zip file at `./distros/otel/build/layer.zip`.
 Sample applications are provided to show usage of the above layer.
 
 - Application using AWS SDK - shows using the wrapper with an application using AWS SDK without code change.
-  - [WIP] [Using OTel Public Layer](./sample-apps/aws-sdk)
+  - [WIP] [Using OTel Public Layer](./functions/sample)
