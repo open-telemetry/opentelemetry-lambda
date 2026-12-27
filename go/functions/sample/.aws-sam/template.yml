@@ -20,8 +20,6 @@ Resources:
       Timeout: 20
       Policies:
         - AmazonS3ReadOnlyAccess
-      Layers:
-        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-collector-amd64-0_25_0:1'
       Events:
         getEndpoint:
           Type: Api

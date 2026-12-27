@@ -12,14 +12,12 @@ Resources:
     Properties:
       CodeUri: ../handler
       Handler: AwsSdkSample::AwsSdkSample.Function::TracingFunctionHandler
-      Runtime: dotnet8
+      Runtime: dotnet10
       Description: OTel .NET Lambda sample using the published collector layer
       MemorySize: 384
       Timeout: 20
       Policies:
         - AmazonS3ReadOnlyAccess
-      Layers:
-        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-collector-amd64-0_25_0:1'
       Events:
         getEndpoint:
           Type: Api
