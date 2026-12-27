@@ -26,31 +26,42 @@ jobs:
     name: Analyse changed functions
     runs-on: ubuntu-26.04
     outputs:
-      working-directories: ${{ steps.changed.outputs.working-directories }}
+      working-directories: ${{ steps.calculate.outputs.working-directories }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Find changed function directories
-        id: changed
-        shell: bash
+
+      - name: Find changed files
+        id: analyse
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files_yaml: |
+            functions:
+              - '*/functions/**'
+          dir_names: true
+          dir_names_max_depth: 3
+          json: true
+          escape_json: false
+
+      - id: calculate
+        name: Find functions to test
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CHANGED: ${{ steps.analyse.outputs.functions_all_modified_files }}
         run: |
-          set -euo pipefail
-          if [ -z "${BASE_SHA}" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
-            BASE_SHA="$(git rev-parse HEAD~1)"
+          working_directories='[]'
+
+          if [ -n "${CHANGED}" ]; then
+            while IFS= read -r dir; do
+              if [[ "${dir}" =~ ^[^/]+/functions/[^/]+$ ]] && [ -d "${dir}" ]; then
+                working_directories="$(jq -c --arg dir "${dir}" '. + [$dir]' <<< "${working_directories}")"
+              fi
+            done < <(jq -r '.[]' <<< "${CHANGED}")
           fi
-          changed_files="$(git diff --name-only "$BASE_SHA"...HEAD)"
-          directories="$(
-            printf '%s\n' "$changed_files" |
-              awk -F/ 'NF >= 4 && $2 == "functions" { print $1 "/functions/" $3 }' |
-              { grep -E '^[A-Za-z0-9._-]+/functions/[A-Za-z0-9._-]+$' || true; } |
-              sort -u |
-              jq -c -R -s 'split("\n") | map(select(length > 0))'
-          )"
-          echo "working-directories=${directories}" >> "$GITHUB_OUTPUT"
+
+          echo "working-directories=$(jq -c 'unique' <<< "${working_directories}")" >> "$GITHUB_OUTPUT"
 
   smoke-test:
     name: ${{ matrix.working-directory }}
