@@ -158,11 +158,14 @@ attributes:
     type: string
 
 events:
+  faas.invocation.summary:
+    enabled: false
+    description: A log record emitted for an AWS Lambda invocation summary.
+    attributes: [faas.invocation_id, type]
   faas.invocation.update:
     enabled: true
     description: A log record emitted for an AWS Lambda Telemetry API event.
     attributes: [faas.invocation_id, type]
-
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.
   skip_lifecycle: true

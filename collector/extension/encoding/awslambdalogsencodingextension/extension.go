@@ -177,7 +177,11 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		record, isRecord := el.Record.(map[string]any)
 		requestID := cmp.Or(e.getRecordRequestID(record), e.getCurrentRequestID())
 		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
-			logRecord.SetEventName("faas.invocation.update")
+			eventName := "faas.invocation.update"
+			if el.Type == platformReport {
+				eventName = "faas.invocation.summary"
+			}
+			logRecord.SetEventName(eventName)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 			// set the current invocation id to this request id.

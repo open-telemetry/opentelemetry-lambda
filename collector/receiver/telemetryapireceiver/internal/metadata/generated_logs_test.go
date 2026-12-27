@@ -115,6 +115,9 @@ func TestLogsBuilder(t *testing.T) {
 
 			defaultEventsCount := 0
 			allEventsCount := 0
+
+			allEventsCount++
+			lb.RecordFaasInvocationSummaryEvent(ctx, timestamp, "faas.invocation_id-val", "type-val")
 			defaultEventsCount++
 			allEventsCount++
 			lb.RecordFaasInvocationUpdateEvent(ctx, timestamp, "faas.invocation_id-val", "type-val")
@@ -141,6 +144,19 @@ func TestLogsBuilder(t *testing.T) {
 			validatedEvents := make(map[string]bool)
 			for i := 0; i < lrs.Len(); i++ {
 				switch lrs.At(i).EventName() {
+				case "faas.invocation.summary":
+					assert.False(t, validatedEvents["faas.invocation.summary"], "Found a duplicate in the events slice: faas.invocation.summary")
+					validatedEvents["faas.invocation.summary"] = true
+					lr := lrs.At(i)
+					assert.Equal(t, timestamp, lr.Timestamp())
+					assert.Equal(t, pcommon.TraceID(traceID), lr.TraceID())
+					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
+					attrVal, ok := lr.Attributes().Get("faas.invocation_id")
+					assert.True(t, ok)
+					assert.Equal(t, "faas.invocation_id-val", attrVal.Str())
+					attrVal, ok = lr.Attributes().Get("type")
+					assert.True(t, ok)
+					assert.Equal(t, "type-val", attrVal.Str())
 				case "faas.invocation.update":
 					assert.False(t, validatedEvents["faas.invocation.update"], "Found a duplicate in the events slice: faas.invocation.update")
 					validatedEvents["faas.invocation.update"] = true

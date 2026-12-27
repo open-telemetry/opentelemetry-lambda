@@ -493,11 +493,12 @@ func TestHandlerLogs(t *testing.T) {
 	]`
 
 	testCases := []struct {
-		desc      string
-		body      string
-		expected  []string
-		enabled   bool
-		logReport bool
+		desc           string
+		body           string
+		expected       []string
+		enabled        bool
+		logReport      bool
+		summaryEnabled bool
 	}{
 		{
 			desc: "event disabled",
@@ -517,6 +518,13 @@ func TestHandlerLogs(t *testing.T) {
 			expected:  []string{"log line", "REPORT RequestId: test-id"},
 		},
 		{
+			desc:           "event enabled with summary event",
+			body:           body,
+			enabled:        true,
+			summaryEnabled: true,
+			expected:       []string{"log line", "REPORT RequestId: test-id"},
+		},
+		{
 			desc:     "event enabled with invalid report",
 			body:     bodyWithInvalidReport,
 			enabled:  true,
@@ -528,6 +536,7 @@ func TestHandlerLogs(t *testing.T) {
 		t.Run(tc.desc, func(t *testing.T) {
 			cfg := defaultTestConfig()
 			cfg.Events.FaasInvocationUpdate.Enabled = tc.enabled
+			cfg.Events.FaasInvocationSummary.Enabled = tc.summaryEnabled
 			cfg.LogReport = tc.logReport
 			r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 			sink := &consumertest.LogsSink{}
