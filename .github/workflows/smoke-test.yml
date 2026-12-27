@@ -3,6 +3,10 @@ name: "Smoke Test"
 on:
   workflow_call:
     inputs:
+      artifact-name:
+        description: 'Uploaded distro layer zip for the local SAM smoke test'
+        required: false
+        type: string
       working-directory:
         description: 'Function, layer, or stack directory whose deploy folder should be validated (e.g., python/functions/sample)'
         required: true
@@ -16,6 +20,7 @@ jobs:
     name: Discover
     runs-on: ubuntu-26.04
     outputs:
+      aws-sam-exists: ${{ steps.discover.outputs.aws-sam-exists }}
       deploy-exists: ${{ steps.discover.outputs.deploy-exists }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,11 +29,13 @@ jobs:
 
       - id: discover
         name: Check for deploy folder
+        working-directory: ${{ inputs.working-directory }}
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
+          echo "aws-sam-exists=$([ -f ".aws-sam/template.yml" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "deploy-exists=$([ -f "deploy/main.tf" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy_exists}"
+          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy-exists}"
 
   opentofu:
     name: OpenTofu
@@ -53,3 +60,42 @@ jobs:
 
       - name: OpenTofu validate
         run: tofu validate
+
+  sam:
+    name: Sam
+    needs: discover
+    if: ${{ needs.discover.outputs.aws-sam-exists == 'true' }}
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    env:
+      ARCHITECTURE: x86_64
+      ARTIFACT_NAME: ${{ inputs.artifact-name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52 # v3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.artifact-name != '' }}
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/sam-layer
+      - name: Unzip layer artifact
+        if: ${{ inputs.artifact-name != '' }}
+        run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
+      - name: Build and test function
+        env:
+          AWS_DEFAULT_REGION: us-east-1
+          SAM_CLI_TELEMETRY: '0'
+        run: |
+          overrides=()
+          if [ -n "${ARTIFACT_NAME}" ]; then
+            overrides=(--parameter-overrides Architecture="${ARCHITECTURE}" LayerName="${ARTIFACT_NAME}")
+          fi
+          sam local start-lambda --template .aws-sam/template.yml "${overrides[@]}" &
+          trap 'kill "$!"' EXIT
+          curl --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:3001/ --output /dev/null
