@@ -1,0 +1,71 @@
+# OpenTelemetry Collector Builder (ocb) manifest for the collector distribution.
+#
+# The layer is still built from main.go and lambdacomponents, so the components
+# below are not used to build it. They list every component the layer can
+# include, so Renovate can keep their versions up to date.
+#
+# `make ocbgenerate` writes the generated distribution to ./distribution. Only
+# its go.mod and go.sum are committed.
+dist:
+  module: github.com/open-telemetry/opentelemetry-lambda/collector/distribution
+  name: opentelemetry-collector-lambda
+  description: OpenTelemetry Collector distribution for AWS Lambda
+  # Follows the unstable collector release line (go.opentelemetry.io/collector/otelcol).
+  version: 0.167.0
+  output_path: ./distribution
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver v0.0.0
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/prometheusremotewriteexporter v0.167.0
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/filterprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/probabilisticsamplerprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/transformprocessor v1.6.0
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor v0.0.0
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor v0.0.0
+
+extensions:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/basicauthextension v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/sigv4authextension v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/encoding/jsonlogencodingextension v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension v0.0.0
+
+connectors:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/connector/spanmetricsconnector v0.167.0
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/httpprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/httpsprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/yamlprovider v1.73.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/confmap/provider/s3provider v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/confmap/provider/secretsmanagerprovider v0.167.0
+
+converters:
+  - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter v0.0.0
+
+# Paths are relative to output_path.
+replaces:
+  # Components from this repository are built from source. They are replaced at all
+  # versions, as in collector/go.mod, so that this module can share a go.work with
+  # the other collector modules.
+  - github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../confmap/converter/disablequeuedretryconverter
+  - github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension => ../extension/encoding/awslambdalogsencodingextension
+  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../processor/coldstartprocessor
+  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../processor/decoupleprocessor
+  - github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ../receiver/telemetryapireceiver
+  # Required by telemetryapireceiver and decoupleprocessor.
+  - github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../extension/awslambdaextension
+  # Matches the replace directive in collector/go.mod.
+  - cloud.google.com/go => cloud.google.com/go v0.123.0

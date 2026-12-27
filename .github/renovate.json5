@@ -21,7 +21,14 @@
     '**/coverage/**',
     '**/node_modules/**',
     '**/.cache/**',
+    // Regenerated from collector/ocb-manifest.yaml by the Renovate Go workflow.
+    'collector/distribution/**',
   ],
+  ocb: {
+    managerFilePatterns: [
+      '/^collector\\/ocb-manifest\\.yaml$/',
+    ],
+  },
   customManagers: [
     {
       customType: 'jsonata',
@@ -32,6 +39,17 @@
       ],
       matchStrings: [
         'dist.{"depName": package, "datasource": datasource, "currentValue": version}',
+      ],
+    },
+    {
+      customType: 'jsonata',
+      description: 'Collector distribution version, following the unstable otelcol release line',
+      fileFormat: 'yaml',
+      managerFilePatterns: [
+        '/^collector\\/ocb-manifest\\.yaml$/',
+      ],
+      matchStrings: [
+        'dist.{"depName": "go.opentelemetry.io/collector/otelcol", "datasource": "go", "currentValue": version, "extractVersion": "^v(?<version>.+)$"}',
       ],
     },
   ],
@@ -187,6 +205,30 @@
         '!major',
       ],
       groupName: 'opentelemetry-deps-python',
+    },
+    {
+      description: 'Group the collector ocb manifest with the collector Go updates',
+      matchFileNames: [
+        'collector/ocb-manifest.yaml',
+      ],
+      matchUpdateTypes: [
+        '!major',
+      ],
+      groupName: 'opentelemetry-deps-collector',
+      semanticCommitType: 'build',
+      schedule: [
+        'before 8am on Monday',
+      ],
+    },
+    {
+      description: 'Components from this repository are built from source, so they have no version to update',
+      matchFileNames: [
+        'collector/ocb-manifest.yaml',
+      ],
+      matchPackageNames: [
+        'github.com/open-telemetry/opentelemetry-lambda{/,}**',
+      ],
+      enabled: false,
     },
     {
       matchPackageNames: [

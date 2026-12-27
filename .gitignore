@@ -22,6 +22,11 @@ build.toml
 
 collector/VERSION
 
+# Only go.mod and go.sum of the generated collector distribution are committed.
+collector/distribution/*
+!collector/distribution/go.mod
+!collector/distribution/go.sum
+
 # Integration tests
 integration-tests/cdk.out/
 integration-tests/node_modules/
