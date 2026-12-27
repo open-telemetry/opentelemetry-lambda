@@ -35,7 +35,7 @@ jobs:
         run: |
           echo "aws-sam-exists=$([ -f ".aws-sam/template.yml" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "deploy-exists=$([ -f "deploy/main.tf" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deplo-exists}"
+          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy-exists}"
 
   opentofu:
     name: OpenTofu
