@@ -29,12 +29,13 @@ jobs:
 
       - id: discover
         name: Check for deploy folder
+        working-directory: ${{ inputs.working-directory }}
         env:
           WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
           echo "aws-sam-exists=$([ -f ".aws-sam/template.yml" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "deploy-exists=$([ -f "deploy/main.tf" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deploy_exists}"
+          echo "Deploy folder exists under ${WORKING_DIRECTORY}: ${deplo-exists}"
 
   opentofu:
     name: OpenTofu
