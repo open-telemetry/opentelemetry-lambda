@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -55,6 +56,12 @@ const (
 var (
 	_ encoding.LogsUnmarshalerExtension = (*encodingExtension)(nil)
 	_ extensioncapabilities.Dependent   = (*encodingExtension)(nil)
+)
+
+// textLogPattern matches "TIMESTAMP\tREQUEST_ID\tLEVEL\tMESSAGE", the text format of the Node.js and .NET runtimes.
+// Outside an invocation, the runtimes write a placeholder or nothing as the request ID.
+var textLogPattern = regexp.MustCompile(
+	`(?s)^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\t(?:([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})|-|undefined|)\t([A-Za-z]+)\t(.*)$`,
 )
 
 type encodingExtension struct {
@@ -175,6 +182,13 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 		record, isRecord := el.Record.(map[string]any)
+		if line, ok := el.Record.(string); ok && !strings.HasPrefix(el.Type, platformPrefix) {
+			if textRecord, ok := parseTextLog(line); ok {
+				// The body no longer has the original line, so keep it as an attribute.
+				logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), line)
+				el.Record, record, isRecord = textRecord, textRecord, true
+			}
+		}
 		requestID := cmp.Or(e.getRecordRequestID(record), e.getCurrentRequestID())
 		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
 			eventName := "faas.invocation.update"
@@ -229,6 +243,20 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		}
 	}
 	return log, errs
+}
+
+// parseTextLog builds the record that Lambda sends in the JSON log format from a text log.
+func parseTextLog(line string) (map[string]any, bool) {
+	match := textLogPattern.FindStringSubmatch(strings.TrimSuffix(line, "\n"))
+	if match == nil {
+		return nil, false
+	}
+
+	record := map[string]any{"timestamp": match[1], "level": match[3], "message": match[4]}
+	if match[2] != "" {
+		record["requestId"] = match[2]
+	}
+	return record, true
 }
 
 func getJSONLog(el event) ([]byte, bool) {
@@ -433,6 +461,11 @@ func severityTextToNumber(severityText string) plog.SeverityNumber {
 		"CRITICAL": plog.SeverityNumberFatal,
 		"ALL":      plog.SeverityNumberTrace,
 		"WARNING":  plog.SeverityNumberWarn,
+		// Level names in the text format of the .NET runtime.
+		"TRCE": plog.SeverityNumberTrace,
+		"DBUG": plog.SeverityNumberDebug,
+		"FAIL": plog.SeverityNumberError,
+		"CRIT": plog.SeverityNumberFatal,
 	}
 	if ans, ok := mapping[strings.ToUpper(severityText)]; ok {
 		return ans
