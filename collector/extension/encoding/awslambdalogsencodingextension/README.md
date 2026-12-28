@@ -48,6 +48,18 @@ An event without a `type` or a `record` field is also decoded as a JSON log, and
 
 When Lambda sends the log as a JSON object, its `level`, `requestId` and `timestamp` fields also set the severity, the invocation ID and the time of the log.
 
+### Text logs
+
+The Node.js and .NET runtimes write text logs as `TIMESTAMP\tREQUEST_ID\tLEVEL\tMESSAGE`. A function or extension log in this format is decoded like the same log in the AWS Lambda JSON format, so the body is an object:
+
+```json
+{"timestamp":"2022-10-12T00:03:49.000Z","requestId":"79b4f56e-95b1-4643-9700-2807f4e68189","level":"INFO","message":"Hello World"}
+```
+
+The `message` is always a string, even when it contains JSON. The body has no `requestId` when the runtime did not write one. The original line is kept in the [`log.record.original`](https://opentelemetry.io/docs/specs/semconv/registry/attributes/log/#log-record-original) attribute, which is only set for these logs. Any other text becomes the body unchanged.
+
+### Fallback JSON encoder
+
 Set `fallback_json_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. Only the body of the decoded log is used. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.
 
 ```yaml

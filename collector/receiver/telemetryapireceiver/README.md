@@ -32,7 +32,7 @@ If you need `service.name` or `service.instance.id`, set them separately.
 
 ## JSON logs
 
-When a function or extension log is a JSON object, the whole object becomes the body of the log. See the [AWS Lambda logs encoding extension](../../extension/encoding/awslambdalogsencodingextension/README.md#json-logs) for details.
+When a function or extension log is a JSON object, the whole object becomes the body of the log. Text logs of the Node.js and .NET runtimes are decoded into the same object. See the [AWS Lambda logs encoding extension](../../extension/encoding/awslambdalogsencodingextension/README.md#json-logs) for details.
 
 ## Configuration
 

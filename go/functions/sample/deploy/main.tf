@@ -19,6 +19,9 @@ module "hello-lambda-function" {
 
   tracing_mode = var.tracing_mode
 
+  create_lambda_function_url = true
+  authorization_type         = "NONE"
+
   attach_policy_statements = true
   policy_statements = {
     s3 = {
@@ -33,11 +36,18 @@ module "hello-lambda-function" {
   }
 }
 
-module "api-gateway" {
-  source = "../../../../utils/terraform/api-gateway-proxy"
+# A function URL with the NONE auth type needs both permissions to allow public access.
+# See https://docs.aws.amazon.com/lambda/latest/dg/urls-auth.html
+resource "aws_lambda_permission" "function_url" {
+  function_name          = module.hello-lambda-function.lambda_function_name
+  action                 = "lambda:InvokeFunctionUrl"
+  principal              = "*"
+  function_url_auth_type = "NONE"
+}
 
-  name                = var.name
-  function_name       = module.hello-lambda-function.lambda_function_name
-  function_invoke_arn = module.hello-lambda-function.lambda_function_invoke_arn
-  enable_xray_tracing = var.tracing_mode == "Active"
+resource "aws_lambda_permission" "function_url_invoke" {
+  function_name            = module.hello-lambda-function.lambda_function_name
+  action                   = "lambda:InvokeFunction"
+  principal                = "*"
+  invoked_via_function_url = true
 }
