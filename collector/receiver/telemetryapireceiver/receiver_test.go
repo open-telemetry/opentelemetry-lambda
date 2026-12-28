@@ -551,6 +551,84 @@ func TestHandlerLogs(t *testing.T) {
 	}
 }
 
+func TestHandlerLogsEvents(t *testing.T) {
+	testCases := []struct {
+		desc      string
+		expected  []string
+		update    bool
+		summary   bool
+		logReport bool
+	}{
+		{
+			desc:     "no log report",
+			update:   true,
+			summary:  true,
+			expected: []string{"log line"},
+		},
+		{
+			desc:      "log report",
+			update:    true,
+			summary:   true,
+			logReport: true,
+			expected:  []string{"log line", "report", "summary"},
+		},
+		{
+			desc:      "summary disabled",
+			update:    true,
+			logReport: true,
+			expected:  []string{"log line", "report"},
+		},
+		{
+			desc:      "only summary",
+			summary:   true,
+			logReport: true,
+			expected:  []string{"summary"},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			cfg := defaultTestConfig()
+			cfg.Events.FaasInvocationUpdate.Enabled = tc.update
+			cfg.Events.FaasInvocationSummary.Enabled = tc.summary
+			cfg.LogReport = tc.logReport
+			r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+
+			logs := plog.NewLogs()
+			logRecords := logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords()
+			for _, record := range []struct{ eventName, eventType, body string }{
+				{"", "function", "log line"},
+				{"faas.invocation.update", "platform.report", "report"},
+				{"faas.invocation.summary", "", "summary"},
+			} {
+				logRecord := logRecords.AppendEmpty()
+				logRecord.SetEventName(record.eventName)
+				logRecord.Attributes().PutStr("type", record.eventType)
+				logRecord.Body().SetStr(record.body)
+			}
+			r.logsUnmarshaler = fakeUnmarshaler{logs}
+			sink := &consumertest.LogsSink{}
+			r.registerLogsConsumer(sink)
+			r.httpHandler(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "http://localhost/someevent", strings.NewReader("[]")))
+
+			require.Len(t, sink.AllLogs(), 1)
+			var bodies []string
+			for _, logRecord := range sink.AllLogs()[0].ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().All() {
+				bodies = append(bodies, logRecord.Body().Str())
+			}
+			require.Equal(t, tc.expected, bodies)
+		})
+	}
+}
+
+type fakeUnmarshaler struct {
+	logs plog.Logs
+}
+
+func (u fakeUnmarshaler) UnmarshalLogs([]byte) (plog.Logs, error) {
+	return u.logs, nil
+}
+
 type extensionHost map[component.ID]component.Component
 
 func (h extensionHost) GetExtensions() map[component.ID]component.Component {
