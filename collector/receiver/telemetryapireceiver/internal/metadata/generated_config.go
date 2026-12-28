@@ -204,11 +204,15 @@ func (ec *EventConfig) Unmarshal(parser *confmap.Conf) error {
 
 // EventsConfig provides config for telemetryapi events.
 type EventsConfig struct {
-	FaasInvocationUpdate EventConfig `mapstructure:"faas.invocation.update"`
+	FaasInvocationSummary EventConfig `mapstructure:"faas.invocation.summary"`
+	FaasInvocationUpdate  EventConfig `mapstructure:"faas.invocation.update"`
 }
 
 func DefaultEventsConfig() EventsConfig {
 	return EventsConfig{
+		FaasInvocationSummary: EventConfig{
+			Enabled: true,
+		},
 		FaasInvocationUpdate: EventConfig{
 			Enabled: true,
 		},

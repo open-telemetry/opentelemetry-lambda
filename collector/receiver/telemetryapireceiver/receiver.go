@@ -48,6 +48,7 @@ import (
 )
 
 const (
+	eventInvocationSummary         = "faas.invocation.summary"
 	initialQueueSize               = 5
 	initTypeEnvVar                 = "AWS_LAMBDA_INITIALIZATION_TYPE"
 	lambdaManagedInstancesInitType = "lambda-managed-instances"
@@ -402,7 +403,7 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	}
 
 	// Logs
-	if r.nextLogs != nil && r.logsConfig.Events.FaasInvocationUpdate.Enabled {
+	if r.nextLogs != nil && (r.logsConfig.Events.FaasInvocationUpdate.Enabled || r.summaryEnabled()) {
 		logs, err := r.logsUnmarshaler.UnmarshalLogs(body)
 		if err != nil {
 			r.logger.Error("error unmarshalling logs", zap.Error(err))
@@ -425,11 +426,20 @@ func (r *telemetryAPIReceiver) prepareLogs(logs plog.Logs) {
 	for _, resourceLogs := range logs.ResourceLogs().All() {
 		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
 			scopeLogs.Scope().SetName(scopeName)
-			if !r.logReport {
-				scopeLogs.LogRecords().RemoveIf(isPlatformReport)
-			}
+			scopeLogs.LogRecords().RemoveIf(r.isDisabled)
 		}
 	}
+}
+
+func (r *telemetryAPIReceiver) summaryEnabled() bool {
+	return r.logReport && r.logsConfig.Events.FaasInvocationSummary.Enabled
+}
+
+func (r *telemetryAPIReceiver) isDisabled(logRecord plog.LogRecord) bool {
+	if logRecord.EventName() == eventInvocationSummary {
+		return !r.summaryEnabled()
+	}
+	return !r.logsConfig.Events.FaasInvocationUpdate.Enabled || (!r.logReport && isPlatformReport(logRecord))
 }
 
 func isPlatformReport(logRecord plog.LogRecord) bool {

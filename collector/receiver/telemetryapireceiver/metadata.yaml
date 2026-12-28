@@ -148,20 +148,174 @@ metrics:
       ref: faas/faas-metrics.md#metric-faastimeouts
 
 attributes:
+  aws.lambda.extension.events:
+    description: Lifecycle events that the extension is registered for.
+    type: slice
+    requirement_level: conditionally_required
+  aws.lambda.extension.name:
+    description: Name of the extension that the event is about.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.extension.state:
+    description: State of the extension, or of its Telemetry API subscription.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.initialization.phase:
+    description: Phase in which the initialization ran, such as init or invoke.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.initialization.type:
+    description: How AWS Lambda initialized the environment, such as on-demand or provisioned-concurrency.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.logs_dropped.bytes:
+    description: Size of the dropped log entries in bytes.
+    type: int
+    requirement_level: conditionally_required
+  aws.lambda.logs_dropped.reason:
+    description: Reason why AWS Lambda dropped log entries.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.logs_dropped.records:
+    description: Number of dropped log entries.
+    type: int
+    requirement_level: conditionally_required
+  aws.lambda.produced_bytes:
+    description: Number of bytes that the invocation produced.
+    type: int
+    requirement_level: conditionally_required
+  aws.lambda.restore.duration:
+    description: Duration of the environment restoration in seconds.
+    type: double
+    requirement_level: conditionally_required
+  aws.lambda.runtime.arn:
+    description: ARN of the runtime version.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.runtime.version:
+    description: Version of the AWS Lambda runtime.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.spans:
+    description: Spans of the phase. Each one is a map with name, start_time, and duration in seconds.
+    type: slice
+    requirement_level: conditionally_required
+  aws.lambda.status:
+    description: Status of the phase, which is success, failure, error, or timeout.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.telemetry.subscription_types:
+    description: Event types that the extension subscribed to.
+    type: slice
+    requirement_level: conditionally_required
+  aws.lambda.telemetry.type:
+    description: AWS Lambda Telemetry API event type.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.tracing.span_id:
+    description: Span ID of the AWS X-Ray trace context.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.tracing.type:
+    description: Type of the trace context, such as X-Amzn-Trace-Id.
+    type: string
+    requirement_level: conditionally_required
+  aws.lambda.tracing.value:
+    description: Value of the trace context, such as the AWS X-Ray trace header.
+    type: string
+    requirement_level: conditionally_required
+  error.type:
+    description: Type of the error that ended the phase.
+    type: string
+    requirement_level: conditionally_required
+    semantic_convention:
+      ref: error.md#error-type
+  faas.init.duration:
+    description: Duration of the function initialization in seconds.
+    type: double
+    requirement_level: conditionally_required
+  faas.invocation.billed_duration:
+    description: Billed duration of the invocation in seconds.
+    type: double
+    requirement_level: conditionally_required
+  faas.invocation.duration:
+    description: Duration of the invocation in seconds.
+    type: double
+    requirement_level: conditionally_required
+  faas.invocation.memory.max_usage:
+    description: Maximum memory that the invocation used, in bytes.
+    type: int
+    requirement_level: conditionally_required
   faas.invocation_id:
     description: Invocation ID of the current function invocation.
     type: string
     semantic_convention:
       ref: faas.md#faas-invocation-id
+  faas.max_memory:
+    description: Memory available to the function, in bytes.
+    type: int
+    requirement_level: conditionally_required
+    semantic_convention:
+      ref: faas.md#faas-max-memory
   type:
     description: AWS Lambda Telemetry API event type.
     type: string
 
 events:
+  faas.invocation.summary:
+    enabled: true
+    description: >-
+      A summary of an invocation, created from a platform.report event.
+      It is only emitted when log_report is true and the feature gate
+      extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv is enabled.
+    attributes:
+      - aws.lambda.restore.duration
+      - aws.lambda.spans
+      - aws.lambda.status
+      - aws.lambda.telemetry.type
+      - aws.lambda.tracing.span_id
+      - aws.lambda.tracing.type
+      - aws.lambda.tracing.value
+      - error.type
+      - faas.init.duration
+      - faas.invocation.billed_duration
+      - faas.invocation.duration
+      - faas.invocation.memory.max_usage
+      - faas.invocation_id
+      - faas.max_memory
+      - type
   faas.invocation.update:
     enabled: true
-    description: A log record emitted for an AWS Lambda Telemetry API event.
-    attributes: [faas.invocation_id, type]
+    description: >-
+      A log record emitted for an AWS Lambda platform event.
+      Attributes other than faas.invocation_id and type are only added when the feature gate
+      extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv is enabled.
+    attributes:
+      - aws.lambda.extension.events
+      - aws.lambda.extension.name
+      - aws.lambda.extension.state
+      - aws.lambda.initialization.phase
+      - aws.lambda.initialization.type
+      - aws.lambda.logs_dropped.bytes
+      - aws.lambda.logs_dropped.reason
+      - aws.lambda.logs_dropped.records
+      - aws.lambda.produced_bytes
+      - aws.lambda.restore.duration
+      - aws.lambda.runtime.arn
+      - aws.lambda.runtime.version
+      - aws.lambda.spans
+      - aws.lambda.status
+      - aws.lambda.telemetry.subscription_types
+      - aws.lambda.telemetry.type
+      - aws.lambda.tracing.span_id
+      - aws.lambda.tracing.type
+      - aws.lambda.tracing.value
+      - error.type
+      - faas.init.duration
+      - faas.invocation.duration
+      - faas.invocation_id
+      - faas.max_memory
+      - type
 
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.
