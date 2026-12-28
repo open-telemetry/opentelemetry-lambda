@@ -183,7 +183,7 @@ jobs:
       - name: Build Java handler jar
         if: ${{ startsWith(matrix.language, 'java') }}
         run: ./gradlew shadowJar
-        working-directory: integration-tests/handlers/java
+        working-directory: java/functions/function-details/handler
 
       - name: Install integration test dependencies
         run: npm ci
