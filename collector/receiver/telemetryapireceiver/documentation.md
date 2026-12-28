@@ -78,6 +78,35 @@ events:
     enabled: false
 ```
 
+### aws.lambda.extension.update
+
+A log record emitted when the state of an AWS Lambda extension changes.
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| aws.lambda.extension.name | Name of the extension that the event is about. | Any Str | - |
+| aws.lambda.extension.state | State of the extension, or of its Telemetry API subscription. | Any Str | - |
+| faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| faas.invocation.id | Invocation ID of the current function invocation. | Any Str | - |
+| type | AWS Lambda Telemetry API event type. | Any Str | - |
+
+### aws.lambda.logs.dropped
+
+A log record emitted when AWS Lambda drops log entries.
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| aws.lambda.logs.bytes | Size of the log entries in bytes. | Any Int | - |
+| aws.lambda.logs.drop_reason | Reason why AWS Lambda dropped the log entries. | Any Str | - |
+| aws.lambda.logs.records | Number of log entries. | Any Int | - |
+| faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| faas.invocation.id | Invocation ID of the current function invocation. | Any Str | - |
+| type | AWS Lambda Telemetry API event type. | Any Str | - |
+
 ### faas.invocation.update
 
 A log record emitted for an AWS Lambda Telemetry API event.
@@ -86,30 +115,14 @@ A log record emitted for an AWS Lambda Telemetry API event.
 
 | Name | Description | Values | Semantic Convention |
 | ---- | ----------- | ------ | ------------------- |
-| aws.lambda.extension.events | Lifecycle events that the extension is registered for. | Any Slice | - |
-| aws.lambda.extension.name | Name of the extension that the event is about. | Any Str | - |
-| aws.lambda.extension.state | State of the extension, or of its Telemetry API subscription. | Any Str | - |
 | aws.lambda.initialization.phase | Phase in which the initialization ran, such as init or invoke. | Any Str | - |
-| aws.lambda.initialization.type | How AWS Lambda initialized the environment, such as on-demand or provisioned-concurrency. | Any Str | - |
-| aws.lambda.logs_dropped.bytes | Size of the dropped log entries in bytes. | Any Int | - |
-| aws.lambda.logs_dropped.reason | Reason why AWS Lambda dropped log entries. | Any Str | - |
-| aws.lambda.logs_dropped.records | Number of dropped log entries. | Any Int | - |
-| aws.lambda.produced_bytes | Number of bytes that the invocation produced. | Any Int | - |
-| aws.lambda.restore.duration | Duration of the environment restoration in seconds. | Any Double | - |
-| aws.lambda.runtime.arn | ARN of the runtime version. | Any Str | - |
-| aws.lambda.runtime.version | Version of the AWS Lambda runtime. | Any Str | - |
-| aws.lambda.spans | Spans of the phase. Each one is a map with name, start_time, and duration in seconds. | Any Slice | - |
-| aws.lambda.status | Status of the phase, which is success, failure, error, or timeout. | Any Str | - |
-| aws.lambda.telemetry.subscription_types | Event types that the extension subscribed to. | Any Slice | - |
-| aws.lambda.telemetry.type | AWS Lambda Telemetry API event type. | Any Str | - |
-| aws.lambda.tracing.span_id | Span ID of the AWS X-Ray trace context. | Any Str | - |
-| aws.lambda.tracing.type | Type of the trace context, such as X-Amzn-Trace-Id. | Any Str | - |
-| aws.lambda.tracing.value | Value of the trace context, such as the AWS X-Ray trace header. | Any Str | - |
-| error.type | Type of the error that ended the phase. | Any Str | [error.type](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/error.md#error-type) |
-| faas.init.duration | Duration of the function initialization in seconds. | Any Double | - |
-| faas.invocation.duration | Duration of the invocation in seconds. | Any Double | - |
+| error.type | Type of the error that ended the stage. | Any Str | [error.type](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/error.md#error-type) |
+| faas.invocation.network.io.data | Number of bytes that the invocation produced. | Any Int | - |
+| faas.invocation.stage.duration | Duration of the stage in seconds. | Any Double | - |
+| faas.invocation.stage.name | Stage of the invocation, which is init, restore, or execution. | Any Str | - |
+| faas.invocation.stage.result | Result of the stage, which is success, failure, error, or timeout. | Any Str | - |
 | faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
-| faas.max_memory | Memory available to the function, in bytes. | Any Int | [faas.max_memory](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-max-memory) |
+| faas.invocation.id | Invocation ID of the current function invocation. | Any Str | - |
 | type | AWS Lambda Telemetry API event type. | Any Str | - |
 
 ## Optional Events
@@ -131,19 +144,21 @@ A log record emitted for an AWS Lambda invocation summary.
 | Name | Description | Values | Semantic Convention |
 | ---- | ----------- | ------ | ------------------- |
 | aws.lambda.initialization.phase | Phase in which the initialization ran, such as init or invoke. | Any Str | - |
-| aws.lambda.initialization.type | How AWS Lambda initialized the environment, such as on-demand or provisioned-concurrency. | Any Str | - |
-| aws.lambda.restore.duration | Duration of the environment restoration in seconds. | Any Double | - |
-| aws.lambda.spans | Spans of the phase. Each one is a map with name, start_time, and duration in seconds. | Any Slice | - |
-| aws.lambda.status | Status of the phase, which is success, failure, error, or timeout. | Any Str | - |
-| aws.lambda.telemetry.type | AWS Lambda Telemetry API event type. | Any Str | - |
-| aws.lambda.tracing.span_id | Span ID of the AWS X-Ray trace context. | Any Str | - |
-| aws.lambda.tracing.type | Type of the trace context, such as X-Amzn-Trace-Id. | Any Str | - |
-| aws.lambda.tracing.value | Value of the trace context, such as the AWS X-Ray trace header. | Any Str | - |
-| error.type | Type of the error that ended the phase. | Any Str | [error.type](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/error.md#error-type) |
-| faas.init.duration | Duration of the function initialization in seconds. | Any Double | - |
+| error.type | Type of the error that ended the stage. | Any Str | [error.type](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/error.md#error-type) |
 | faas.invocation.billed_duration | Billed duration of the invocation in seconds. | Any Double | - |
 | faas.invocation.duration | Duration of the invocation in seconds. | Any Double | - |
+| faas.invocation.memory.limit | Memory available to the invocation, in bytes. | Any Int | - |
 | faas.invocation.memory.max_usage | Maximum memory that the invocation used, in bytes. | Any Int | - |
+| faas.invocation.stage.duration | Duration of the stage in seconds. | Any Double | - |
+| faas.invocation.stage.name | Stage of the invocation, which is init, restore, or execution. | Any Str | - |
+| faas.invocation.stage.result | Result of the stage, which is success, failure, error, or timeout. | Any Str | - |
 | faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
-| faas.max_memory | Memory available to the function, in bytes. | Any Int | [faas.max_memory](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-max-memory) |
+| faas.invocation.id | Invocation ID of the current function invocation. | Any Str | - |
 | type | AWS Lambda Telemetry API event type. | Any Str | - |
+
+## Resource Attributes
+
+| Name | Description | Values | Enabled | Semantic Convention | Stability |
+| ---- | ----------- | ------ | ------- | ------------------- | --------- |
+| aws.lambda.initialization.type | How AWS Lambda initialized the environment, such as on-demand or provisioned-concurrency. | Any Str | true | - | - |
+| aws.lambda.runtime.version | Version of the AWS Lambda runtime. | Any Str | true | - | - |

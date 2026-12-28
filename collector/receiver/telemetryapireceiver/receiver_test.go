@@ -556,6 +556,75 @@ func TestHandlerLogs(t *testing.T) {
 	}
 }
 
+func TestPrepareLogs(t *testing.T) {
+	testCases := []struct {
+		disable    func(*Config)
+		attributes map[string]any
+		desc       string
+		events     []string
+	}{
+		{
+			desc:       "default",
+			disable:    func(*Config) {},
+			events:     []string{"aws.lambda.extension.update", "aws.lambda.logs.dropped"},
+			attributes: map[string]any{"aws.lambda.initialization.type": "on-demand", "aws.lambda.runtime.version": "nodejs-14.v3"},
+		},
+		{
+			desc:       "extension update disabled",
+			disable:    func(cfg *Config) { cfg.Events.AwsLambdaExtensionUpdate.Enabled = false },
+			events:     []string{"aws.lambda.logs.dropped"},
+			attributes: map[string]any{"aws.lambda.initialization.type": "on-demand", "aws.lambda.runtime.version": "nodejs-14.v3"},
+		},
+		{
+			desc:       "logs dropped disabled",
+			disable:    func(cfg *Config) { cfg.Events.AwsLambdaLogsDropped.Enabled = false },
+			events:     []string{"aws.lambda.extension.update"},
+			attributes: map[string]any{"aws.lambda.initialization.type": "on-demand", "aws.lambda.runtime.version": "nodejs-14.v3"},
+		},
+		{
+			desc: "initialization type disabled",
+			disable: func(cfg *Config) {
+				cfg.LogsBuilderConfig.ResourceAttributes.AwsLambdaInitializationType.Enabled = false
+			},
+			events:     []string{"aws.lambda.extension.update", "aws.lambda.logs.dropped"},
+			attributes: map[string]any{"aws.lambda.runtime.version": "nodejs-14.v3"},
+		},
+		{
+			desc: "runtime version disabled",
+			disable: func(cfg *Config) {
+				cfg.LogsBuilderConfig.ResourceAttributes.AwsLambdaRuntimeVersion.Enabled = false
+			},
+			events:     []string{"aws.lambda.extension.update", "aws.lambda.logs.dropped"},
+			attributes: map[string]any{"aws.lambda.initialization.type": "on-demand"},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			cfg := defaultTestConfig()
+			tc.disable(cfg)
+			r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
+
+			logs := plog.NewLogs()
+			resourceLogs := logs.ResourceLogs().AppendEmpty()
+			resourceLogs.Resource().Attributes().PutStr("aws.lambda.initialization.type", "on-demand")
+			resourceLogs.Resource().Attributes().PutStr("aws.lambda.runtime.version", "nodejs-14.v3")
+			logRecords := resourceLogs.ScopeLogs().AppendEmpty().LogRecords()
+			logRecords.AppendEmpty().SetEventName("aws.lambda.extension.update")
+			logRecords.AppendEmpty().SetEventName("aws.lambda.logs.dropped")
+
+			r.prepareLogs(logs)
+
+			var events []string
+			for _, logRecord := range logRecords.All() {
+				events = append(events, logRecord.EventName())
+			}
+			require.Equal(t, tc.events, events)
+			require.Equal(t, tc.attributes, resourceLogs.Resource().Attributes().AsRaw())
+		})
+	}
+}
+
 type extensionHost map[component.ID]component.Component
 
 func (h extensionHost) GetExtensions() map[component.ID]component.Component {

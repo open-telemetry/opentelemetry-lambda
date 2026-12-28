@@ -20,95 +20,79 @@ import (
 )
 
 const (
-	attributeExtensionEvents         = "aws.lambda.extension.events"
 	attributeExtensionName           = "aws.lambda.extension.name"
 	attributeExtensionState          = "aws.lambda.extension.state"
 	attributeInitializationPhase     = "aws.lambda.initialization.phase"
 	attributeInitializationType      = "aws.lambda.initialization.type"
-	attributeLogsDroppedBytes        = "aws.lambda.logs_dropped.bytes"
-	attributeLogsDroppedReason       = "aws.lambda.logs_dropped.reason"
-	attributeLogsDroppedRecords      = "aws.lambda.logs_dropped.records"
-	attributeProducedBytes           = "aws.lambda.produced_bytes"
-	attributeRestoreDuration         = "aws.lambda.restore.duration"
-	attributeRuntimeARN              = "aws.lambda.runtime.arn"
+	attributeLogsBytes               = "aws.lambda.logs.bytes"
+	attributeLogsDropReason          = "aws.lambda.logs.drop_reason"
+	attributeLogsRecords             = "aws.lambda.logs.records"
 	attributeRuntimeVersion          = "aws.lambda.runtime.version"
-	attributeSpans                   = "aws.lambda.spans"
-	attributeStatus                  = "aws.lambda.status"
-	attributeSubscriptionTypes       = "aws.lambda.telemetry.subscription_types"
-	attributeTelemetryType           = "aws.lambda.telemetry.type"
-	attributeTracingSpanID           = "aws.lambda.tracing.span_id"
-	attributeTracingType             = "aws.lambda.tracing.type"
-	attributeTracingValue            = "aws.lambda.tracing.value"
-	attributeInitDuration            = "faas.init.duration"
 	attributeInvocationBilled        = "faas.invocation.billed_duration"
 	attributeInvocationDuration      = "faas.invocation.duration"
+	attributeInvocationID            = "faas.invocation.id"
 	attributeInvocationMaxMemoryUsed = "faas.invocation.memory.max_usage"
+	attributeInvocationMemoryLimit   = "faas.invocation.memory.limit"
+	attributeInvocationNetworkIOData = "faas.invocation.network.io.data"
+	attributeStageDuration           = "faas.invocation.stage.duration"
+	attributeStageName               = "faas.invocation.stage.name"
+	attributeStageResult             = "faas.invocation.stage.result"
 
 	bytesPerMB            = 1024 * 1024
 	millisecondsPerSecond = 1000
 )
 
-func putPlatformAttributes(attributes pcommon.Map, eventType string, record map[string]any) {
-	putString(attributes, string(semconv.ErrorTypeKey), record["errorType"])
-	putString(attributes, attributeStatus, record["status"])
-	putString(attributes, attributeInitializationPhase, record["phase"])
+func putResourceAttributes(attributes pcommon.Map, record map[string]any) {
 	putString(attributes, attributeInitializationType, record["initializationType"])
-	putString(attributes, attributeRuntimeARN, record["runtimeVersionArn"])
 	putString(attributes, attributeRuntimeVersion, record["runtimeVersion"])
-	putInt(attributes, string(semconv.FaaSMaxMemoryKey), record["instanceMaxMemory"], 1)
-	putSpans(attributes, record["spans"])
+}
 
-	tracing, _ := record["tracing"].(map[string]any)
-	putString(attributes, attributeTracingSpanID, tracing["spanId"])
-	putString(attributes, attributeTracingType, tracing["type"])
-	putString(attributes, attributeTracingValue, tracing["value"])
+func putPlatformAttributes(attributes pcommon.Map, eventType string, record map[string]any) {
+	switch eventType {
+	case platformExtension, platformTelemetrySubscription:
+		putString(attributes, attributeExtensionName, record["name"])
+		putString(attributes, attributeExtensionState, record["state"])
+		return
+	case platformLogsDropped:
+		putInt(attributes, attributeLogsBytes, record["droppedBytes"], 1)
+		putInt(attributes, attributeLogsRecords, record["droppedRecords"], 1)
+		putString(attributes, attributeLogsDropReason, record["reason"])
+		return
+	}
+
+	putString(attributes, string(semconv.ErrorTypeKey), record["errorType"])
+	putString(attributes, attributeInitializationPhase, record["phase"])
+	putString(attributes, attributeStageName, stageName(eventType))
+	putString(attributes, attributeStageResult, record["status"])
 
 	metrics, _ := record["metrics"].(map[string]any)
-	putSeconds(attributes, attributeInvocationBilled, metrics["billedDurationMs"])
-	putSeconds(attributes, attributeInitDuration, metrics["initDurationMs"])
-	putSeconds(attributes, attributeRestoreDuration, metrics["restoreDurationMs"])
-	putInt(attributes, attributeInvocationMaxMemoryUsed, metrics["maxMemoryUsedMB"], bytesPerMB)
-	putInt(attributes, string(semconv.FaaSMaxMemoryKey), metrics["memorySizeMB"], bytesPerMB)
-	putInt(attributes, attributeProducedBytes, metrics["producedBytes"], 1)
-
-	switch eventType {
-	case platformInitReport:
-		putSeconds(attributes, attributeInitDuration, metrics["durationMs"])
-	case platformRestoreReport:
-		putSeconds(attributes, attributeRestoreDuration, metrics["durationMs"])
-	case platformReport, platformRuntimeDone:
+	if eventType == platformReport {
+		putSeconds(attributes, attributeInvocationBilled, metrics["billedDurationMs"])
 		putSeconds(attributes, attributeInvocationDuration, metrics["durationMs"])
-	case platformExtension:
-		putString(attributes, attributeExtensionName, record["name"])
-		putString(attributes, attributeExtensionState, record["state"])
-		putStrings(attributes, attributeExtensionEvents, record["events"])
-	case platformTelemetrySubscription:
-		putString(attributes, attributeExtensionName, record["name"])
-		putString(attributes, attributeExtensionState, record["state"])
-		putStrings(attributes, attributeSubscriptionTypes, record["types"])
-	case platformLogsDropped:
-		putInt(attributes, attributeLogsDroppedBytes, record["droppedBytes"], 1)
-		putInt(attributes, attributeLogsDroppedRecords, record["droppedRecords"], 1)
-		putString(attributes, attributeLogsDroppedReason, record["reason"])
+		putInt(attributes, attributeInvocationMaxMemoryUsed, metrics["maxMemoryUsedMB"], bytesPerMB)
+		putInt(attributes, attributeInvocationMemoryLimit, metrics["memorySizeMB"], bytesPerMB)
+		return
+	}
+	putSeconds(attributes, attributeStageDuration, metrics["durationMs"])
+	putInt(attributes, attributeInvocationNetworkIOData, metrics["producedBytes"], 1)
+}
+
+func stageName(eventType string) string {
+	switch eventType {
+	case platformInitStart, platformInitRuntimeDone, platformInitReport:
+		return "init"
+	case platformRestoreStart, platformRestoreRuntimeDone, platformRestoreReport:
+		return "restore"
+	case platformStart, platformRuntimeDone, platformReport:
+		return "execution"
+	default:
+		return ""
 	}
 }
 
 func putString(attributes pcommon.Map, key string, value any) {
 	if s, _ := value.(string); s != "" {
 		attributes.PutStr(key, s)
-	}
-}
-
-func putStrings(attributes pcommon.Map, key string, value any) {
-	values, ok := value.([]any)
-	if !ok {
-		return
-	}
-	slice := attributes.PutEmptySlice(key)
-	for _, v := range values {
-		if s, ok := v.(string); ok {
-			slice.AppendEmpty().SetStr(s)
-		}
 	}
 }
 
@@ -121,21 +105,5 @@ func putInt(attributes pcommon.Map, key string, value any, factor float64) {
 func putSeconds(attributes pcommon.Map, key string, milliseconds any) {
 	if v, ok := milliseconds.(float64); ok {
 		attributes.PutDouble(key, v/millisecondsPerSecond)
-	}
-}
-
-func putSpans(attributes pcommon.Map, value any) {
-	spans, ok := value.([]any)
-	if !ok {
-		return
-	}
-	slice := attributes.PutEmptySlice(attributeSpans)
-	for _, v := range spans {
-		if span, ok := v.(map[string]any); ok {
-			entry := slice.AppendEmpty().SetEmptyMap()
-			putString(entry, "name", span["name"])
-			putString(entry, "start_time", span["start"])
-			putSeconds(entry, "duration", span["durationMs"])
-		}
 	}
 }

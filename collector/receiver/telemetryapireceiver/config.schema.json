@@ -72,6 +72,26 @@
         "events": {
           "type": "object",
           "properties": {
+            "aws.lambda.extension.update": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "EventConfig provides common config for a  aws.lambda.extension.update event."
+            },
+            "aws.lambda.logs.dropped": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                }
+              },
+              "description": "EventConfig provides common config for a  aws.lambda.logs.dropped event."
+            },
             "faas.invocation.summary": {
               "type": "object",
               "properties": {
@@ -94,6 +114,160 @@
             }
           },
           "description": "EventsConfig provides config for telemetryapi events."
+        },
+        "resource_attributes": {
+          "type": "object",
+          "properties": {
+            "aws.lambda.initialization.type": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "events_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsExclude defines a list of filters for attribute values. If the list is not empty, events with matching resource attribute values will not be emitted. EventsInclude has higher priority than EventsExclude."
+                },
+                "events_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsInclude defines a list of filters for attribute values. If the list is not empty, only events with matching resource attribute values will be emitted."
+                },
+                "metrics_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
+                },
+                "metrics_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
+                }
+              },
+              "description": "ResourceAttributeConfig provides common config for a aws.lambda.initialization.type resource attribute."
+            },
+            "aws.lambda.runtime.version": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "events_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsExclude defines a list of filters for attribute values. If the list is not empty, events with matching resource attribute values will not be emitted. EventsInclude has higher priority than EventsExclude."
+                },
+                "events_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsInclude defines a list of filters for attribute values. If the list is not empty, only events with matching resource attribute values will be emitted."
+                },
+                "metrics_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
+                },
+                "metrics_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
+                }
+              },
+              "description": "ResourceAttributeConfig provides common config for a aws.lambda.runtime.version resource attribute."
+            }
+          },
+          "description": "ResourceAttributesConfig provides config for telemetryapi resource attributes."
         }
       },
       "description": "LogsBuilderConfig is a configuration for telemetryapi logs builder."
@@ -176,6 +350,160 @@
             }
           },
           "description": "MetricsConfig provides config for telemetryapi metrics."
+        },
+        "resource_attributes": {
+          "type": "object",
+          "properties": {
+            "aws.lambda.initialization.type": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "events_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsExclude defines a list of filters for attribute values. If the list is not empty, events with matching resource attribute values will not be emitted. EventsInclude has higher priority than EventsExclude."
+                },
+                "events_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsInclude defines a list of filters for attribute values. If the list is not empty, only events with matching resource attribute values will be emitted."
+                },
+                "metrics_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
+                },
+                "metrics_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
+                }
+              },
+              "description": "ResourceAttributeConfig provides common config for a aws.lambda.initialization.type resource attribute."
+            },
+            "aws.lambda.runtime.version": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "events_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsExclude defines a list of filters for attribute values. If the list is not empty, events with matching resource attribute values will not be emitted. EventsInclude has higher priority than EventsExclude."
+                },
+                "events_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: EventsInclude defines a list of filters for attribute values. If the list is not empty, only events with matching resource attribute values will be emitted."
+                },
+                "metrics_exclude": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsExclude defines a list of filters for attribute values. If the list is not empty, metrics with matching resource attribute values will not be emitted. MetricsInclude has higher priority than MetricsExclude."
+                },
+                "metrics_include": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "regexp": {
+                        "type": "string"
+                      },
+                      "strict": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Config configures the matching behavior of a Matcher."
+                  },
+                  "description": "Experimental: MetricsInclude defines a list of filters for attribute values. If the list is not empty, only metrics with matching resource attribute values will be emitted."
+                }
+              },
+              "description": "ResourceAttributeConfig provides common config for a aws.lambda.runtime.version resource attribute."
+            }
+          },
+          "description": "ResourceAttributesConfig provides config for telemetryapi resource attributes."
         }
       },
       "description": "MetricsBuilderConfig is a configuration for telemetryapi metrics builder."

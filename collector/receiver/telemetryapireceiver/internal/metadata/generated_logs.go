@@ -8,6 +8,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/collector/strmatch"
 	conventions "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -20,12 +21,6 @@ type eventAttributeOptionFunc func(plog.LogRecord)
 
 func (eaof eventAttributeOptionFunc) apply(lr plog.LogRecord) {
 	eaof(lr)
-}
-
-func WithAwsLambdaExtensionEventsEventAttribute(awsLambdaExtensionEventsAttributeValue []any) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutEmptySlice("aws.lambda.extension.events").FromRaw(awsLambdaExtensionEventsAttributeValue)
-	})
 }
 
 func WithAwsLambdaExtensionNameEventAttribute(awsLambdaExtensionNameAttributeValue string) EventAttributeOption {
@@ -46,105 +41,27 @@ func WithAwsLambdaInitializationPhaseEventAttribute(awsLambdaInitializationPhase
 	})
 }
 
-func WithAwsLambdaInitializationTypeEventAttribute(awsLambdaInitializationTypeAttributeValue string) EventAttributeOption {
+func WithAwsLambdaLogsBytesEventAttribute(awsLambdaLogsBytesAttributeValue int64) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.initialization.type", awsLambdaInitializationTypeAttributeValue)
+		dp.Attributes().PutInt("aws.lambda.logs.bytes", awsLambdaLogsBytesAttributeValue)
 	})
 }
 
-func WithAwsLambdaLogsDroppedBytesEventAttribute(awsLambdaLogsDroppedBytesAttributeValue int64) EventAttributeOption {
+func WithAwsLambdaLogsDropReasonEventAttribute(awsLambdaLogsDropReasonAttributeValue string) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutInt("aws.lambda.logs_dropped.bytes", awsLambdaLogsDroppedBytesAttributeValue)
+		dp.Attributes().PutStr("aws.lambda.logs.drop_reason", awsLambdaLogsDropReasonAttributeValue)
 	})
 }
 
-func WithAwsLambdaLogsDroppedReasonEventAttribute(awsLambdaLogsDroppedReasonAttributeValue string) EventAttributeOption {
+func WithAwsLambdaLogsRecordsEventAttribute(awsLambdaLogsRecordsAttributeValue int64) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.logs_dropped.reason", awsLambdaLogsDroppedReasonAttributeValue)
-	})
-}
-
-func WithAwsLambdaLogsDroppedRecordsEventAttribute(awsLambdaLogsDroppedRecordsAttributeValue int64) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutInt("aws.lambda.logs_dropped.records", awsLambdaLogsDroppedRecordsAttributeValue)
-	})
-}
-
-func WithAwsLambdaProducedBytesEventAttribute(awsLambdaProducedBytesAttributeValue int64) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutInt("aws.lambda.produced_bytes", awsLambdaProducedBytesAttributeValue)
-	})
-}
-
-func WithAwsLambdaRestoreDurationEventAttribute(awsLambdaRestoreDurationAttributeValue float64) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutDouble("aws.lambda.restore.duration", awsLambdaRestoreDurationAttributeValue)
-	})
-}
-
-func WithAwsLambdaRuntimeArnEventAttribute(awsLambdaRuntimeArnAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.runtime.arn", awsLambdaRuntimeArnAttributeValue)
-	})
-}
-
-func WithAwsLambdaRuntimeVersionEventAttribute(awsLambdaRuntimeVersionAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.runtime.version", awsLambdaRuntimeVersionAttributeValue)
-	})
-}
-
-func WithAwsLambdaSpansEventAttribute(awsLambdaSpansAttributeValue []any) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutEmptySlice("aws.lambda.spans").FromRaw(awsLambdaSpansAttributeValue)
-	})
-}
-
-func WithAwsLambdaStatusEventAttribute(awsLambdaStatusAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.status", awsLambdaStatusAttributeValue)
-	})
-}
-
-func WithAwsLambdaTelemetrySubscriptionTypesEventAttribute(awsLambdaTelemetrySubscriptionTypesAttributeValue []any) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutEmptySlice("aws.lambda.telemetry.subscription_types").FromRaw(awsLambdaTelemetrySubscriptionTypesAttributeValue)
-	})
-}
-
-func WithAwsLambdaTelemetryTypeEventAttribute(awsLambdaTelemetryTypeAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.telemetry.type", awsLambdaTelemetryTypeAttributeValue)
-	})
-}
-
-func WithAwsLambdaTracingSpanIDEventAttribute(awsLambdaTracingSpanIDAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.tracing.span_id", awsLambdaTracingSpanIDAttributeValue)
-	})
-}
-
-func WithAwsLambdaTracingTypeEventAttribute(awsLambdaTracingTypeAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.tracing.type", awsLambdaTracingTypeAttributeValue)
-	})
-}
-
-func WithAwsLambdaTracingValueEventAttribute(awsLambdaTracingValueAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.tracing.value", awsLambdaTracingValueAttributeValue)
+		dp.Attributes().PutInt("aws.lambda.logs.records", awsLambdaLogsRecordsAttributeValue)
 	})
 }
 
 func WithErrorTypeEventAttribute(errorTypeAttributeValue string) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
 		dp.Attributes().PutStr("error.type", errorTypeAttributeValue)
-	})
-}
-
-func WithFaasInitDurationEventAttribute(faasInitDurationAttributeValue float64) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutDouble("faas.init.duration", faasInitDurationAttributeValue)
 	})
 }
 
@@ -160,16 +77,126 @@ func WithFaasInvocationDurationEventAttribute(faasInvocationDurationAttributeVal
 	})
 }
 
+func WithFaasInvocationMemoryLimitEventAttribute(faasInvocationMemoryLimitAttributeValue int64) EventAttributeOption {
+	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
+		dp.Attributes().PutInt("faas.invocation.memory.limit", faasInvocationMemoryLimitAttributeValue)
+	})
+}
+
 func WithFaasInvocationMemoryMaxUsageEventAttribute(faasInvocationMemoryMaxUsageAttributeValue int64) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
 		dp.Attributes().PutInt("faas.invocation.memory.max_usage", faasInvocationMemoryMaxUsageAttributeValue)
 	})
 }
 
-func WithFaasMaxMemoryEventAttribute(faasMaxMemoryAttributeValue int64) EventAttributeOption {
+func WithFaasInvocationNetworkIoDataEventAttribute(faasInvocationNetworkIoDataAttributeValue int64) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutInt("faas.max_memory", faasMaxMemoryAttributeValue)
+		dp.Attributes().PutInt("faas.invocation.network.io.data", faasInvocationNetworkIoDataAttributeValue)
 	})
+}
+
+func WithFaasInvocationStageDurationEventAttribute(faasInvocationStageDurationAttributeValue float64) EventAttributeOption {
+	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
+		dp.Attributes().PutDouble("faas.invocation.stage.duration", faasInvocationStageDurationAttributeValue)
+	})
+}
+
+func WithFaasInvocationStageNameEventAttribute(faasInvocationStageNameAttributeValue string) EventAttributeOption {
+	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
+		dp.Attributes().PutStr("faas.invocation.stage.name", faasInvocationStageNameAttributeValue)
+	})
+}
+
+func WithFaasInvocationStageResultEventAttribute(faasInvocationStageResultAttributeValue string) EventAttributeOption {
+	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
+		dp.Attributes().PutStr("faas.invocation.stage.result", faasInvocationStageResultAttributeValue)
+	})
+}
+
+func WithInvocationIDEventAttribute(invocationIDAttributeValue string) EventAttributeOption {
+	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
+		dp.Attributes().PutStr("faas.invocation.id", invocationIDAttributeValue)
+	})
+}
+
+type eventAwsLambdaExtensionUpdate struct {
+	data   plog.LogRecordSlice // data buffer for generated log records.
+	config EventConfig         // event config provided by user.
+}
+
+func (e *eventAwsLambdaExtensionUpdate) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+	if !e.config.Enabled {
+		return
+	}
+	dp := e.data.AppendEmpty()
+	dp.SetEventName("aws.lambda.extension.update")
+	dp.SetTimestamp(timestamp)
+
+	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
+		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
+		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
+	}
+	dp.Attributes().PutStr("faas.invocation_id", faasInvocationIDAttributeValue)
+	dp.Attributes().PutStr("type", typeAttributeValue)
+
+	for _, op := range options {
+		op.apply(dp)
+	}
+}
+
+// emit appends recorded event data to a events slice and prepares it for recording another set of log records.
+func (e *eventAwsLambdaExtensionUpdate) emit(lrs plog.LogRecordSlice) {
+	if e.config.Enabled && e.data.Len() > 0 {
+		e.data.MoveAndAppendTo(lrs)
+	}
+}
+
+func newEventAwsLambdaExtensionUpdate(cfg EventConfig) eventAwsLambdaExtensionUpdate {
+	e := eventAwsLambdaExtensionUpdate{config: cfg}
+	if cfg.Enabled {
+		e.data = plog.NewLogRecordSlice()
+	}
+	return e
+}
+
+type eventAwsLambdaLogsDropped struct {
+	data   plog.LogRecordSlice // data buffer for generated log records.
+	config EventConfig         // event config provided by user.
+}
+
+func (e *eventAwsLambdaLogsDropped) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+	if !e.config.Enabled {
+		return
+	}
+	dp := e.data.AppendEmpty()
+	dp.SetEventName("aws.lambda.logs.dropped")
+	dp.SetTimestamp(timestamp)
+
+	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
+		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
+		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
+	}
+	dp.Attributes().PutStr("faas.invocation_id", faasInvocationIDAttributeValue)
+	dp.Attributes().PutStr("type", typeAttributeValue)
+
+	for _, op := range options {
+		op.apply(dp)
+	}
+}
+
+// emit appends recorded event data to a events slice and prepares it for recording another set of log records.
+func (e *eventAwsLambdaLogsDropped) emit(lrs plog.LogRecordSlice) {
+	if e.config.Enabled && e.data.Len() > 0 {
+		e.data.MoveAndAppendTo(lrs)
+	}
+}
+
+func newEventAwsLambdaLogsDropped(cfg EventConfig) eventAwsLambdaLogsDropped {
+	e := eventAwsLambdaLogsDropped{config: cfg}
+	if cfg.Enabled {
+		e.data = plog.NewLogRecordSlice()
+	}
+	return e
 }
 
 type eventFaasInvocationSummary struct {
@@ -255,12 +282,16 @@ func newEventFaasInvocationUpdate(cfg EventConfig) eventFaasInvocationUpdate {
 // LogsBuilder provides an interface for scrapers to report logs while taking care of all the transformations
 // required to produce log representation defined in metadata and user config.
 type LogsBuilder struct {
-	config                     LogsBuilderConfig // config of the logs builder.
-	logsBuffer                 plog.Logs
-	logRecordsBuffer           plog.LogRecordSlice
-	buildInfo                  component.BuildInfo // contains version information.
-	eventFaasInvocationSummary eventFaasInvocationSummary
-	eventFaasInvocationUpdate  eventFaasInvocationUpdate
+	config                         LogsBuilderConfig // config of the logs builder.
+	logsBuffer                     plog.Logs
+	logRecordsBuffer               plog.LogRecordSlice
+	buildInfo                      component.BuildInfo // contains version information.
+	resourceAttributeIncludeFilter map[string]strmatch.Matcher
+	resourceAttributeExcludeFilter map[string]strmatch.Matcher
+	eventAwsLambdaExtensionUpdate  eventAwsLambdaExtensionUpdate
+	eventAwsLambdaLogsDropped      eventAwsLambdaLogsDropped
+	eventFaasInvocationSummary     eventFaasInvocationSummary
+	eventFaasInvocationUpdate      eventFaasInvocationUpdate
 }
 
 // LogBuilderOption applies changes to default logs builder.
@@ -270,15 +301,36 @@ type LogBuilderOption interface {
 
 func NewLogsBuilder(lbc LogsBuilderConfig, settings receiver.Settings) *LogsBuilder {
 	lb := &LogsBuilder{
-		config:                     lbc,
-		logsBuffer:                 plog.NewLogs(),
-		logRecordsBuffer:           plog.NewLogRecordSlice(),
-		buildInfo:                  settings.BuildInfo,
-		eventFaasInvocationSummary: newEventFaasInvocationSummary(lbc.Events.FaasInvocationSummary),
-		eventFaasInvocationUpdate:  newEventFaasInvocationUpdate(lbc.Events.FaasInvocationUpdate),
+		config:                         lbc,
+		logsBuffer:                     plog.NewLogs(),
+		logRecordsBuffer:               plog.NewLogRecordSlice(),
+		buildInfo:                      settings.BuildInfo,
+		eventAwsLambdaExtensionUpdate:  newEventAwsLambdaExtensionUpdate(lbc.Events.AwsLambdaExtensionUpdate),
+		eventAwsLambdaLogsDropped:      newEventAwsLambdaLogsDropped(lbc.Events.AwsLambdaLogsDropped),
+		eventFaasInvocationSummary:     newEventFaasInvocationSummary(lbc.Events.FaasInvocationSummary),
+		eventFaasInvocationUpdate:      newEventFaasInvocationUpdate(lbc.Events.FaasInvocationUpdate),
+		resourceAttributeIncludeFilter: make(map[string]strmatch.Matcher),
+		resourceAttributeExcludeFilter: make(map[string]strmatch.Matcher),
+	}
+	if lbc.ResourceAttributes.AwsLambdaInitializationType.EventsInclude != nil {
+		lb.resourceAttributeIncludeFilter["aws.lambda.initialization.type"] = strmatch.New(lbc.ResourceAttributes.AwsLambdaInitializationType.EventsInclude)
+	}
+	if lbc.ResourceAttributes.AwsLambdaInitializationType.EventsExclude != nil {
+		lb.resourceAttributeExcludeFilter["aws.lambda.initialization.type"] = strmatch.New(lbc.ResourceAttributes.AwsLambdaInitializationType.EventsExclude)
+	}
+	if lbc.ResourceAttributes.AwsLambdaRuntimeVersion.EventsInclude != nil {
+		lb.resourceAttributeIncludeFilter["aws.lambda.runtime.version"] = strmatch.New(lbc.ResourceAttributes.AwsLambdaRuntimeVersion.EventsInclude)
+	}
+	if lbc.ResourceAttributes.AwsLambdaRuntimeVersion.EventsExclude != nil {
+		lb.resourceAttributeExcludeFilter["aws.lambda.runtime.version"] = strmatch.New(lbc.ResourceAttributes.AwsLambdaRuntimeVersion.EventsExclude)
 	}
 
 	return lb
+}
+
+// NewResourceBuilder returns a new resource builder that should be used to build a resource associated with for the emitted logs.
+func (lb *LogsBuilder) NewResourceBuilder() *ResourceBuilder {
+	return NewResourceBuilder(lb.config.ResourceAttributes)
 }
 
 // ResourceLogsOption applies changes to provided resource logs.
@@ -316,6 +368,8 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 	ils := rl.ScopeLogs().AppendEmpty()
 	ils.Scope().SetName(ScopeName)
 	ils.Scope().SetVersion(lb.buildInfo.Version)
+	lb.eventAwsLambdaExtensionUpdate.emit(ils.LogRecords())
+	lb.eventAwsLambdaLogsDropped.emit(ils.LogRecords())
 	lb.eventFaasInvocationSummary.emit(ils.LogRecords())
 	lb.eventFaasInvocationUpdate.emit(ils.LogRecords())
 
@@ -326,6 +380,17 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 	if lb.logRecordsBuffer.Len() > 0 {
 		lb.logRecordsBuffer.MoveAndAppendTo(ils.LogRecords())
 		lb.logRecordsBuffer = plog.NewLogRecordSlice()
+	}
+
+	for attr, filter := range lb.resourceAttributeIncludeFilter {
+		if val, ok := rl.Resource().Attributes().Get(attr); ok && !filter.Matches(val.AsString()) {
+			return
+		}
+	}
+	for attr, filter := range lb.resourceAttributeExcludeFilter {
+		if val, ok := rl.Resource().Attributes().Get(attr); ok && filter.Matches(val.AsString()) {
+			return
+		}
 	}
 
 	if ils.LogRecords().Len() > 0 {
@@ -341,6 +406,16 @@ func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	logs := lb.logsBuffer
 	lb.logsBuffer = plog.NewLogs()
 	return logs
+}
+
+// RecordAwsLambdaExtensionUpdateEvent adds a log record of aws.lambda.extension.update event.
+func (lb *LogsBuilder) RecordAwsLambdaExtensionUpdateEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+	lb.eventAwsLambdaExtensionUpdate.recordEvent(ctx, timestamp, faasInvocationIDAttributeValue, typeAttributeValue, options...)
+}
+
+// RecordAwsLambdaLogsDroppedEvent adds a log record of aws.lambda.logs.dropped event.
+func (lb *LogsBuilder) RecordAwsLambdaLogsDroppedEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+	lb.eventAwsLambdaLogsDropped.recordEvent(ctx, timestamp, faasInvocationIDAttributeValue, typeAttributeValue, options...)
 }
 
 // RecordFaasInvocationSummaryEvent adds a log record of faas.invocation.summary event.

@@ -4,6 +4,7 @@ package metadata
 
 import (
 	"go.opentelemetry.io/collector/confmap"
+	"go.opentelemetry.io/collector/strmatch"
 )
 
 // FaasColdstartsMetricConfig provides config for the faas.coldstarts metric.
@@ -204,12 +205,20 @@ func (ec *EventConfig) Unmarshal(parser *confmap.Conf) error {
 
 // EventsConfig provides config for telemetryapi events.
 type EventsConfig struct {
-	FaasInvocationSummary EventConfig `mapstructure:"faas.invocation.summary"`
-	FaasInvocationUpdate  EventConfig `mapstructure:"faas.invocation.update"`
+	AwsLambdaExtensionUpdate EventConfig `mapstructure:"aws.lambda.extension.update"`
+	AwsLambdaLogsDropped     EventConfig `mapstructure:"aws.lambda.logs.dropped"`
+	FaasInvocationSummary    EventConfig `mapstructure:"faas.invocation.summary"`
+	FaasInvocationUpdate     EventConfig `mapstructure:"faas.invocation.update"`
 }
 
 func DefaultEventsConfig() EventsConfig {
 	return EventsConfig{
+		AwsLambdaExtensionUpdate: EventConfig{
+			Enabled: true,
+		},
+		AwsLambdaLogsDropped: EventConfig{
+			Enabled: true,
+		},
 		FaasInvocationSummary: EventConfig{
 			Enabled: false,
 		},
@@ -219,24 +228,78 @@ func DefaultEventsConfig() EventsConfig {
 	}
 }
 
+// ResourceAttributeConfig provides common config for a particular resource attribute.
+type ResourceAttributeConfig struct {
+	Enabled bool `mapstructure:"enabled"`
+	// Experimental: MetricsInclude defines a list of filters for attribute values.
+	// If the list is not empty, only metrics with matching resource attribute values will be emitted.
+	MetricsInclude []strmatch.Config `mapstructure:"metrics_include"`
+	// Experimental: MetricsExclude defines a list of filters for attribute values.
+	// If the list is not empty, metrics with matching resource attribute values will not be emitted.
+	// MetricsInclude has higher priority than MetricsExclude.
+	MetricsExclude []strmatch.Config `mapstructure:"metrics_exclude"`
+	// Experimental: EventsInclude defines a list of filters for attribute values.
+	// If the list is not empty, only events with matching resource attribute values will be emitted.
+	EventsInclude []strmatch.Config `mapstructure:"events_include"`
+	// Experimental: EventsExclude defines a list of filters for attribute values.
+	// If the list is not empty, events with matching resource attribute values will not be emitted.
+	// EventsInclude has higher priority than EventsExclude.
+	EventsExclude []strmatch.Config `mapstructure:"events_exclude"`
+
+	enabledSetByUser bool
+}
+
+func (rac *ResourceAttributeConfig) Unmarshal(parser *confmap.Conf) error {
+	if parser == nil {
+		return nil
+	}
+	err := parser.Unmarshal(rac)
+	if err != nil {
+		return err
+	}
+	rac.enabledSetByUser = parser.IsSet("enabled")
+	return nil
+}
+
+// ResourceAttributesConfig provides config for telemetryapi resource attributes.
+type ResourceAttributesConfig struct {
+	AwsLambdaInitializationType ResourceAttributeConfig `mapstructure:"aws.lambda.initialization.type"`
+	AwsLambdaRuntimeVersion     ResourceAttributeConfig `mapstructure:"aws.lambda.runtime.version"`
+}
+
+func DefaultResourceAttributesConfig() ResourceAttributesConfig {
+	return ResourceAttributesConfig{
+		AwsLambdaInitializationType: ResourceAttributeConfig{
+			Enabled: true,
+		},
+		AwsLambdaRuntimeVersion: ResourceAttributeConfig{
+			Enabled: true,
+		},
+	}
+}
+
 // MetricsBuilderConfig is a configuration for telemetryapi metrics builder.
 type MetricsBuilderConfig struct {
-	Metrics MetricsConfig `mapstructure:"metrics"`
+	Metrics            MetricsConfig            `mapstructure:"metrics"`
+	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
 }
 
 func NewDefaultMetricsBuilderConfig() MetricsBuilderConfig {
 	return MetricsBuilderConfig{
-		Metrics: DefaultMetricsConfig(),
+		Metrics:            DefaultMetricsConfig(),
+		ResourceAttributes: DefaultResourceAttributesConfig(),
 	}
 }
 
 // LogsBuilderConfig is a configuration for telemetryapi logs builder.
 type LogsBuilderConfig struct {
-	Events EventsConfig `mapstructure:"events"`
+	Events             EventsConfig             `mapstructure:"events"`
+	ResourceAttributes ResourceAttributesConfig `mapstructure:"resource_attributes"`
 }
 
 func DefaultLogsBuilderConfig() LogsBuilderConfig {
 	return LogsBuilderConfig{
-		Events: DefaultEventsConfig(),
+		Events:             DefaultEventsConfig(),
+		ResourceAttributes: DefaultResourceAttributesConfig(),
 	}
 }

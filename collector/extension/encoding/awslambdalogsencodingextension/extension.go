@@ -63,6 +63,7 @@ type encodingExtension struct {
 	cfg                     *Config
 	logger                  *zap.Logger
 	fallbackJSONEncoder     plog.Unmarshaler
+	resourceAttributes      pcommon.Map
 	currentFaasInvocationID string
 	mu                      sync.Mutex
 	emitSemconvFields       bool
@@ -73,6 +74,7 @@ func newExtension(ctx context.Context, cfg *Config, settings extension.Settings)
 	e := &encodingExtension{
 		cfg:                  cfg,
 		logger:               settings.Logger,
+		resourceAttributes:   pcommon.NewMap(),
 		emitSemconvFields:    metadata.ExtensionAwsLambdaLogsEncodingEmitFieldsUsingSemconvFeatureGate.IsEnabled(),
 		skipNonSemconvFields: metadata.ExtensionAwsLambdaLogsEncodingSkipNonSemconvFieldsFeatureGate.IsEnabled(),
 	}
@@ -169,13 +171,8 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		var levelSet, timestampSet bool
 		logRecord := plog.NewLogRecord()
 		logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
-		if el.Type != "" {
-			if !e.skipNonSemconvFields {
-				logRecord.Attributes().PutStr("type", el.Type)
-			}
-			if e.emitSemconvFields {
-				logRecord.Attributes().PutStr(attributeTelemetryType, el.Type)
-			}
+		if el.Type != "" && !e.skipNonSemconvFields {
+			logRecord.Attributes().PutStr("type", el.Type)
 		}
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
 			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
@@ -192,6 +189,10 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			switch el.Type {
 			case platformInitReport, platformReport, platformRestoreReport:
 				eventName = "faas.invocation.summary"
+			case platformExtension, platformTelemetrySubscription:
+				eventName = "aws.lambda.extension.update"
+			case platformLogsDropped:
+				eventName = "aws.lambda.logs.dropped"
 			}
 			logRecord.SetEventName(eventName)
 
@@ -206,6 +207,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				logRecord.Body().SetStr(message)
 			}
 			if e.emitSemconvFields {
+				putResourceAttributes(e.resourceAttributes, record)
 				putPlatformAttributes(logRecord.Attributes(), el.Type, record)
 			}
 		} else if jsonLog, ok := getJSONLog(el); ok {
@@ -235,6 +237,9 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 
 		if requestID != "" {
 			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+			if e.emitSemconvFields {
+				logRecord.Attributes().PutStr(attributeInvocationID, requestID)
+			}
 		}
 
 		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
@@ -242,6 +247,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			e.updateCurrentRequestID("")
 		}
 	}
+	e.resourceAttributes.CopyTo(resourceLog.Resource().Attributes())
 	return log, errs
 }
 

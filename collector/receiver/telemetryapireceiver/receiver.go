@@ -75,6 +75,7 @@ type telemetryAPIReceiver struct {
 	lastPlatformStartTime   string
 	types                   []telemetryapi.EventType
 	settings                receiver.Settings
+	logsConfig              metadata.LogsBuilderConfig
 	wg                      sync.WaitGroup
 	exportInterval          time.Duration
 	port                    int
@@ -84,7 +85,6 @@ type telemetryAPIReceiver struct {
 	mu                      sync.Mutex
 	readFailureMu           sync.Mutex
 	metricsConfig           metadata.MetricsConfig
-	logsConfig              metadata.LogsBuilderConfig
 	logRequestBody          bool
 	logReport               bool
 }
@@ -423,11 +423,21 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 
 func (r *telemetryAPIReceiver) prepareLogs(logs plog.Logs) {
 	for _, resourceLogs := range logs.ResourceLogs().All() {
+		if !r.logsConfig.ResourceAttributes.AwsLambdaInitializationType.Enabled {
+			resourceLogs.Resource().Attributes().Remove("aws.lambda.initialization.type")
+		}
+		if !r.logsConfig.ResourceAttributes.AwsLambdaRuntimeVersion.Enabled {
+			resourceLogs.Resource().Attributes().Remove("aws.lambda.runtime.version")
+		}
 		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
 			scopeLogs.Scope().SetName(scopeName)
 
 			scopeLogs.LogRecords().RemoveIf(func(logRecord plog.LogRecord) bool {
 				switch logRecord.EventName() {
+				case "aws.lambda.extension.update":
+					return !r.logsConfig.Events.AwsLambdaExtensionUpdate.Enabled
+				case "aws.lambda.logs.dropped":
+					return !r.logsConfig.Events.AwsLambdaLogsDropped.Enabled
 				case "faas.invocation.summary":
 					return !r.logsConfig.Events.FaasInvocationSummary.Enabled && !r.logReport
 				case "faas.invocation.update":

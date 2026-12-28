@@ -19,7 +19,7 @@ The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) c
 
 ## Feature gates
 
-See [documentation.md](./documentation.md#feature-gates) for the feature gates. The [Telemetry API receiver documentation](../../../receiver/telemetryapireceiver/documentation.md#default-events) lists the attributes that `extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv` adds.
+See [documentation.md](./documentation.md#feature-gates) for the feature gates. The [Telemetry API receiver documentation](../../../receiver/telemetryapireceiver/documentation.md) lists the attributes that `extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv` adds.
 
 ## Configuration
 

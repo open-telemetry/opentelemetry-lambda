@@ -24,8 +24,8 @@ Supported events:
 
 ## Resource attributes
 
-The Telemetry API receiver does not populate resource attributes.
-To detect AWS Lambda resource attributes, configure the
+The Telemetry API receiver only populates the [resource attributes](./documentation.md#resource-attributes) of the logs, and only when the feature gate `extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv` is enabled.
+To detect the other AWS Lambda resource attributes, configure the
 [Resource Detection Processor](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/processor/resourcedetectionprocessor#aws-lambda)
 with the `lambda` detector in each Collector pipeline that uses this receiver.
 If you need `service.name` or `service.instance.id`, set them separately.

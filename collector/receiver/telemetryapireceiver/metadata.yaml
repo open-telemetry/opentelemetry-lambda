@@ -150,11 +150,17 @@ metrics:
     semantic_convention:
       ref: faas/faas-metrics.md#metric-faastimeouts
 
+resource_attributes:
+  aws.lambda.initialization.type:
+    enabled: true
+    description: How AWS Lambda initialized the environment, such as on-demand or provisioned-concurrency.
+    type: string
+  aws.lambda.runtime.version:
+    enabled: true
+    description: Version of the AWS Lambda runtime.
+    type: string
+
 attributes:
-  aws.lambda.extension.events:
-    description: Lifecycle events that the extension is registered for.
-    type: slice
-    requirement_level: conditionally_required
   aws.lambda.extension.name:
     description: Name of the extension that the event is about.
     type: string
@@ -167,76 +173,24 @@ attributes:
     description: Phase in which the initialization ran, such as init or invoke.
     type: string
     requirement_level: conditionally_required
-  aws.lambda.initialization.type:
-    description: How AWS Lambda initialized the environment, such as on-demand or provisioned-concurrency.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.logs_dropped.bytes:
-    description: Size of the dropped log entries in bytes.
+  aws.lambda.logs.bytes:
+    description: Size of the log entries in bytes.
     type: int
     requirement_level: conditionally_required
-  aws.lambda.logs_dropped.reason:
-    description: Reason why AWS Lambda dropped log entries.
+  aws.lambda.logs.drop_reason:
+    description: Reason why AWS Lambda dropped the log entries.
     type: string
     requirement_level: conditionally_required
-  aws.lambda.logs_dropped.records:
-    description: Number of dropped log entries.
+  aws.lambda.logs.records:
+    description: Number of log entries.
     type: int
-    requirement_level: conditionally_required
-  aws.lambda.produced_bytes:
-    description: Number of bytes that the invocation produced.
-    type: int
-    requirement_level: conditionally_required
-  aws.lambda.restore.duration:
-    description: Duration of the environment restoration in seconds.
-    type: double
-    requirement_level: conditionally_required
-  aws.lambda.runtime.arn:
-    description: ARN of the runtime version.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.runtime.version:
-    description: Version of the AWS Lambda runtime.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.spans:
-    description: Spans of the phase. Each one is a map with name, start_time, and duration in seconds.
-    type: slice
-    requirement_level: conditionally_required
-  aws.lambda.status:
-    description: Status of the phase, which is success, failure, error, or timeout.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.telemetry.subscription_types:
-    description: Event types that the extension subscribed to.
-    type: slice
-    requirement_level: conditionally_required
-  aws.lambda.telemetry.type:
-    description: AWS Lambda Telemetry API event type.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.tracing.span_id:
-    description: Span ID of the AWS X-Ray trace context.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.tracing.type:
-    description: Type of the trace context, such as X-Amzn-Trace-Id.
-    type: string
-    requirement_level: conditionally_required
-  aws.lambda.tracing.value:
-    description: Value of the trace context, such as the AWS X-Ray trace header.
-    type: string
     requirement_level: conditionally_required
   error.type:
-    description: Type of the error that ended the phase.
+    description: Type of the error that ended the stage.
     type: string
     requirement_level: conditionally_required
     semantic_convention:
       ref: error.md#error-type
-  faas.init.duration:
-    description: Duration of the function initialization in seconds.
-    type: double
-    requirement_level: conditionally_required
   faas.invocation.billed_duration:
     description: Billed duration of the invocation in seconds.
     type: double
@@ -245,75 +199,92 @@ attributes:
     description: Duration of the invocation in seconds.
     type: double
     requirement_level: conditionally_required
+  faas.invocation.memory.limit:
+    description: Memory available to the invocation, in bytes.
+    type: int
+    requirement_level: conditionally_required
   faas.invocation.memory.max_usage:
     description: Maximum memory that the invocation used, in bytes.
     type: int
+    requirement_level: conditionally_required
+  faas.invocation.network.io.data:
+    description: Number of bytes that the invocation produced.
+    type: int
+    requirement_level: conditionally_required
+  faas.invocation.stage.duration:
+    description: Duration of the stage in seconds.
+    type: double
+    requirement_level: conditionally_required
+  faas.invocation.stage.name:
+    description: Stage of the invocation, which is init, restore, or execution.
+    type: string
+    requirement_level: conditionally_required
+  faas.invocation.stage.result:
+    description: Result of the stage, which is success, failure, error, or timeout.
+    type: string
     requirement_level: conditionally_required
   faas.invocation_id:
     description: Invocation ID of the current function invocation.
     type: string
     semantic_convention:
       ref: faas.md#faas-invocation-id
-  faas.max_memory:
-    description: Memory available to the function, in bytes.
-    type: int
+  invocation.id:
+    name_override: faas.invocation.id
+    description: Invocation ID of the current function invocation.
+    type: string
     requirement_level: conditionally_required
-    semantic_convention:
-      ref: faas.md#faas-max-memory
   type:
     description: AWS Lambda Telemetry API event type.
     type: string
 
 events:
+  aws.lambda.extension.update:
+    enabled: true
+    description: A log record emitted when the state of an AWS Lambda extension changes.
+    attributes:
+      - aws.lambda.extension.name
+      - aws.lambda.extension.state
+      - faas.invocation_id
+      - invocation.id
+      - type
+  aws.lambda.logs.dropped:
+    enabled: true
+    description: A log record emitted when AWS Lambda drops log entries.
+    attributes:
+      - aws.lambda.logs.bytes
+      - aws.lambda.logs.drop_reason
+      - aws.lambda.logs.records
+      - faas.invocation_id
+      - invocation.id
+      - type
   faas.invocation.summary:
     enabled: false
     description: A log record emitted for an AWS Lambda invocation summary.
     attributes:
       - aws.lambda.initialization.phase
-      - aws.lambda.initialization.type
-      - aws.lambda.restore.duration
-      - aws.lambda.spans
-      - aws.lambda.status
-      - aws.lambda.telemetry.type
-      - aws.lambda.tracing.span_id
-      - aws.lambda.tracing.type
-      - aws.lambda.tracing.value
       - error.type
-      - faas.init.duration
       - faas.invocation.billed_duration
       - faas.invocation.duration
+      - faas.invocation.memory.limit
       - faas.invocation.memory.max_usage
+      - faas.invocation.stage.duration
+      - faas.invocation.stage.name
+      - faas.invocation.stage.result
       - faas.invocation_id
-      - faas.max_memory
+      - invocation.id
       - type
   faas.invocation.update:
     enabled: true
     description: A log record emitted for an AWS Lambda Telemetry API event.
     attributes:
-      - aws.lambda.extension.events
-      - aws.lambda.extension.name
-      - aws.lambda.extension.state
       - aws.lambda.initialization.phase
-      - aws.lambda.initialization.type
-      - aws.lambda.logs_dropped.bytes
-      - aws.lambda.logs_dropped.reason
-      - aws.lambda.logs_dropped.records
-      - aws.lambda.produced_bytes
-      - aws.lambda.restore.duration
-      - aws.lambda.runtime.arn
-      - aws.lambda.runtime.version
-      - aws.lambda.spans
-      - aws.lambda.status
-      - aws.lambda.telemetry.subscription_types
-      - aws.lambda.telemetry.type
-      - aws.lambda.tracing.span_id
-      - aws.lambda.tracing.type
-      - aws.lambda.tracing.value
       - error.type
-      - faas.init.duration
-      - faas.invocation.duration
+      - faas.invocation.network.io.data
+      - faas.invocation.stage.duration
+      - faas.invocation.stage.name
+      - faas.invocation.stage.result
       - faas.invocation_id
-      - faas.max_memory
+      - invocation.id
       - type
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.
