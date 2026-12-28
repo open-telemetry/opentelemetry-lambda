@@ -1006,7 +1006,8 @@ func TestCreateLogs(t *testing.T) {
 				expectedEventName := ""
 				if strings.HasPrefix(expected.logType, platformPrefix) {
 					expectedEventName = "faas.invocation.update"
-					if expected.logType == platformReport {
+					switch expected.logType {
+					case platformInitReport, platformReport, platformRestoreReport:
 						expectedEventName = "faas.invocation.summary"
 					}
 				}

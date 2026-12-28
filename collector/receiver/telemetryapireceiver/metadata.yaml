@@ -48,6 +48,9 @@ config:
       description: Include platform.report events in the exported logs.
       type: bool
       default: false
+      deprecated:
+        since: "0.25.0"
+        note: Use logs.events.faas.invocation.summary.enabled instead.
     metrics_temporality:
       description: Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.
       type: string

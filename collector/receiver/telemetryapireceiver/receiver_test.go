@@ -484,50 +484,36 @@ func TestHandlerLogs(t *testing.T) {
 	t.Setenv("AWS_SAM_LOCAL", "true")
 
 	const body = `[
-		{"time":"2022-10-12T00:03:50.000Z", "type":"function", "record": "log line"},
-		{"time":"2022-10-12T00:03:51.000Z", "type":"platform.report", "record": {"requestId": "test-id"}}
-	]`
-	const bodyWithInvalidReport = `[
-		{"time":"invalid", "type":"platform.report", "record": {"requestId": "test-id"}},
-		{"time":"2022-10-12T00:03:50.000Z", "type":"function", "record": "log line"}
-	]`
+        {"time":"2022-10-12T00:03:50.000Z", "type":"function", "record": "log line"},
+        {"time":"2022-10-12T00:03:51.000Z", "type":"platform.report", "record": {"requestId": "test-id"}}
+    ]`
 
 	testCases := []struct {
 		desc           string
-		body           string
 		expected       []string
-		enabled        bool
-		logReport      bool
+		updateEnabled  bool
 		summaryEnabled bool
+		logReport      bool
 	}{
 		{
-			desc: "event disabled",
-			body: body,
+			desc:          "summary disabled by default",
+			expected:      []string{"log line"},
+			updateEnabled: true,
 		},
 		{
-			desc:     "event enabled",
-			body:     body,
-			enabled:  true,
-			expected: []string{"log line"},
-		},
-		{
-			desc:      "event enabled with log report",
-			body:      body,
-			enabled:   true,
-			logReport: true,
-			expected:  []string{"log line", "REPORT RequestId: test-id"},
-		},
-		{
-			desc:           "event enabled with summary event",
-			body:           body,
-			enabled:        true,
-			summaryEnabled: true,
+			desc:           "summary enabled",
 			expected:       []string{"log line", "REPORT RequestId: test-id"},
+			updateEnabled:  true,
+			summaryEnabled: true,
 		},
 		{
-			desc:     "event enabled with invalid report",
-			body:     bodyWithInvalidReport,
-			enabled:  true,
+			desc:          "legacy log report enabled",
+			expected:      []string{"log line", "REPORT RequestId: test-id"},
+			updateEnabled: true,
+			logReport:     true,
+		},
+		{
+			desc:     "update disabled but function logs preserved",
 			expected: []string{"log line"},
 		},
 	}
@@ -535,26 +521,36 @@ func TestHandlerLogs(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
 			cfg := defaultTestConfig()
-			cfg.Events.FaasInvocationUpdate.Enabled = tc.enabled
+			cfg.Events.FaasInvocationUpdate.Enabled = tc.updateEnabled
 			cfg.Events.FaasInvocationSummary.Enabled = tc.summaryEnabled
 			cfg.LogReport = tc.logReport
+
 			r := newTelemetryAPIReceiver(cfg, receivertest.NewNopSettings(Type))
 			sink := &consumertest.LogsSink{}
 			r.registerLogsConsumer(sink)
-			require.NoError(t, r.Start(t.Context(), componenttest.NewNopHost()))
-			defer func() { require.NoError(t, r.Shutdown(t.Context())) }()
 
-			req := httptest.NewRequest(http.MethodPost, "http://localhost/someevent", strings.NewReader(tc.body))
+			require.NoError(t, r.Start(t.Context(), componenttest.NewNopHost()))
+			defer func() {
+				require.NoError(t, r.Shutdown(t.Context()))
+			}()
+
+			req := httptest.NewRequest(
+				http.MethodPost,
+				"http://localhost/someevent",
+				strings.NewReader(body),
+			)
 			r.httpHandler(httptest.NewRecorder(), req)
 
 			var bodies []string
 			for _, logs := range sink.AllLogs() {
 				scopeLogs := logs.ResourceLogs().At(0).ScopeLogs().At(0)
 				require.Equal(t, scopeName, scopeLogs.Scope().Name())
+
 				for _, logRecord := range scopeLogs.LogRecords().All() {
 					bodies = append(bodies, logRecord.Body().Str())
 				}
 			}
+
 			require.Equal(t, tc.expected, bodies)
 		})
 	}

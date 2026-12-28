@@ -27,6 +27,7 @@ type Config struct {
 	Encoding component.ID `mapstructure:"encoding,omitempty"`
 
 	// LogReport include platform.report events in the exported logs.
+	// Deprecated: [0.25.0] Use logs.events.faas.invocation.summary.enabled instead.
 	LogReport bool `mapstructure:"log_report"`
 
 	// MetricsTemporality aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.

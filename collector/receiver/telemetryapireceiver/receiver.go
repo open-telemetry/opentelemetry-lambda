@@ -402,10 +402,7 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	}
 
 	// Logs
-	if r.nextLogs != nil &&
-		(r.logsConfig.Events.FaasInvocationUpdate.Enabled ||
-			r.logsConfig.Events.FaasInvocationSummary.Enabled ||
-			r.logReport) {
+	if r.nextLogs != nil && len(r.types) > 0 {
 		logs, err := r.logsUnmarshaler.UnmarshalLogs(body)
 		if err != nil {
 			r.logger.Error("error unmarshalling logs", zap.Error(err))
@@ -436,7 +433,7 @@ func (r *telemetryAPIReceiver) prepareLogs(logs plog.Logs) {
 				case "faas.invocation.update":
 					return !r.logsConfig.Events.FaasInvocationUpdate.Enabled
 				default:
-					return !r.logsConfig.Events.FaasInvocationUpdate.Enabled
+					return false
 				}
 			})
 		}
