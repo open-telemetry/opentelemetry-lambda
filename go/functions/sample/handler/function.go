@@ -75,7 +75,7 @@ func lambdaHandler(ctx context.Context) func(ctx context.Context) (interface{}, 
 		}
 		fmt.Printf("Latest OTel Go Release is '%s'\n", data["name"])
 
-		return events.APIGatewayProxyResponse{
+		return events.LambdaFunctionURLResponse{
 			StatusCode: http.StatusOK,
 			Body:       os.Getenv("_X_AMZN_TRACE_ID"),
 		}, nil

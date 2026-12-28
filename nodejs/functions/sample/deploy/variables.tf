@@ -1,6 +1,6 @@
 variable "name" {
   type        = string
-  description = "Name of created function and API Gateway"
+  description = "Name of created function"
   default     = "hello-nodejs-awssdk"
 }
 
