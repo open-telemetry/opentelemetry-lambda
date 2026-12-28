@@ -14,6 +14,22 @@ status:
   codeowners:
     active: [open-telemetry/lambda-extension-approvers]
 
+feature_gates:
+  - id: extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv
+    description: >-
+      When enabled, the fields of the platform events are added to the log records as attributes
+      and platform.report events are named faas.invocation.summary.
+    stage: alpha
+    from_version: v0.26.0
+    reference_url: https://github.com/open-telemetry/opentelemetry-lambda/issues/3068
+  - id: extension.aws_lambda_logs_encoding.skipNonSemconvFields
+    description: >-
+      When enabled, the type attribute is no longer added to the log records.
+      Requires extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv to also be enabled.
+    stage: alpha
+    from_version: v0.26.0
+    reference_url: https://github.com/open-telemetry/opentelemetry-lambda/issues/3068
+
 config:
   type: object
   properties:

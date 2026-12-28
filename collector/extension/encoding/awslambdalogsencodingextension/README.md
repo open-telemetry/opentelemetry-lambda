@@ -17,6 +17,10 @@ This extension decodes the JSON events that the [Telemetry API](https://docs.aws
 
 The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) creates this extension itself when its `encoding` option is not set, so most setups do not need to configure it.
 
+## Feature gates
+
+See [documentation.md](./documentation.md#feature-gates) for the feature gates. The [Telemetry API receiver documentation](../../../receiver/telemetryapireceiver/documentation.md#default-events) lists the attributes that `extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv` adds.
+
 ## Configuration
 
 | Field                   | Default | Description                                                                                                                              |
