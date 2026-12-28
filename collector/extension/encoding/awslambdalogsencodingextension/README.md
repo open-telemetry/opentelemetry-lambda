@@ -22,6 +22,7 @@ The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) c
 | Field                   | Default | Description                                                                                                                              |
 |-------------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------|
 | `fallback_json_encoder` |         | Component ID of the encoding extension that decodes JSON logs. If not set, the extension creates the JSON log encoding extension itself. |
+| `fallback_text_encoder` |         | Component ID of the encoding extension that decodes text logs that are not valid AWS text log strings. If empty, those logs keep the current plain-text handling. |
 | `track_invocation_id`   | false   | Use the request ID of the last `platform.start` event for events that do not carry one.                                                  |
 
 Set `track_invocation_id` to `true` only when invocations run one at a time, so not on Lambda Managed Instances. When it is `true`, do not share one instance between receivers.
@@ -64,4 +65,27 @@ receivers:
 
 service:
   extensions: [json_log_encoding, aws_lambda_logs_encoding]
+```
+
+### Text logs
+
+A function or extension log whose `record` is a string is treated as an AWS text log when it matches the Lambda plain-text format `TIMESTAMP\tREQUEST_ID\tLEVEL\tMESSAGE`. Those logs keep the current handling and are not sent to the fallback encoder.
+
+Any other string record, for example a line written directly to stdout, is decoded with the encoding extension set in `fallback_text_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. The decoded log record supplies the body, and severity or attributes when the decoder set them. The event type, invocation ID, and Telemetry API timestamp stay on the record.
+
+JSON object records and platform events never use the fallback text encoder. When `fallback_text_encoder` is unset, string records keep the current plain-text handling.
+
+```yaml
+extensions:
+  text_encoding:
+  aws_lambda_logs_encoding:
+    fallback_text_encoder: text_encoding
+    track_invocation_id: true
+
+receivers:
+  telemetryapi:
+    encoding: aws_lambda_logs_encoding
+
+service:
+  extensions: [text_encoding, aws_lambda_logs_encoding]
 ```
