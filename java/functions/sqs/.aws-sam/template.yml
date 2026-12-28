@@ -1,0 +1,25 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Lambda sample for Java (sqs)
+Resources:
+  queue:
+    Type: AWS::SQS::Queue
+  function:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../handler
+      Handler: io.opentelemetry.lambda.sampleapps.sqs.SqsRequestHandler::handleRequest
+      Runtime: java21
+      Description: OTel Java Lambda sample using the published Java agent layer
+      MemorySize: 512
+      Timeout: 120
+      Layers:
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-javaagent-0_23_0:1'
+      Events:
+        queueMessages:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt queue.Arn
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler
