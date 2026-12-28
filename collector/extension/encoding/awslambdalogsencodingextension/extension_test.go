@@ -221,6 +221,13 @@ func TestUnmarshalTextLogs(t *testing.T) {
 			},
 		},
 		{
+			desc: "unknown level",
+			text: "2022-10-12T00:03:49.000Z\t" + lineID + "\tOTHER\thello\n",
+			record: map[string]any{
+				"timestamp": "2022-10-12T00:03:49.000Z", "level": "OTHER", "requestId": lineID, "message": "hello",
+			},
+		},
+		{
 			desc: "empty request ID and .NET level",
 			text: "2022-10-12T00:03:49.000Z\t\tfail\tfailed\n",
 			record: map[string]any{
@@ -249,10 +256,8 @@ func TestUnmarshalTextLogs(t *testing.T) {
 
 				require.Equal(t, tc.record, actual.Body().AsRaw())
 				require.Equal(t, "2022-10-12T00:03:49Z", actual.Timestamp().AsTime().Format(time.RFC3339))
-				require.NotEqual(t, plog.SeverityNumberUnspecified, actual.SeverityNumber())
 
 				require.Equal(t, expected.Body().AsRaw(), actual.Body().AsRaw())
-				require.Equal(t, expected.Attributes().AsRaw(), actual.Attributes().AsRaw())
 				require.Equal(t, expected.Timestamp(), actual.Timestamp())
 				require.Equal(t, expected.SeverityNumber(), actual.SeverityNumber())
 				require.Equal(t, expected.SeverityText(), actual.SeverityText())
@@ -264,6 +269,8 @@ func TestUnmarshalTextLogs(t *testing.T) {
 				} else if trackInvocationID {
 					attributes["faas.invocation_id"] = trackedID
 				}
+				require.Equal(t, attributes, expected.Attributes().AsRaw())
+				attributes["log.record.original"] = tc.text
 				require.Equal(t, attributes, actual.Attributes().AsRaw())
 
 				// The request ID of a log does not replace the tracked one.
@@ -286,7 +293,6 @@ func TestUnmarshalOtherTextLogs(t *testing.T) {
 		{desc: "no prefix", text: "Plain text written directly to stdout\n"},
 		{desc: "invalid timestamp", text: "12/10/2022\t" + requestID + "\tINFO\thello\n"},
 		{desc: "invalid request ID", text: "2022-10-12T00:03:49.000Z\tuser-123\tINFO\thello\n"},
-		{desc: "unknown level", text: "2022-10-12T00:03:49.000Z\t" + requestID + "\tOTHER\thello\n"},
 		{desc: "no message", text: "2022-10-12T00:03:49.000Z\t" + requestID + "\tINFO\n"},
 		{desc: "Python", text: "[INFO]\t2022-10-12T00:03:49.000Z\t" + requestID + "\thello\n"},
 		{desc: "platform event", eventType: "platform.report", text: "2022-10-12T00:03:49.000Z\t" + requestID + "\tINFO\thello\n"},
@@ -305,7 +311,7 @@ func TestUnmarshalOtherTextLogs(t *testing.T) {
 			require.Equal(t, tc.text, logRecord.Body().Str())
 			require.Equal(t, "2022-10-12T00:03:50Z", logRecord.Timestamp().AsTime().Format(time.RFC3339))
 			require.Equal(t, plog.SeverityNumberUnspecified, logRecord.SeverityNumber())
-			require.NotContains(t, logRecord.Attributes().AsRaw(), "faas.invocation_id")
+			require.Equal(t, map[string]any{"type": cmp.Or(tc.eventType, "function")}, logRecord.Attributes().AsRaw())
 		})
 	}
 }
@@ -343,6 +349,7 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 		record            string
 		expectedBody      string
 		expectedEventName string
+		expectedOriginal  string
 		expectedTime      string
 		expectedSeverity  plog.SeverityNumber
 		expectedFallback  bool
@@ -378,6 +385,7 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			eventType:        "function",
 			record:           `"2022-10-12T00:03:49.000Z\t-\tWARN\thello\n"`,
 			expectedBody:     `{"level":"WARN","message":"hello","timestamp":"2022-10-12T00:03:49.000Z"}`,
+			expectedOriginal: "2022-10-12T00:03:49.000Z\t-\tWARN\thello\n",
 			expectedTime:     "2022-10-12T00:03:49.000Z",
 			expectedSeverity: plog.SeverityNumberWarn,
 			expectedFallback: true,
@@ -458,7 +466,11 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 			require.NotZero(t, logRecord.ObservedTimestamp())
 			require.Equal(t, tc.expectedSeverity, logRecord.SeverityNumber())
 			require.Equal(t, tc.expectedEventName, logRecord.EventName())
-			require.Equal(t, map[string]any{"type": tc.eventType, "faas.invocation_id": "test-id"}, logRecord.Attributes().AsRaw())
+			attributes := map[string]any{"type": tc.eventType, "faas.invocation_id": "test-id"}
+			if tc.expectedOriginal != "" {
+				attributes["log.record.original"] = tc.expectedOriginal
+			}
+			require.Equal(t, attributes, logRecord.Attributes().AsRaw())
 		})
 	}
 }

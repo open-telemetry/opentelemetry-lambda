@@ -55,7 +55,7 @@ The Node.js and .NET runtimes write text logs as `TIMESTAMP\tREQUEST_ID\tLEVEL\t
 {"timestamp":"2022-10-12T00:03:49.000Z","requestId":"79b4f56e-95b1-4643-9700-2807f4e68189","level":"INFO","message":"Hello World"}
 ```
 
-The `message` is always a string, even when it contains JSON. The body has no `requestId` when the runtime did not write one. Any other text becomes the body unchanged.
+The `message` is always a string, even when it contains JSON. The body has no `requestId` when the runtime did not write one. The original line is kept in the [`log.record.original`](https://opentelemetry.io/docs/specs/semconv/registry/attributes/log/#log-record-original) attribute, which is only set for these logs. Any other text becomes the body unchanged.
 
 ### Fallback JSON encoder
 
