@@ -115,9 +115,9 @@ func TestLogsBuilder(t *testing.T) {
 
 			defaultEventsCount := 0
 			allEventsCount := 0
-			defaultEventsCount++
+
 			allEventsCount++
-			lb.RecordFaasInvocationSummaryEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaRestoreDurationEventAttribute(27.100000), WithAwsLambdaSpansEventAttribute([]any{"aws.lambda.spans-item1", "aws.lambda.spans-item2"}), WithAwsLambdaStatusEventAttribute("aws.lambda.status-val"), WithAwsLambdaTelemetryTypeEventAttribute("aws.lambda.telemetry.type-val"), WithAwsLambdaTracingSpanIDEventAttribute("aws.lambda.tracing.span_id-val"), WithAwsLambdaTracingTypeEventAttribute("aws.lambda.tracing.type-val"), WithAwsLambdaTracingValueEventAttribute("aws.lambda.tracing.value-val"), WithErrorTypeEventAttribute("error.type-val"), WithFaasInitDurationEventAttribute(18.100000), WithFaasInvocationBilledDurationEventAttribute(31.100000), WithFaasInvocationDurationEventAttribute(24.100000), WithFaasInvocationMemoryMaxUsageEventAttribute(32), WithFaasMaxMemoryEventAttribute(15))
+			lb.RecordFaasInvocationSummaryEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaInitializationPhaseEventAttribute("aws.lambda.initialization.phase-val"), WithAwsLambdaInitializationTypeEventAttribute("aws.lambda.initialization.type-val"), WithAwsLambdaRestoreDurationEventAttribute(27.100000), WithAwsLambdaSpansEventAttribute([]any{"aws.lambda.spans-item1", "aws.lambda.spans-item2"}), WithAwsLambdaStatusEventAttribute("aws.lambda.status-val"), WithAwsLambdaTelemetryTypeEventAttribute("aws.lambda.telemetry.type-val"), WithAwsLambdaTracingSpanIDEventAttribute("aws.lambda.tracing.span_id-val"), WithAwsLambdaTracingTypeEventAttribute("aws.lambda.tracing.type-val"), WithAwsLambdaTracingValueEventAttribute("aws.lambda.tracing.value-val"), WithErrorTypeEventAttribute("error.type-val"), WithFaasInitDurationEventAttribute(18.100000), WithFaasInvocationBilledDurationEventAttribute(31.100000), WithFaasInvocationDurationEventAttribute(24.100000), WithFaasInvocationMemoryMaxUsageEventAttribute(32), WithFaasMaxMemoryEventAttribute(15))
 			defaultEventsCount++
 			allEventsCount++
 			lb.RecordFaasInvocationUpdateEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaExtensionEventsEventAttribute([]any{"aws.lambda.extension.events-item1", "aws.lambda.extension.events-item2"}), WithAwsLambdaExtensionNameEventAttribute("aws.lambda.extension.name-val"), WithAwsLambdaExtensionStateEventAttribute("aws.lambda.extension.state-val"), WithAwsLambdaInitializationPhaseEventAttribute("aws.lambda.initialization.phase-val"), WithAwsLambdaInitializationTypeEventAttribute("aws.lambda.initialization.type-val"), WithAwsLambdaLogsDroppedBytesEventAttribute(29), WithAwsLambdaLogsDroppedReasonEventAttribute("aws.lambda.logs_dropped.reason-val"), WithAwsLambdaLogsDroppedRecordsEventAttribute(31), WithAwsLambdaProducedBytesEventAttribute(25), WithAwsLambdaRestoreDurationEventAttribute(27.100000), WithAwsLambdaRuntimeArnEventAttribute("aws.lambda.runtime.arn-val"), WithAwsLambdaRuntimeVersionEventAttribute("aws.lambda.runtime.version-val"), WithAwsLambdaSpansEventAttribute([]any{"aws.lambda.spans-item1", "aws.lambda.spans-item2"}), WithAwsLambdaStatusEventAttribute("aws.lambda.status-val"), WithAwsLambdaTelemetrySubscriptionTypesEventAttribute([]any{"aws.lambda.telemetry.subscription_types-item1", "aws.lambda.telemetry.subscription_types-item2"}), WithAwsLambdaTelemetryTypeEventAttribute("aws.lambda.telemetry.type-val"), WithAwsLambdaTracingSpanIDEventAttribute("aws.lambda.tracing.span_id-val"), WithAwsLambdaTracingTypeEventAttribute("aws.lambda.tracing.type-val"), WithAwsLambdaTracingValueEventAttribute("aws.lambda.tracing.value-val"), WithErrorTypeEventAttribute("error.type-val"), WithFaasInitDurationEventAttribute(18.100000), WithFaasInvocationDurationEventAttribute(24.100000), WithFaasMaxMemoryEventAttribute(15))
@@ -151,7 +151,13 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, timestamp, lr.Timestamp())
 					assert.Equal(t, pcommon.TraceID(traceID), lr.TraceID())
 					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
-					attrVal, ok := lr.Attributes().Get("aws.lambda.restore.duration")
+					attrVal, ok := lr.Attributes().Get("aws.lambda.initialization.phase")
+					assert.True(t, ok)
+					assert.Equal(t, "aws.lambda.initialization.phase-val", attrVal.Str())
+					attrVal, ok = lr.Attributes().Get("aws.lambda.initialization.type")
+					assert.True(t, ok)
+					assert.Equal(t, "aws.lambda.initialization.type-val", attrVal.Str())
+					attrVal, ok = lr.Attributes().Get("aws.lambda.restore.duration")
 					assert.True(t, ok)
 					assert.Equal(t, 27.100000, attrVal.Double())
 					attrVal, ok = lr.Attributes().Get("aws.lambda.spans")

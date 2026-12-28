@@ -9,7 +9,7 @@ import (
 var ExtensionAwsLambdaLogsEncodingEmitFieldsUsingSemconvFeatureGate = featuregate.GlobalRegistry().MustRegister(
 	"extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv",
 	featuregate.StageAlpha,
-	featuregate.WithRegisterDescription("When enabled, the fields of the platform events are added to the log records as attributes and platform.report events are named faas.invocation.summary."),
+	featuregate.WithRegisterDescription("When enabled, the fields of the platform events are added to the log records as attributes."),
 	featuregate.WithRegisterReferenceURL("https://github.com/open-telemetry/opentelemetry-lambda/issues/3068"),
 	featuregate.WithRegisterFromVersion("v0.26.0"),
 )

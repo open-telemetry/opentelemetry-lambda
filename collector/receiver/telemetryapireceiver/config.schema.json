@@ -14,7 +14,8 @@
     "log_report": {
       "type": "boolean",
       "description": "Include platform.report events in the exported logs.",
-      "default": false
+      "default": false,
+      "deprecated": true
     },
     "log_request_body": {
       "type": "boolean",
@@ -76,7 +77,7 @@
               "properties": {
                 "enabled": {
                   "type": "boolean",
-                  "default": true
+                  "default": false
                 }
               },
               "description": "EventConfig provides common config for a  faas.invocation.summary event."

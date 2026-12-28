@@ -48,6 +48,9 @@ config:
       description: Include platform.report events in the exported logs.
       type: bool
       default: false
+      deprecated:
+        since: "0.26.0"
+        note: Use logs.events.faas.invocation.summary.enabled instead.
     metrics_temporality:
       description: Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.
       type: string
@@ -263,12 +266,11 @@ attributes:
 
 events:
   faas.invocation.summary:
-    enabled: true
-    description: >-
-      A summary of an invocation, created from a platform.report event.
-      It is only emitted when log_report is true and the feature gate
-      extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv is enabled.
+    enabled: false
+    description: A log record emitted for an AWS Lambda invocation summary.
     attributes:
+      - aws.lambda.initialization.phase
+      - aws.lambda.initialization.type
       - aws.lambda.restore.duration
       - aws.lambda.spans
       - aws.lambda.status
@@ -286,10 +288,7 @@ events:
       - type
   faas.invocation.update:
     enabled: true
-    description: >-
-      A log record emitted for an AWS Lambda platform event.
-      Attributes other than faas.invocation_id and type are only added when the feature gate
-      extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv is enabled.
+    description: A log record emitted for an AWS Lambda Telemetry API event.
     attributes:
       - aws.lambda.extension.events
       - aws.lambda.extension.name
@@ -316,7 +315,6 @@ events:
       - faas.invocation_id
       - faas.max_memory
       - type
-
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.
   skip_lifecycle: true

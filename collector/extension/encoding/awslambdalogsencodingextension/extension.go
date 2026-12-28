@@ -188,7 +188,12 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		record, isRecord := el.Record.(map[string]any)
 		requestID := cmp.Or(e.getRecordRequestID(record), e.getCurrentRequestID())
 		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
-			logRecord.SetEventName(eventInvocationUpdate)
+			eventName := "faas.invocation.update"
+			switch el.Type {
+			case platformInitReport, platformReport, platformRestoreReport:
+				eventName = "faas.invocation.summary"
+			}
+			logRecord.SetEventName(eventName)
 
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 			// set the current invocation id to this request id.
@@ -201,9 +206,6 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				logRecord.Body().SetStr(message)
 			}
 			if e.emitSemconvFields {
-				if el.Type == platformReport {
-					logRecord.SetEventName(eventInvocationSummary)
-				}
 				putPlatformAttributes(logRecord.Attributes(), el.Type, record)
 			}
 		} else if jsonLog, ok := getJSONLog(el); ok {

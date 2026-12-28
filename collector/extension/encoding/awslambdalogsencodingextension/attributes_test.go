@@ -53,15 +53,13 @@ func TestSemconvFields(t *testing.T) {
 		attributes map[string]any
 		eventType  string
 		record     string
-		eventName  string
 		body       string
 	}{
 		{
 			eventType: "platform.initStart",
 			record: `{"initializationType":"on-demand","phase":"init","runtimeVersion":"nodejs-14.v3","runtimeVersionArn":"arn",
 				"functionName":"myFunction","functionVersion":"$LATEST","instanceId":"82561ce0","instanceMaxMemory":268435456}`,
-			eventName: "faas.invocation.update",
-			body:      "INIT_START Runtime Version: nodejs-14.v3 Runtime Version ARN: arn",
+			body: "INIT_START Runtime Version: nodejs-14.v3 Runtime Version ARN: arn",
 			attributes: map[string]any{
 				"aws.lambda.initialization.phase": "init",
 				"aws.lambda.initialization.type":  "on-demand",
@@ -74,8 +72,7 @@ func TestSemconvFields(t *testing.T) {
 			eventType: "platform.initRuntimeDone",
 			record: `{"initializationType":"on-demand","phase":"init","status":"error","errorType":"Runtime.ExitError",
 				"spans":[{"name":"someTimeSpan","start":"2022-06-02T12:02:33.913Z","durationMs":70.5}]}`,
-			eventName: "faas.invocation.update",
-			body:      "INIT_RUNTIME_DONE Status: error",
+			body: "INIT_RUNTIME_DONE Status: error",
 			attributes: map[string]any{
 				"aws.lambda.initialization.phase": "init",
 				"aws.lambda.initialization.type":  "on-demand",
@@ -89,7 +86,6 @@ func TestSemconvFields(t *testing.T) {
 		{
 			eventType: "platform.initReport",
 			record:    `{"initializationType":"on-demand","phase":"init","status":"success","metrics":{"durationMs":125.5}}`,
-			eventName: "faas.invocation.update",
 			body:      "INIT_REPORT Initialization Type: on-demand Phase: init Status: success Duration: 125.50 ms",
 			attributes: map[string]any{
 				"aws.lambda.initialization.phase": "init",
@@ -102,8 +98,7 @@ func TestSemconvFields(t *testing.T) {
 			eventType: "platform.start",
 			record: `{"requestId":"6d68ca91","version":"$LATEST",
 				"tracing":{"spanId":"54565fb41ac79632","type":"X-Amzn-Trace-Id","value":"Root=1-62e900b2-710d76f009d6e7785905449a"}}`,
-			eventName: "faas.invocation.update",
-			body:      "START RequestId: 6d68ca91 Version: $LATEST",
+			body: "START RequestId: 6d68ca91 Version: $LATEST",
 			attributes: map[string]any{
 				"aws.lambda.tracing.span_id": "54565fb41ac79632",
 				"aws.lambda.tracing.type":    "X-Amzn-Trace-Id",
@@ -114,7 +109,6 @@ func TestSemconvFields(t *testing.T) {
 		{
 			eventType: "platform.runtimeDone",
 			record:    `{"requestId":"6d68ca91","status":"success","metrics":{"durationMs":140.0,"producedBytes":16}}`,
-			eventName: "faas.invocation.update",
 			body:      "END RequestId: 6d68ca91",
 			attributes: map[string]any{
 				"aws.lambda.produced_bytes": int64(16),
@@ -127,7 +121,6 @@ func TestSemconvFields(t *testing.T) {
 			eventType: "platform.report",
 			record: `{"requestId":"6d68ca91","status":"timeout","metrics":{"billedDurationMs":694,"durationMs":693.92,
 				"initDurationMs":397.5,"maxMemoryUsedMB":84,"memorySizeMB":128,"restoreDurationMs":250}}`,
-			eventName: "faas.invocation.summary",
 			body: "REPORT RequestId: 6d68ca91 Duration: 693.92 ms Billed Duration: 694 ms Memory Size: 128 MB" +
 				" Max Memory Used: 84 MB Init Duration: 397.50 ms Status: timeout",
 			attributes: map[string]any{
@@ -144,7 +137,6 @@ func TestSemconvFields(t *testing.T) {
 		{
 			eventType: "platform.restoreReport",
 			record:    `{"status":"success","metrics":{"durationMs":15.5}}`,
-			eventName: "faas.invocation.update",
 			body:      "RESTORE_REPORT Status: success Duration: 15.50 ms",
 			attributes: map[string]any{
 				"aws.lambda.restore.duration": 0.0155,
@@ -154,7 +146,6 @@ func TestSemconvFields(t *testing.T) {
 		{
 			eventType: "platform.extension",
 			record:    `{"name":"my-extension","state":"Ready","events":["INVOKE","SHUTDOWN"]}`,
-			eventName: "faas.invocation.update",
 			body:      "EXTENSION Name: my-extension State: Ready Events: [INVOKE SHUTDOWN]",
 			attributes: map[string]any{
 				"aws.lambda.extension.events": []any{"INVOKE", "SHUTDOWN"},
@@ -165,7 +156,6 @@ func TestSemconvFields(t *testing.T) {
 		{
 			eventType: "platform.telemetrySubscription",
 			record:    `{"name":"my-extension","state":"Subscribed","types":["platform","function"]}`,
-			eventName: "faas.invocation.update",
 			body:      "TELEMETRY: my-extension Subscribed Types: [platform function]",
 			attributes: map[string]any{
 				"aws.lambda.extension.name":               "my-extension",
@@ -176,7 +166,6 @@ func TestSemconvFields(t *testing.T) {
 		{
 			eventType: "platform.logsDropped",
 			record:    `{"droppedBytes":12345,"droppedRecords":123,"reason":"slow consumer"}`,
-			eventName: "faas.invocation.update",
 			body:      "LOGS_DROPPED DroppedRecords: 123 DroppedBytes: 12345 Reason: slow consumer",
 			attributes: map[string]any{
 				"aws.lambda.logs_dropped.bytes":   int64(12345),
@@ -195,7 +184,6 @@ func TestSemconvFields(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.eventType, func(t *testing.T) {
 			logRecord := unmarshalEvent(t, `{"time":"2022-10-12T00:03:50.000Z","type":"`+tc.eventType+`","record":`+tc.record+`}`)
-			require.Equal(t, tc.eventName, logRecord.EventName())
 			require.Equal(t, tc.body, logRecord.Body().AsString())
 			tc.attributes["aws.lambda.telemetry.type"] = tc.eventType
 			require.Equal(t, tc.attributes, logRecord.Attributes().AsRaw())
@@ -214,19 +202,16 @@ func TestSemconvFieldsFeatureGates(t *testing.T) {
 	testCases := []struct {
 		attributes map[string]any
 		desc       string
-		eventName  string
 		emit       bool
 		skip       bool
 	}{
 		{
 			desc:       "disabled",
-			eventName:  "faas.invocation.update",
 			attributes: map[string]any{"faas.invocation_id": "id", "type": "platform.report"},
 		},
 		{
-			desc:      "emit",
-			emit:      true,
-			eventName: "faas.invocation.summary",
+			desc: "emit",
+			emit: true,
 			attributes: map[string]any{
 				"aws.lambda.status":         "success",
 				"aws.lambda.telemetry.type": "platform.report",
@@ -235,10 +220,9 @@ func TestSemconvFieldsFeatureGates(t *testing.T) {
 			},
 		},
 		{
-			desc:      "emit and skip",
-			emit:      true,
-			skip:      true,
-			eventName: "faas.invocation.summary",
+			desc: "emit and skip",
+			emit: true,
+			skip: true,
 			attributes: map[string]any{
 				"aws.lambda.status":         "success",
 				"aws.lambda.telemetry.type": "platform.report",
@@ -251,7 +235,6 @@ func TestSemconvFieldsFeatureGates(t *testing.T) {
 		t.Run(tc.desc, func(t *testing.T) {
 			setGates(t, tc.emit, tc.skip)
 			logRecord := unmarshalEvent(t, report)
-			require.Equal(t, tc.eventName, logRecord.EventName())
 			require.Equal(t, tc.attributes, logRecord.Attributes().AsRaw())
 		})
 	}

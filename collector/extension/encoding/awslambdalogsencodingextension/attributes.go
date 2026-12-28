@@ -20,9 +20,6 @@ import (
 )
 
 const (
-	eventInvocationSummary = "faas.invocation.summary"
-	eventInvocationUpdate  = "faas.invocation.update"
-
 	attributeExtensionEvents         = "aws.lambda.extension.events"
 	attributeExtensionName           = "aws.lambda.extension.name"
 	attributeExtensionState          = "aws.lambda.extension.state"

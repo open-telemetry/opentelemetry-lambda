@@ -29,7 +29,7 @@ const LANGUAGE_CONFIG = {
   nodejs: {
     runtime: Runtime.NODEJS_24_X,
     handler: "index.handler",
-    handlerDir: "handlers/nodejs",
+    handlerDir: "../nodejs/functions/function-details/handler",
     expectedInstrumentationScopes: [
       "@opentelemetry/instrumentation-aws-sdk",
       "@opentelemetry/instrumentation-aws-lambda",
@@ -38,7 +38,7 @@ const LANGUAGE_CONFIG = {
   python: {
     runtime: Runtime.PYTHON_3_14,
     handler: "lambda_function.lambda_handler",
-    handlerDir: "handlers/python",
+    handlerDir: "../python/functions/function-details/handler",
     expectedInstrumentationScopes: [
       "opentelemetry.instrumentation.botocore",
       "opentelemetry.instrumentation.aws_lambda",
@@ -47,7 +47,7 @@ const LANGUAGE_CONFIG = {
   ruby: {
     runtime: Runtime.RUBY_3_3,
     handler: "lambda_function.handler",
-    handlerDir: "handlers/ruby",
+    handlerDir: "../ruby/functions/function-details/handler",
     expectedInstrumentationScopes: [
       "OpenTelemetry::Instrumentation::AwsLambda",
     ],
@@ -56,7 +56,7 @@ const LANGUAGE_CONFIG = {
     runtime: Runtime.JAVA_21,
     handler:
       "io.opentelemetry.lambda.integrationtests.StsRequestHandler::handleRequest",
-    handlerDir: "handlers/java/build/libs/handler-all.jar",
+    handlerDir: "../java/functions/function-details/handler/build/libs/handler-all.jar",
     expectedInstrumentationScopes: [
       "io.opentelemetry.aws-lambda-events-2.2",
       "io.opentelemetry.aws-sdk-2.2",
@@ -66,7 +66,7 @@ const LANGUAGE_CONFIG = {
     runtime: Runtime.JAVA_21,
     handler:
       "io.opentelemetry.lambda.integrationtests.StsRequestHandler::handleRequest",
-    handlerDir: "handlers/java/build/libs/handler-all.jar",
+    handlerDir: "../java/functions/function-details/handler/build/libs/handler-all.jar",
     expectedInstrumentationScopes: [
       "io.opentelemetry.aws-sdk-2.2",
       "io.opentelemetry.aws-lambda-core-1.0",

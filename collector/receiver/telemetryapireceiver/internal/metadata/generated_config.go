@@ -211,7 +211,7 @@ type EventsConfig struct {
 func DefaultEventsConfig() EventsConfig {
 	return EventsConfig{
 		FaasInvocationSummary: EventConfig{
-			Enabled: true,
+			Enabled: false,
 		},
 		FaasInvocationUpdate: EventConfig{
 			Enabled: true,
