@@ -4,15 +4,15 @@
 # below are not used to build it. They list every component the layer can
 # include, so Renovate can keep their versions up to date.
 #
-# `make ocbgenerate` writes the generated distribution to ./distribution. Only
-# its go.mod and go.sum are committed.
+# `make ocbgenerate` generates go.mod and go.sum from this manifest. The builder
+# also writes main.go and other Go files, which the make target discards.
 dist:
-  module: github.com/open-telemetry/opentelemetry-lambda/collector/distribution
+  module: github.com/open-telemetry/opentelemetry-lambda/collector
   name: opentelemetry-collector-lambda
   description: OpenTelemetry Collector distribution for AWS Lambda
   # Follows the unstable collector release line (go.opentelemetry.io/collector/otelcol).
   version: 0.167.0
-  output_path: ./distribution
+  output_path: .
 
 receivers:
   - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
@@ -55,17 +55,17 @@ providers:
 converters:
   - gomod: github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter v0.0.0
 
-# Paths are relative to output_path.
+# Paths are relative to output_path. These match the replace directives in go.mod.
 replaces:
-  # Components from this repository are built from source. They are replaced at all
-  # versions, as in collector/go.mod, so that this module can share a go.work with
-  # the other collector modules.
-  - github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ../confmap/converter/disablequeuedretryconverter
-  - github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension => ../extension/encoding/awslambdalogsencodingextension
-  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ../processor/coldstartprocessor
-  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ../processor/decoupleprocessor
-  - github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ../receiver/telemetryapireceiver
-  # Required by telemetryapireceiver and decoupleprocessor.
-  - github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ../extension/awslambdaextension
-  # Matches the replace directive in collector/go.mod.
+  - github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter => ./confmap/converter/disablequeuedretryconverter
+  - github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension => ./extension/awslambdaextension
+  - github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension => ./extension/encoding/awslambdalogsencodingextension
+  - github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents => ./lambdacomponents
+  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor => ./processor/coldstartprocessor
+  - github.com/open-telemetry/opentelemetry-lambda/collector/processor/decoupleprocessor => ./processor/decoupleprocessor
+  - github.com/open-telemetry/opentelemetry-lambda/collector/receiver/telemetryapireceiver => ./receiver/telemetryapireceiver
+  # fixes ambiguous import error: found package cloud.google.com/go/compute/metadata in multiple modules:
+  #        cloud.google.com/go
+  #        cloud.google.com/go/compute
+  # Force cloud.google.com/go to be at least v0.107.0, so that the metadata is not present.
   - cloud.google.com/go => cloud.google.com/go v0.123.0

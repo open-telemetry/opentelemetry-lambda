@@ -52,7 +52,7 @@ jobs:
       - name: Tidy
         run: make gotidy
         working-directory: collector
-      - name: Regenerate the collector distribution go.mod and go.sum
+      - name: Regenerate collector go.mod and go.sum from the ocb manifest
         run: make ocbgenerate
         working-directory: collector
       - name: Check if go mod changed

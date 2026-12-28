@@ -21,8 +21,6 @@
     '**/coverage/**',
     '**/node_modules/**',
     '**/.cache/**',
-    // Regenerated from collector/ocb-manifest.yaml by the Renovate Go workflow.
-    'collector/distribution/**',
   ],
   ocb: {
     managerFilePatterns: [
@@ -227,6 +225,18 @@
       ],
       matchPackageNames: [
         'github.com/open-telemetry/opentelemetry-lambda{/,}**',
+      ],
+      enabled: false,
+    },
+    {
+      description: 'collector/go.mod is generated from collector/ocb-manifest.yaml by the Renovate Go workflow, so only its go and toolchain versions are updated here',
+      matchFileNames: [
+        'collector/go.mod',
+      ],
+      matchDepTypes: [
+        'require',
+        'indirect',
+        'replace',
       ],
       enabled: false,
     },
