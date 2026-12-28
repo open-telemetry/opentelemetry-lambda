@@ -1,7 +1,7 @@
 import {
-  APIGatewayProxyEvent,
-  APIGatewayProxyResult,
   Context,
+  LambdaFunctionURLEvent,
+  LambdaFunctionURLResult,
 } from 'aws-lambda';
 
 import { STSClient, GetCallerIdentityCommand } from '@aws-sdk/client-sts';
@@ -9,16 +9,16 @@ import { STSClient, GetCallerIdentityCommand } from '@aws-sdk/client-sts';
 const sts = new STSClient({});
 
 export const handler = async (
-  event: APIGatewayProxyEvent,
+  event: LambdaFunctionURLEvent,
   _context: Context,
-): Promise<APIGatewayProxyResult> => {
+): Promise<LambdaFunctionURLResult> => {
   console.log('Received event:', JSON.stringify(event, null, 2));
   console.log('Received context:', JSON.stringify(_context, null, 2));
 
   try {
     const result = await sts.send(new GetCallerIdentityCommand({}));
 
-    const response: APIGatewayProxyResult = {
+    const response: LambdaFunctionURLResult = {
       statusCode: 200,
       body: JSON.stringify({
         message: 'Caller identity retrieved successfully',

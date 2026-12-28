@@ -27,22 +27,22 @@ namespace AwsSdkSample
         }
 
         // use AwsSdkSample::AwsSdkSample.Function::TracingFunctionHandler as input Lambda handler instead
-        public APIGatewayProxyResponse TracingFunctionHandler(APIGatewayProxyRequest request, ILambdaContext context)
+        public APIGatewayHttpApiV2ProxyResponse TracingFunctionHandler(APIGatewayHttpApiV2ProxyRequest request, ILambdaContext context)
         {
             return AWSLambdaWrapper.Trace(tracerProvider, FunctionHandler, request, context);
         }
 
         /// <summary>
-        /// A simple function that takes a APIGatewayProxyRequest and returns a APIGatewayProxyResponse
+        /// A simple function that takes a function URL request and returns a function URL response
         /// </summary>
         /// <param name="input"></param>
         /// <param name="context"></param>
         /// <returns></returns>
-        public APIGatewayProxyResponse FunctionHandler(APIGatewayProxyRequest request, ILambdaContext context)
+        public APIGatewayHttpApiV2ProxyResponse FunctionHandler(APIGatewayHttpApiV2ProxyRequest request, ILambdaContext context)
         {
             var S3Client = new AmazonS3Client();
             _ = S3Client.ListBucketsAsync().Result;
-            return new APIGatewayProxyResponse() { StatusCode = 200, Body = "Hello Validator!" };
+            return new APIGatewayHttpApiV2ProxyResponse() { StatusCode = 200, Body = "Hello Validator!" };
         }
     }
 }
