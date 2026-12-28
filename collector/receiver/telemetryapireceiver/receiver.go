@@ -429,7 +429,7 @@ func (r *telemetryAPIReceiver) prepareLogs(logs plog.Logs) {
 			scopeLogs.LogRecords().RemoveIf(func(logRecord plog.LogRecord) bool {
 				switch logRecord.EventName() {
 				case "faas.invocation.summary":
-					return !(r.logsConfig.Events.FaasInvocationSummary.Enabled || r.logReport)
+					return !r.logsConfig.Events.FaasInvocationSummary.Enabled && !r.logReport
 				case "faas.invocation.update":
 					return !r.logsConfig.Events.FaasInvocationUpdate.Enabled
 				default:

@@ -49,7 +49,7 @@ config:
       type: bool
       default: false
       deprecated:
-        since: "0.25.0"
+        since: "0.26.0"
         note: Use logs.events.faas.invocation.summary.enabled instead.
     metrics_temporality:
       description: Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.
