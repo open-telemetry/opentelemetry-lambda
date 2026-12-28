@@ -88,3 +88,24 @@ A log record emitted for an AWS Lambda Telemetry API event.
 | ---- | ----------- | ------ | ------------------- |
 | faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
 | type | AWS Lambda Telemetry API event type. | Any Str | - |
+
+## Optional Events
+
+The following events are not emitted by default. Each of them can be enabled by applying the following configuration:
+
+```yaml
+events:
+  <event_name>:
+    enabled: true
+```
+
+### faas.invocation.summary
+
+A log record emitted for an AWS Lambda invocation summary.
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| type | AWS Lambda Telemetry API event type. | Any Str | - |

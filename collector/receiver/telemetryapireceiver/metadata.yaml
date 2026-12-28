@@ -48,6 +48,9 @@ config:
       description: Include platform.report events in the exported logs.
       type: bool
       default: false
+      deprecated:
+        since: "0.26.0"
+        note: Use logs.events.faas.invocation.summary.enabled instead.
     metrics_temporality:
       description: Aggregation temporality for metrics. Empty uses the environment variable preference or cumulative.
       type: string
@@ -158,11 +161,14 @@ attributes:
     type: string
 
 events:
+  faas.invocation.summary:
+    enabled: false
+    description: A log record emitted for an AWS Lambda invocation summary.
+    attributes: [faas.invocation_id, type]
   faas.invocation.update:
     enabled: true
     description: A log record emitted for an AWS Lambda Telemetry API event.
     attributes: [faas.invocation_id, type]
-
 tests:
   # Starting this receiver requires a live Lambda Telemetry API endpoint.
   skip_lifecycle: true

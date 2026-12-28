@@ -402,7 +402,7 @@ func (r *telemetryAPIReceiver) httpHandler(w http.ResponseWriter, req *http.Requ
 	}
 
 	// Logs
-	if r.nextLogs != nil && r.logsConfig.Events.FaasInvocationUpdate.Enabled {
+	if r.nextLogs != nil && len(r.types) > 0 {
 		logs, err := r.logsUnmarshaler.UnmarshalLogs(body)
 		if err != nil {
 			r.logger.Error("error unmarshalling logs", zap.Error(err))
@@ -425,16 +425,19 @@ func (r *telemetryAPIReceiver) prepareLogs(logs plog.Logs) {
 	for _, resourceLogs := range logs.ResourceLogs().All() {
 		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
 			scopeLogs.Scope().SetName(scopeName)
-			if !r.logReport {
-				scopeLogs.LogRecords().RemoveIf(isPlatformReport)
-			}
+
+			scopeLogs.LogRecords().RemoveIf(func(logRecord plog.LogRecord) bool {
+				switch logRecord.EventName() {
+				case "faas.invocation.summary":
+					return !r.logsConfig.Events.FaasInvocationSummary.Enabled && !r.logReport
+				case "faas.invocation.update":
+					return !r.logsConfig.Events.FaasInvocationUpdate.Enabled
+				default:
+					return false
+				}
+			})
 		}
 	}
-}
-
-func isPlatformReport(logRecord plog.LogRecord) bool {
-	eventType, ok := logRecord.Attributes().Get("type")
-	return ok && eventType.Str() == string(telemetryapi.PlatformReport)
 }
 
 func semanticErrorType(err error) string {
