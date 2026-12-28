@@ -24,8 +24,8 @@ import (
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/lifecycle"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/collector"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/lifecycle"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents"
 )

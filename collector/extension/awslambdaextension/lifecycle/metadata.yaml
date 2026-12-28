@@ -1,0 +1,15 @@
+display_name: AWS Lambda Lifecycle Manager
+type: lifecycle
+description: |
+  This package runs the collector as an AWS Lambda extension and forwards Lambda lifecycle events to its listeners.
+
+github_project: open-telemetry/opentelemetry-lambda
+
+status:
+  disable_codecov_badge: true
+  class: pkg
+  stability:
+    development: [extension]
+  distributions: [lambda]
+  codeowners:
+    active: [open-telemetry/lambda-extension-approvers]
