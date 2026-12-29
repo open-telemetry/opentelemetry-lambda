@@ -15,7 +15,7 @@ categories:
 template: |
   ## ARN JavaAgent
   ```
-  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-javaagent-LAYER_VERSION:1
+  arn:aws:lambda:<region>:184161586896:layer:opentelemetry-javaagent-$RESOLVED_VERSION_MAJOR_$RESOLVED_VERSION_MINOR_$RESOLVED_VERSION_PATCH:1
   ```
 
   ## What's changed
