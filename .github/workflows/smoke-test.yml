@@ -73,6 +73,8 @@ jobs:
     env:
       ARCHITECTURE: x86_64
       ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      AWS_DEFAULT_REGION: us-east-1
+      SAM_CLI_TELEMETRY: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,10 +88,9 @@ jobs:
       - name: Unzip layer artifact
         if: ${{ inputs.artifact-name != '' }}
         run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
-      - name: Build and test function
-        env:
-          AWS_DEFAULT_REGION: us-east-1
-          SAM_CLI_TELEMETRY: '0'
+      - name: SAM Validate
+        run: sam validate --template-file ".aws-sam/template.yml"
+      - name: SAM Build
         run: |
           overrides=()
           template=.aws-sam/template.yml
@@ -98,15 +99,15 @@ jobs:
             overrides=(--parameter-overrides Architecture="${ARCHITECTURE}" LayerName="${ARTIFACT_NAME}")
             function_name=Function
           fi
-
-          sam validate --template-file "${template}"
+          
           build_args=()
           if grep -q 'Runtime: ruby' "${template}"; then
             # Ruby bundler is not installed on the runner; build in the Lambda container image instead.
             build_args=(--use-container)
           fi
-          sam build --template "${template}" "${overrides[@]}" "${build_args[@]}"
-
+          sam build --template ".aws-sam/template.yml" "${overrides[@]}" "${build_args[@]}"
+      - name: SAM Local run
+        run: |
           built_template=.aws-sam/build/template.yaml
           if [ -z "${ARTIFACT_NAME}" ]; then
             # Released layers need AWS credentials to download locally, which
