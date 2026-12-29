@@ -30,7 +30,7 @@ func TestLogsBuilderAppendLogRecord(t *testing.T) {
 	lb := NewLogsBuilder(loadLogsBuilderConfig(t, "all_set"), settings)
 
 	rb := lb.NewResourceBuilder()
-	rb.SetAwsLambdaInitializationType("aws.lambda.initialization.type-val")
+	rb.SetAwsLambdaInitializationTypeOnDemand()
 	rb.SetAwsLambdaRuntimeVersion("aws.lambda.runtime.version-val")
 	res := rb.Emit()
 
@@ -129,19 +129,19 @@ func TestLogsBuilder(t *testing.T) {
 			allEventsCount := 0
 			defaultEventsCount++
 			allEventsCount++
-			lb.RecordAwsLambdaExtensionUpdateEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaExtensionNameEventAttribute("aws.lambda.extension.name-val"), WithAwsLambdaExtensionStateEventAttribute("aws.lambda.extension.state-val"), WithInvocationIDEventAttribute("invocation.id-val"))
+			lb.RecordAwsLambdaExtensionUpdateEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaExtensionStateEventAttribute("aws.lambda.extension.state-val"), WithInvocationIDEventAttribute("invocation.id-val"))
 			defaultEventsCount++
 			allEventsCount++
 			lb.RecordAwsLambdaLogsDroppedEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaLogsBytesEventAttribute(21), WithAwsLambdaLogsDropReasonEventAttribute("aws.lambda.logs.drop_reason-val"), WithAwsLambdaLogsRecordsEventAttribute(23), WithInvocationIDEventAttribute("invocation.id-val"))
 
 			allEventsCount++
-			lb.RecordFaasInvocationSummaryEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaInitializationPhaseEventAttribute("aws.lambda.initialization.phase-val"), WithErrorTypeEventAttribute("error.type-val"), WithFaasInvocationBilledDurationEventAttribute(31.100000), WithFaasInvocationDurationEventAttribute(24.100000), WithFaasInvocationMemoryLimitEventAttribute(28), WithFaasInvocationMemoryMaxUsageEventAttribute(32), WithFaasInvocationStageDurationEventAttribute(30.100000), WithFaasInvocationStageNameEventAttribute("faas.invocation.stage.name-val"), WithFaasInvocationStageResultEventAttribute("faas.invocation.stage.result-val"), WithInvocationIDEventAttribute("invocation.id-val"))
+			lb.RecordFaasInvocationSummaryEvent(ctx, timestamp, AttributeAwsLambdaInitializationPhaseInit, AttributeFaasInvocationStageResultSuccess, "faas.invocation_id-val", "type-val", WithErrorTypeEventAttribute("error.type-val"), WithFaasInvocationBilledDurationEventAttribute(31.100000), WithFaasInvocationDurationEventAttribute(24.100000), WithFaasInvocationMemoryLimitEventAttribute(28), WithFaasInvocationMemoryMaxUsageEventAttribute(32), WithFaasInvocationStageDurationEventAttribute(30.100000), WithFaasInvocationStageNameEventAttribute("faas.invocation.stage.name-val"), WithInvocationIDEventAttribute("invocation.id-val"))
 			defaultEventsCount++
 			allEventsCount++
-			lb.RecordFaasInvocationUpdateEvent(ctx, timestamp, "faas.invocation_id-val", "type-val", WithAwsLambdaInitializationPhaseEventAttribute("aws.lambda.initialization.phase-val"), WithErrorTypeEventAttribute("error.type-val"), WithFaasInvocationNetworkIoDataEventAttribute(31), WithFaasInvocationStageDurationEventAttribute(30.100000), WithFaasInvocationStageNameEventAttribute("faas.invocation.stage.name-val"), WithFaasInvocationStageResultEventAttribute("faas.invocation.stage.result-val"), WithInvocationIDEventAttribute("invocation.id-val"))
+			lb.RecordFaasInvocationUpdateEvent(ctx, timestamp, AttributeAwsLambdaInitializationPhaseInit, AttributeFaasInvocationStageResultSuccess, "faas.invocation_id-val", "type-val", WithErrorTypeEventAttribute("error.type-val"), WithFaasInvocationNetworkIoDataEventAttribute(31), WithFaasInvocationStageDurationEventAttribute(30.100000), WithFaasInvocationStageNameEventAttribute("faas.invocation.stage.name-val"), WithInvocationIDEventAttribute("invocation.id-val"))
 
 			rb := lb.NewResourceBuilder()
-			rb.SetAwsLambdaInitializationType("aws.lambda.initialization.type-val")
+			rb.SetAwsLambdaInitializationTypeOnDemand()
 			rb.SetAwsLambdaRuntimeVersion("aws.lambda.runtime.version-val")
 			res := rb.Emit()
 			logs := lb.Emit(WithLogsResource(res))
@@ -172,10 +172,7 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, timestamp, lr.Timestamp())
 					assert.Equal(t, pcommon.TraceID(traceID), lr.TraceID())
 					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
-					attrVal, ok := lr.Attributes().Get("aws.lambda.extension.name")
-					assert.True(t, ok)
-					assert.Equal(t, "aws.lambda.extension.name-val", attrVal.Str())
-					attrVal, ok = lr.Attributes().Get("aws.lambda.extension.state")
+					attrVal, ok := lr.Attributes().Get("aws.lambda.extension.state")
 					assert.True(t, ok)
 					assert.Equal(t, "aws.lambda.extension.state-val", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("faas.invocation_id")
@@ -221,7 +218,7 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
 					attrVal, ok := lr.Attributes().Get("aws.lambda.initialization.phase")
 					assert.True(t, ok)
-					assert.Equal(t, "aws.lambda.initialization.phase-val", attrVal.Str())
+					assert.Equal(t, "init", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("error.type")
 					assert.True(t, ok)
 					assert.Equal(t, "error.type-val", attrVal.Str())
@@ -245,7 +242,7 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, "faas.invocation.stage.name-val", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("faas.invocation.stage.result")
 					assert.True(t, ok)
-					assert.Equal(t, "faas.invocation.stage.result-val", attrVal.Str())
+					assert.Equal(t, "success", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("faas.invocation_id")
 					assert.True(t, ok)
 					assert.Equal(t, "faas.invocation_id-val", attrVal.Str())
@@ -264,7 +261,7 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, pcommon.SpanID(spanID), lr.SpanID())
 					attrVal, ok := lr.Attributes().Get("aws.lambda.initialization.phase")
 					assert.True(t, ok)
-					assert.Equal(t, "aws.lambda.initialization.phase-val", attrVal.Str())
+					assert.Equal(t, "init", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("error.type")
 					assert.True(t, ok)
 					assert.Equal(t, "error.type-val", attrVal.Str())
@@ -279,7 +276,7 @@ func TestLogsBuilder(t *testing.T) {
 					assert.Equal(t, "faas.invocation.stage.name-val", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("faas.invocation.stage.result")
 					assert.True(t, ok)
-					assert.Equal(t, "faas.invocation.stage.result-val", attrVal.Str())
+					assert.Equal(t, "success", attrVal.Str())
 					attrVal, ok = lr.Attributes().Get("faas.invocation_id")
 					assert.True(t, ok)
 					assert.Equal(t, "faas.invocation_id-val", attrVal.Str())

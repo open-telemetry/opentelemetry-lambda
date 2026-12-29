@@ -8,7 +8,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/pmetric"
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/strmatch"
-	conventions "go.opentelemetry.io/otel/semconv/v1.40.0"
+	conventions "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"sort"
 	"time"
 )
@@ -19,6 +19,70 @@ const (
 	AggregationStrategyMin = "min"
 	AggregationStrategyMax = "max"
 )
+
+// AttributeAwsLambdaInitializationPhase specifies the value aws.lambda.initialization.phase attribute.
+type AttributeAwsLambdaInitializationPhase int
+
+const (
+	_ AttributeAwsLambdaInitializationPhase = iota
+	AttributeAwsLambdaInitializationPhaseInit
+	AttributeAwsLambdaInitializationPhaseInvoke
+	AttributeAwsLambdaInitializationPhaseSnapStart
+)
+
+// String returns the string representation of the AttributeAwsLambdaInitializationPhase.
+func (av AttributeAwsLambdaInitializationPhase) String() string {
+	switch av {
+	case AttributeAwsLambdaInitializationPhaseInit:
+		return "init"
+	case AttributeAwsLambdaInitializationPhaseInvoke:
+		return "invoke"
+	case AttributeAwsLambdaInitializationPhaseSnapStart:
+		return "snap-start"
+	}
+	return ""
+}
+
+// MapAttributeAwsLambdaInitializationPhase is a helper map of string to AttributeAwsLambdaInitializationPhase attribute value.
+var MapAttributeAwsLambdaInitializationPhase = map[string]AttributeAwsLambdaInitializationPhase{
+	"init":       AttributeAwsLambdaInitializationPhaseInit,
+	"invoke":     AttributeAwsLambdaInitializationPhaseInvoke,
+	"snap-start": AttributeAwsLambdaInitializationPhaseSnapStart,
+}
+
+// AttributeFaasInvocationStageResult specifies the value faas.invocation.stage.result attribute.
+type AttributeFaasInvocationStageResult int
+
+const (
+	_ AttributeFaasInvocationStageResult = iota
+	AttributeFaasInvocationStageResultSuccess
+	AttributeFaasInvocationStageResultFailure
+	AttributeFaasInvocationStageResultError
+	AttributeFaasInvocationStageResultTimeout
+)
+
+// String returns the string representation of the AttributeFaasInvocationStageResult.
+func (av AttributeFaasInvocationStageResult) String() string {
+	switch av {
+	case AttributeFaasInvocationStageResultSuccess:
+		return "success"
+	case AttributeFaasInvocationStageResultFailure:
+		return "failure"
+	case AttributeFaasInvocationStageResultError:
+		return "error"
+	case AttributeFaasInvocationStageResultTimeout:
+		return "timeout"
+	}
+	return ""
+}
+
+// MapAttributeFaasInvocationStageResult is a helper map of string to AttributeFaasInvocationStageResult attribute value.
+var MapAttributeFaasInvocationStageResult = map[string]AttributeFaasInvocationStageResult{
+	"success": AttributeFaasInvocationStageResultSuccess,
+	"failure": AttributeFaasInvocationStageResultFailure,
+	"error":   AttributeFaasInvocationStageResultError,
+	"timeout": AttributeFaasInvocationStageResultTimeout,
+}
 
 var MetricsInfo = metricsInfo{
 	FaasColdstarts: metricInfo{

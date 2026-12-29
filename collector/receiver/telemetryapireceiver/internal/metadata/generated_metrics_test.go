@@ -89,7 +89,7 @@ func TestMetricsBuilder(t *testing.T) {
 			mb.RecordFaasTimeoutsDataPoint(ts, 1)
 
 			rb := mb.NewResourceBuilder()
-			rb.SetAwsLambdaInitializationType("aws.lambda.initialization.type-val")
+			rb.SetAwsLambdaInitializationTypeOnDemand()
 			rb.SetAwsLambdaRuntimeVersion("aws.lambda.runtime.version-val")
 			res := rb.Emit()
 			metrics := mb.Emit(WithResource(res))

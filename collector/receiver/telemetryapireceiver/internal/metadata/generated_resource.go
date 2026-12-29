@@ -21,10 +21,17 @@ func NewResourceBuilder(rac ResourceAttributesConfig) *ResourceBuilder {
 	}
 }
 
-// SetAwsLambdaInitializationType sets provided value as "aws.lambda.initialization.type" attribute.
-func (rb *ResourceBuilder) SetAwsLambdaInitializationType(val string) {
+// SetAwsLambdaInitializationTypeOnDemand sets "aws.lambda.initialization.type=on-demand" attribute.
+func (rb *ResourceBuilder) SetAwsLambdaInitializationTypeOnDemand() {
 	if rb.config.AwsLambdaInitializationType.Enabled {
-		rb.res.Attributes().PutStr("aws.lambda.initialization.type", val)
+		rb.res.Attributes().PutStr("aws.lambda.initialization.type", "on-demand")
+	}
+}
+
+// SetAwsLambdaInitializationTypeProvisionedConcurrency sets "aws.lambda.initialization.type=provisioned-concurrency" attribute.
+func (rb *ResourceBuilder) SetAwsLambdaInitializationTypeProvisionedConcurrency() {
+	if rb.config.AwsLambdaInitializationType.Enabled {
+		rb.res.Attributes().PutStr("aws.lambda.initialization.type", "provisioned-concurrency")
 	}
 }
 

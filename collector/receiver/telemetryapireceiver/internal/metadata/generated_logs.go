@@ -9,7 +9,7 @@ import (
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/collector/strmatch"
-	conventions "go.opentelemetry.io/otel/semconv/v1.40.0"
+	conventions "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -23,21 +23,9 @@ func (eaof eventAttributeOptionFunc) apply(lr plog.LogRecord) {
 	eaof(lr)
 }
 
-func WithAwsLambdaExtensionNameEventAttribute(awsLambdaExtensionNameAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.extension.name", awsLambdaExtensionNameAttributeValue)
-	})
-}
-
 func WithAwsLambdaExtensionStateEventAttribute(awsLambdaExtensionStateAttributeValue string) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
 		dp.Attributes().PutStr("aws.lambda.extension.state", awsLambdaExtensionStateAttributeValue)
-	})
-}
-
-func WithAwsLambdaInitializationPhaseEventAttribute(awsLambdaInitializationPhaseAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("aws.lambda.initialization.phase", awsLambdaInitializationPhaseAttributeValue)
 	})
 }
 
@@ -104,12 +92,6 @@ func WithFaasInvocationStageDurationEventAttribute(faasInvocationStageDurationAt
 func WithFaasInvocationStageNameEventAttribute(faasInvocationStageNameAttributeValue string) EventAttributeOption {
 	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
 		dp.Attributes().PutStr("faas.invocation.stage.name", faasInvocationStageNameAttributeValue)
-	})
-}
-
-func WithFaasInvocationStageResultEventAttribute(faasInvocationStageResultAttributeValue string) EventAttributeOption {
-	return eventAttributeOptionFunc(func(dp plog.LogRecord) {
-		dp.Attributes().PutStr("faas.invocation.stage.result", faasInvocationStageResultAttributeValue)
 	})
 }
 
@@ -204,7 +186,7 @@ type eventFaasInvocationSummary struct {
 	config EventConfig         // event config provided by user.
 }
 
-func (e *eventFaasInvocationSummary) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+func (e *eventFaasInvocationSummary) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, awsLambdaInitializationPhaseAttributeValue string, faasInvocationStageResultAttributeValue string, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
 	if !e.config.Enabled {
 		return
 	}
@@ -216,6 +198,8 @@ func (e *eventFaasInvocationSummary) recordEvent(ctx context.Context, timestamp 
 		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
 		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
 	}
+	dp.Attributes().PutStr("aws.lambda.initialization.phase", awsLambdaInitializationPhaseAttributeValue)
+	dp.Attributes().PutStr("faas.invocation.stage.result", faasInvocationStageResultAttributeValue)
 	dp.Attributes().PutStr("faas.invocation_id", faasInvocationIDAttributeValue)
 	dp.Attributes().PutStr("type", typeAttributeValue)
 
@@ -244,7 +228,7 @@ type eventFaasInvocationUpdate struct {
 	config EventConfig         // event config provided by user.
 }
 
-func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, awsLambdaInitializationPhaseAttributeValue string, faasInvocationStageResultAttributeValue string, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
 	if !e.config.Enabled {
 		return
 	}
@@ -256,6 +240,8 @@ func (e *eventFaasInvocationUpdate) recordEvent(ctx context.Context, timestamp p
 		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
 		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
 	}
+	dp.Attributes().PutStr("aws.lambda.initialization.phase", awsLambdaInitializationPhaseAttributeValue)
+	dp.Attributes().PutStr("faas.invocation.stage.result", faasInvocationStageResultAttributeValue)
 	dp.Attributes().PutStr("faas.invocation_id", faasInvocationIDAttributeValue)
 	dp.Attributes().PutStr("type", typeAttributeValue)
 
@@ -419,11 +405,11 @@ func (lb *LogsBuilder) RecordAwsLambdaLogsDroppedEvent(ctx context.Context, time
 }
 
 // RecordFaasInvocationSummaryEvent adds a log record of faas.invocation.summary event.
-func (lb *LogsBuilder) RecordFaasInvocationSummaryEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
-	lb.eventFaasInvocationSummary.recordEvent(ctx, timestamp, faasInvocationIDAttributeValue, typeAttributeValue, options...)
+func (lb *LogsBuilder) RecordFaasInvocationSummaryEvent(ctx context.Context, timestamp pcommon.Timestamp, awsLambdaInitializationPhaseAttributeValue AttributeAwsLambdaInitializationPhase, faasInvocationStageResultAttributeValue AttributeFaasInvocationStageResult, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+	lb.eventFaasInvocationSummary.recordEvent(ctx, timestamp, awsLambdaInitializationPhaseAttributeValue.String(), faasInvocationStageResultAttributeValue.String(), faasInvocationIDAttributeValue, typeAttributeValue, options...)
 }
 
 // RecordFaasInvocationUpdateEvent adds a log record of faas.invocation.update event.
-func (lb *LogsBuilder) RecordFaasInvocationUpdateEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
-	lb.eventFaasInvocationUpdate.recordEvent(ctx, timestamp, faasInvocationIDAttributeValue, typeAttributeValue, options...)
+func (lb *LogsBuilder) RecordFaasInvocationUpdateEvent(ctx context.Context, timestamp pcommon.Timestamp, awsLambdaInitializationPhaseAttributeValue AttributeAwsLambdaInitializationPhase, faasInvocationStageResultAttributeValue AttributeFaasInvocationStageResult, faasInvocationIDAttributeValue string, typeAttributeValue string, options ...EventAttributeOption) {
+	lb.eventFaasInvocationUpdate.recordEvent(ctx, timestamp, awsLambdaInitializationPhaseAttributeValue.String(), faasInvocationStageResultAttributeValue.String(), faasInvocationIDAttributeValue, typeAttributeValue, options...)
 }

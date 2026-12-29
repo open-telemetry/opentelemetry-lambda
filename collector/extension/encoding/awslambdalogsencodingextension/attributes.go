@@ -16,6 +16,7 @@ package awslambdalogsencodingextension // import "github.com/open-telemetry/open
 
 import (
 	"go.opentelemetry.io/collector/pdata/pcommon"
+	"go.opentelemetry.io/collector/pdata/plog"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 )
 
@@ -47,10 +48,20 @@ func putResourceAttributes(attributes pcommon.Map, record map[string]any) {
 	putString(attributes, attributeRuntimeVersion, record["runtimeVersion"])
 }
 
+func extensionScopeLogs(resourceLogs plog.ResourceLogs, name string) plog.ScopeLogs {
+	for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
+		if v, ok := scopeLogs.Scope().Attributes().Get(attributeExtensionName); ok && v.Str() == name {
+			return scopeLogs
+		}
+	}
+	scopeLogs := resourceLogs.ScopeLogs().AppendEmpty()
+	scopeLogs.Scope().Attributes().PutStr(attributeExtensionName, name)
+	return scopeLogs
+}
+
 func putPlatformAttributes(attributes pcommon.Map, eventType string, record map[string]any) {
 	switch eventType {
 	case platformExtension, platformTelemetrySubscription:
-		putString(attributes, attributeExtensionName, record["name"])
 		putString(attributes, attributeExtensionState, record["state"])
 		return
 	case platformLogsDropped:

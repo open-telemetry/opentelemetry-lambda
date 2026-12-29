@@ -60,6 +60,7 @@ func TestSemconvFields(t *testing.T) {
 	testCases := []struct {
 		attributes         map[string]any
 		resourceAttributes map[string]any
+		scopeAttributes    map[string]any
 		eventType          string
 		record             string
 		body               string
@@ -171,22 +172,18 @@ func TestSemconvFields(t *testing.T) {
 			},
 		},
 		{
-			eventType: "platform.extension",
-			record:    `{"name":"my-extension","state":"Ready","events":["INVOKE","SHUTDOWN"]}`,
-			body:      "EXTENSION Name: my-extension State: Ready Events: [INVOKE SHUTDOWN]",
-			attributes: map[string]any{
-				"aws.lambda.extension.name":  "my-extension",
-				"aws.lambda.extension.state": "Ready",
-			},
+			eventType:       "platform.extension",
+			record:          `{"name":"my-extension","state":"Ready","events":["INVOKE","SHUTDOWN"]}`,
+			body:            "EXTENSION Name: my-extension State: Ready Events: [INVOKE SHUTDOWN]",
+			attributes:      map[string]any{"aws.lambda.extension.state": "Ready"},
+			scopeAttributes: map[string]any{"aws.lambda.extension.name": "my-extension"},
 		},
 		{
-			eventType: "platform.telemetrySubscription",
-			record:    `{"name":"my-extension","state":"Subscribed","types":["platform","function"]}`,
-			body:      "TELEMETRY: my-extension Subscribed Types: [platform function]",
-			attributes: map[string]any{
-				"aws.lambda.extension.name":  "my-extension",
-				"aws.lambda.extension.state": "Subscribed",
-			},
+			eventType:       "platform.telemetrySubscription",
+			record:          `{"name":"my-extension","state":"Subscribed","types":["platform","function"]}`,
+			body:            "TELEMETRY: my-extension Subscribed Types: [platform function]",
+			attributes:      map[string]any{"aws.lambda.extension.state": "Subscribed"},
+			scopeAttributes: map[string]any{"aws.lambda.extension.name": "my-extension"},
 		},
 		{
 			eventType: "platform.logsDropped",
@@ -209,13 +206,18 @@ func TestSemconvFields(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.eventType, func(t *testing.T) {
 			resourceLogs := unmarshalEvent(t, `{"time":"2022-10-12T00:03:50.000Z","type":"`+tc.eventType+`","record":`+tc.record+`}`)
-			logRecord := firstLogRecord(resourceLogs)
+			scopeLogs := resourceLogs.ScopeLogs().At(resourceLogs.ScopeLogs().Len() - 1)
+			logRecord := scopeLogs.LogRecords().At(0)
 			require.Equal(t, tc.body, logRecord.Body().AsString())
 			require.Equal(t, tc.attributes, logRecord.Attributes().AsRaw())
 			if tc.resourceAttributes == nil {
 				tc.resourceAttributes = map[string]any{}
 			}
 			require.Equal(t, tc.resourceAttributes, resourceLogs.Resource().Attributes().AsRaw())
+			if tc.scopeAttributes == nil {
+				tc.scopeAttributes = map[string]any{}
+			}
+			require.Equal(t, tc.scopeAttributes, scopeLogs.Scope().Attributes().AsRaw())
 		})
 	}
 }

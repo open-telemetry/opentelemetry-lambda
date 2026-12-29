@@ -242,7 +242,11 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			}
 		}
 
-		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
+		target := scopeLog
+		if name, _ := record["name"].(string); name != "" && e.emitSemconvFields && logRecord.EventName() == "aws.lambda.extension.update" {
+			target = extensionScopeLogs(resourceLog, name)
+		}
+		logRecord.MoveTo(target.LogRecords().AppendEmpty())
 		if el.Type == platformRuntimeDone {
 			e.updateCurrentRequestID("")
 		}

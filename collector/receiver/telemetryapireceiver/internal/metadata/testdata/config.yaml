@@ -78,9 +78,9 @@ filter_set_exclude:
     aws.lambda.initialization.type:
       enabled: true
       metrics_exclude:
-        - strict: "aws.lambda.initialization.type-val"
+        - strict: "on-demand"
       events_exclude:
-        - strict: "aws.lambda.initialization.type-val"
+        - strict: "on-demand"
     aws.lambda.runtime.version:
       enabled: true
       metrics_exclude:

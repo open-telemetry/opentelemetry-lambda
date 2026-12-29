@@ -13,7 +13,7 @@ func TestResourceBuilder(t *testing.T) {
 		t.Run(tt, func(t *testing.T) {
 			cfg := loadResourceAttributesConfig(t, tt)
 			rb := NewResourceBuilder(cfg)
-			rb.SetAwsLambdaInitializationType("aws.lambda.initialization.type-val")
+			rb.SetAwsLambdaInitializationTypeOnDemand()
 			rb.SetAwsLambdaRuntimeVersion("aws.lambda.runtime.version-val")
 
 			res := rb.Emit()
@@ -33,7 +33,7 @@ func TestResourceBuilder(t *testing.T) {
 			awsLambdaInitializationTypeAttrVal, ok := res.Attributes().Get("aws.lambda.initialization.type")
 			assert.True(t, ok)
 			if ok {
-				assert.Equal(t, "aws.lambda.initialization.type-val", awsLambdaInitializationTypeAttrVal.Str())
+				assert.Equal(t, "on-demand", awsLambdaInitializationTypeAttrVal.Str())
 			}
 			awsLambdaRuntimeVersionAttrVal, ok := res.Attributes().Get("aws.lambda.runtime.version")
 			assert.True(t, ok)
