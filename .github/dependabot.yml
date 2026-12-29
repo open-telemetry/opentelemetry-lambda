@@ -7,12 +7,13 @@ updates:
       - "/collector"
       - "/collector/confmap/converter/disablequeuedretryconverter"
       - "/collector/extension/awslambdaextension"
+      - "/collector/extension/encoding/awslambdalogsencodingextension"
       - "/collector/internal/tools"
       - "/collector/lambdacomponents"
       - "/collector/processor/coldstartprocessor"
       - "/collector/processor/decoupleprocessor"
       - "/collector/receiver/telemetryapireceiver"
-      - "/go/sample-apps/function"
+      - "/go/functions/sample"
     schedule:
       interval: "weekly"
     cooldown:

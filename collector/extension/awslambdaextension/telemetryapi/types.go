@@ -69,16 +69,16 @@ type HTTPMethod string
 
 const (
 	// Receive log events via POST requests to the listener
-	HttpPost HTTPMethod = "POST"
+	HTTPPost HTTPMethod = "POST"
 	// Receive log events via PUT requests to the listener
-	HttpPut HTTPMethod = "PUT"
+	HTTPPut HTTPMethod = "PUT"
 )
 
 // Used to specify the protocol when subscribing to Telemetry API for HTTP
 type HTTPProtocol string
 
 const (
-	HttpProto HTTPProtocol = "HTTP"
+	HTTPProto HTTPProtocol = "HTTP"
 )
 
 // Denotes what the content is encoded in
@@ -92,7 +92,7 @@ const (
 type Destination struct {
 	Protocol   HTTPProtocol `json:"protocol"`
 	URI        URI          `json:"URI"`
-	HttpMethod HTTPMethod   `json:"method"`
+	HTTPMethod HTTPMethod   `json:"method"`
 	Encoding   HTTPEncoding `json:"encoding"`
 }
 

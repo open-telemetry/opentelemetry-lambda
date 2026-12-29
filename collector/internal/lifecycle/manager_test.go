@@ -30,8 +30,8 @@ import (
 	"go.uber.org/zap/zaptest"
 	"go.uber.org/zap/zaptest/observer"
 
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/extensionapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/extensionapi"
 )
 
 const startupCompleteMsg = "OpenTelemetry Lambda extension startup complete"
@@ -156,10 +156,10 @@ func TestRun(t *testing.T) {
 		close(requestStarted)
 		<-releaseResponse
 		w.WriteHeader(http.StatusOK)
-		_, err := w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
-		assert.NoError(t, err)
-		_, err = io.ReadAll(r.Body)
-		assert.NoError(t, err, "failed to read request body: %v", err)
+		_, writeErr := w.Write([]byte(`{"time":"2006-01-02T15:04:05.000Z", "eventType":"SHUTDOWN", "record":{}}`))
+		assert.NoError(t, writeErr)
+		_, writeErr = io.ReadAll(r.Body)
+		assert.NoError(t, writeErr, "failed to read request body: %v", writeErr)
 	}))
 	defer synchronizedServer.Close()
 	synchronizedURL, err := url.Parse(synchronizedServer.URL)

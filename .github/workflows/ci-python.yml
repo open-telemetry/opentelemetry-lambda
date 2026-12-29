@@ -43,9 +43,9 @@ jobs:
         run: |
           uv export --locked --only-group lint --format requirements-txt \
             --output-file "$RUNNER_TEMP/lint-requirements.txt"
-          uv run --project sample-apps/function --locked --no-dev \
+          uv run --project functions/sample/handler --locked --no-dev \
             --with-requirements "$RUNNER_TEMP/lint-requirements.txt" \
-            python -m pylint sample-apps/function
+            python -m pylint functions/sample/handler
           uv run --project distros/otel --locked --group test \
             --with-requirements "$RUNNER_TEMP/lint-requirements.txt" \
             python -m pylint distros/otel

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
 )
@@ -36,7 +37,7 @@ func TestSharedComponents_GetOrAdd(t *testing.T) {
 	assert.Same(t, got, comps.GetOrAdd(id, createNop))
 
 	// Shutdown nop will remove
-	assert.NoError(t, got.Shutdown(t.Context()))
+	require.NoError(t, got.Shutdown(t.Context()))
 	assert.Empty(t, comps.comps)
 	assert.NotSame(t, got, comps.GetOrAdd(id, createNop))
 }
@@ -62,11 +63,11 @@ func TestSharedComponent(t *testing.T) {
 	assert.Equal(t, wantErr, got.Start(t.Context(), componenttest.NewNopHost()))
 	assert.Equal(t, 1, calledStart)
 	// Second time is not called anymore.
-	assert.NoError(t, got.Start(t.Context(), componenttest.NewNopHost()))
+	require.NoError(t, got.Start(t.Context(), componenttest.NewNopHost()))
 	assert.Equal(t, 1, calledStart)
 	assert.Equal(t, wantErr, got.Shutdown(t.Context()))
 	assert.Equal(t, 1, calledStop)
 	// Second time is not called anymore.
-	assert.NoError(t, got.Shutdown(t.Context()))
+	require.NoError(t, got.Shutdown(t.Context()))
 	assert.Equal(t, 1, calledStop)
 }

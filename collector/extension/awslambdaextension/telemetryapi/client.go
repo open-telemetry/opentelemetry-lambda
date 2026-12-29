@@ -27,8 +27,8 @@ import (
 )
 
 const (
-	ApiVersion20220701             = "2022-07-01"
-	ApiVersionLatest               = ApiVersion20220701
+	APIVersion20220701             = "2022-07-01"
+	APIVersionLatest               = APIVersion20220701
 	SchemaVersion20220701          = "2022-07-01"
 	SchemaVersion20221213          = "2022-12-13"
 	SchemaVersionLatest            = SchemaVersion20221213
@@ -45,7 +45,7 @@ func NewClient(logger *zap.Logger) *Client {
 	return &Client{
 		logger:     logger.Named("telemetryAPI.Client"),
 		httpClient: &http.Client{},
-		baseURL:    fmt.Sprintf("http://%s/%s/telemetry", os.Getenv("AWS_LAMBDA_RUNTIME_API"), ApiVersionLatest),
+		baseURL:    fmt.Sprintf("http://%s/%s/telemetry", os.Getenv("AWS_LAMBDA_RUNTIME_API"), APIVersionLatest),
 	}
 }
 
@@ -57,8 +57,8 @@ func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensio
 	}
 
 	destination := Destination{
-		Protocol:   HttpProto,
-		HttpMethod: HttpPost,
+		Protocol:   HTTPProto,
+		HTTPMethod: HTTPPost,
 		Encoding:   JSON,
 		URI:        URI(listenerURI),
 	}
@@ -90,15 +90,18 @@ func (c *Client) Subscribe(ctx context.Context, eventTypes []EventType, extensio
 		c.logger.Error("Subscription failed. Logs API is not supported! Is this extension running in a local sandbox?", zap.Int("status_code", resp.StatusCode))
 	} else if resp.StatusCode != http.StatusOK {
 		c.logger.Error("Subscription failed")
-		body, err := io.ReadAll(resp.Body)
-		if err != nil {
-			return "", fmt.Errorf("request to %s failed: %d[%s]: %w", c.baseURL, resp.StatusCode, resp.Status, err)
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
+			return "", fmt.Errorf("request to %s failed: %d[%s]: %w", c.baseURL, resp.StatusCode, resp.Status, readErr)
 		}
 
 		return "", fmt.Errorf("request to %s failed: %d[%s] %s", c.baseURL, resp.StatusCode, resp.Status, string(body))
 	}
 
-	body, _ := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read subscription response: %w", err)
+	}
 	c.logger.Info("Subscription success", zap.String("response", string(body)))
 
 	return string(body), nil

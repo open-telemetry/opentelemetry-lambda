@@ -23,21 +23,37 @@ import (
 	"go.opentelemetry.io/collector/processor"
 	"go.opentelemetry.io/collector/processor/processorhelper"
 	semconvlegacy "go.opentelemetry.io/otel/semconv/v1.18.0"
-	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
+	semconv140 "go.opentelemetry.io/otel/semconv/v1.40.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 	"go.uber.org/zap"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/processor/coldstartprocessor/internal/metadata"
 )
 
-// faasInvocationID reports the invocation identifier of an execution span, looking up both the
-// current attribute and the one it replaced.
+// faasInvocationID reports the invocation identifier of an execution span.
 //
-// faas.execution was renamed to faas.invocation_id in semantic conventions v1.19.0. Current
-// instrumentations set only the new name, while older ones set only the old name, so both have
-// to be accepted for the cold start span to be paired with its execution span.
+// The attribute has had three names, and instrumentations in the wild use all of them:
+//   - faas.invocation.id (current)
+//   - faas.invocation_id (legacy, ignored when the ignoreLegacyInvocation feature gate is enabled;
+//     taken from semconv v1.40.0, the version used before the rename)
+//   - faas.execution (legacy, ignored when the ignoreLegacyExecution feature gate is enabled;
+//     still set by older Node.js instrumentation)
 func faasInvocationID(span ptrace.Span) (pcommon.Value, bool) {
-	if attr, ok := span.Attributes().Get(string(semconv.FaaSInvocationIDKey)); ok {
-		return attr, true
+	attrs := span.Attributes()
+	if v, ok := attrs.Get(string(semconv.FaaSInvocationIDKey)); ok {
+		return v, true
 	}
-	return span.Attributes().Get(string(semconvlegacy.FaaSExecutionKey))
+	if !metadata.ProcessorColdstartIgnoreLegacyInvocationFeatureGate.IsEnabled() {
+		if v, ok := attrs.Get(string(semconv140.FaaSInvocationIDKey)); ok {
+			return v, true
+		}
+	}
+	if !metadata.ProcessorColdstartIgnoreLegacyExecutionFeatureGate.IsEnabled() {
+		if v, ok := attrs.Get(string(semconvlegacy.FaaSExecutionKey)); ok {
+			return v, true
+		}
+	}
+	return pcommon.Value{}, false
 }
 
 type faasExecution struct {

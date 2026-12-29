@@ -12,6 +12,43 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+type eventFaasInvocationSummary struct {
+	data   plog.LogRecordSlice // data buffer for generated log records.
+	config EventConfig         // event config provided by user.
+}
+
+func (e *eventFaasInvocationSummary) recordEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string) {
+	if !e.config.Enabled {
+		return
+	}
+	dp := e.data.AppendEmpty()
+	dp.SetEventName("faas.invocation.summary")
+	dp.SetTimestamp(timestamp)
+
+	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
+		dp.SetTraceID(pcommon.TraceID(span.TraceID()))
+		dp.SetSpanID(pcommon.SpanID(span.SpanID()))
+	}
+	dp.Attributes().PutStr("faas.invocation_id", faasInvocationIDAttributeValue)
+	dp.Attributes().PutStr("type", typeAttributeValue)
+
+}
+
+// emit appends recorded event data to a events slice and prepares it for recording another set of log records.
+func (e *eventFaasInvocationSummary) emit(lrs plog.LogRecordSlice) {
+	if e.config.Enabled && e.data.Len() > 0 {
+		e.data.MoveAndAppendTo(lrs)
+	}
+}
+
+func newEventFaasInvocationSummary(cfg EventConfig) eventFaasInvocationSummary {
+	e := eventFaasInvocationSummary{config: cfg}
+	if cfg.Enabled {
+		e.data = plog.NewLogRecordSlice()
+	}
+	return e
+}
+
 type eventFaasInvocationUpdate struct {
 	data   plog.LogRecordSlice // data buffer for generated log records.
 	config EventConfig         // event config provided by user.
@@ -52,11 +89,12 @@ func newEventFaasInvocationUpdate(cfg EventConfig) eventFaasInvocationUpdate {
 // LogsBuilder provides an interface for scrapers to report logs while taking care of all the transformations
 // required to produce log representation defined in metadata and user config.
 type LogsBuilder struct {
-	config                    LogsBuilderConfig // config of the logs builder.
-	logsBuffer                plog.Logs
-	logRecordsBuffer          plog.LogRecordSlice
-	buildInfo                 component.BuildInfo // contains version information.
-	eventFaasInvocationUpdate eventFaasInvocationUpdate
+	config                     LogsBuilderConfig // config of the logs builder.
+	logsBuffer                 plog.Logs
+	logRecordsBuffer           plog.LogRecordSlice
+	buildInfo                  component.BuildInfo // contains version information.
+	eventFaasInvocationSummary eventFaasInvocationSummary
+	eventFaasInvocationUpdate  eventFaasInvocationUpdate
 }
 
 // LogBuilderOption applies changes to default logs builder.
@@ -66,11 +104,12 @@ type LogBuilderOption interface {
 
 func NewLogsBuilder(lbc LogsBuilderConfig, settings receiver.Settings) *LogsBuilder {
 	lb := &LogsBuilder{
-		config:                    lbc,
-		logsBuffer:                plog.NewLogs(),
-		logRecordsBuffer:          plog.NewLogRecordSlice(),
-		buildInfo:                 settings.BuildInfo,
-		eventFaasInvocationUpdate: newEventFaasInvocationUpdate(lbc.Events.FaasInvocationUpdate),
+		config:                     lbc,
+		logsBuffer:                 plog.NewLogs(),
+		logRecordsBuffer:           plog.NewLogRecordSlice(),
+		buildInfo:                  settings.BuildInfo,
+		eventFaasInvocationSummary: newEventFaasInvocationSummary(lbc.Events.FaasInvocationSummary),
+		eventFaasInvocationUpdate:  newEventFaasInvocationUpdate(lbc.Events.FaasInvocationUpdate),
 	}
 
 	return lb
@@ -111,6 +150,7 @@ func (lb *LogsBuilder) EmitForResource(options ...ResourceLogsOption) {
 	ils := rl.ScopeLogs().AppendEmpty()
 	ils.Scope().SetName(ScopeName)
 	ils.Scope().SetVersion(lb.buildInfo.Version)
+	lb.eventFaasInvocationSummary.emit(ils.LogRecords())
 	lb.eventFaasInvocationUpdate.emit(ils.LogRecords())
 
 	for _, op := range options {
@@ -135,6 +175,11 @@ func (lb *LogsBuilder) Emit(options ...ResourceLogsOption) plog.Logs {
 	logs := lb.logsBuffer
 	lb.logsBuffer = plog.NewLogs()
 	return logs
+}
+
+// RecordFaasInvocationSummaryEvent adds a log record of faas.invocation.summary event.
+func (lb *LogsBuilder) RecordFaasInvocationSummaryEvent(ctx context.Context, timestamp pcommon.Timestamp, faasInvocationIDAttributeValue string, typeAttributeValue string) {
+	lb.eventFaasInvocationSummary.recordEvent(ctx, timestamp, faasInvocationIDAttributeValue, typeAttributeValue)
 }
 
 // RecordFaasInvocationUpdateEvent adds a log record of faas.invocation.update event.

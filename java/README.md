@@ -74,8 +74,10 @@ For more information please read: https://opentelemetry.io/docs/specs/semconv/fa
 
 ## Building
 
-Run `./gradlew build` in the `java` directory to build all packages.
-To refresh all dependency locks, run `./gradlew :dependencies --write-locks` there.
+Run `./gradlew build` in the `java` directory to build the projects in the composite build.
+To refresh their dependency locks, run `./gradlew :dependencies --write-locks` there.
+The function-details handler is a separate build. Run the same commands in
+`java/functions/function-details/handler` to build it and refresh its lockfile.
 
 To build the Java Agent layer, run
 
@@ -110,9 +112,9 @@ skip copying the wrapper files and use `gradle` in place of `./gradlew`.
 
 Sample applications are provided to show usage the above layers.
 
-- [Application using AWS SDK](./sample-apps/aws-sdk) - shows how both the wrapper and agent can be used
+- [Application using AWS SDK](./functions/aws-sdk) - shows how both the wrapper and agent can be used
   with an application using AWS SDK without code change.
 
-- [Application using OkHttp](./sample-apps/okhttp) - shows the manual initialization of OkHttp
+- [Application using OkHttp](./functions/okhttp) - shows the manual initialization of OkHttp
   library instrumentation for use with the wrapper. The agent would be usable without such a code change
   at the expense of the cold start overhead it introduces.

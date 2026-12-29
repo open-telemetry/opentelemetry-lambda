@@ -1,6 +1,10 @@
 {
   "type": "object",
   "properties": {
+    "encoding": {
+      "type": "string",
+      "description": "Component ID of the encoding extension that decodes Telemetry API events into logs. If empty, the receiver creates the AWS Lambda logs encoding extension itself."
+    },
     "export_interval_ms": {
       "type": "integer",
       "description": "Metrics export interval in milliseconds. Zero exports metrics immediately when received.",
@@ -10,7 +14,8 @@
     "log_report": {
       "type": "boolean",
       "description": "Include platform.report events in the exported logs.",
-      "default": false
+      "default": false,
+      "deprecated": true
     },
     "log_request_body": {
       "type": "boolean",
@@ -67,6 +72,16 @@
         "events": {
           "type": "object",
           "properties": {
+            "faas.invocation.summary": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": false
+                }
+              },
+              "description": "EventConfig provides common config for a  faas.invocation.summary event."
+            },
             "faas.invocation.update": {
               "type": "object",
               "properties": {

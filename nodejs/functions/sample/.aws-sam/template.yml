@@ -1,0 +1,29 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Lambda sample for Node.js
+Resources:
+  function:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        EntryPoints:
+          - handler/index.ts
+        External:
+          - '@aws-sdk/*'
+    Properties:
+      CodeUri: ..
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Description: OTel Node.js Lambda sample using the published Node.js layer
+      MemorySize: 384
+      Timeout: 20
+      Policies:
+        - AmazonS3ReadOnlyAccess
+      Layers:
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-nodejs-0_26_0:1'
+      FunctionUrlConfig:
+        AuthType: NONE
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler

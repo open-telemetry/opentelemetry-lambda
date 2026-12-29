@@ -1,0 +1,58 @@
+name: "CI Functions"
+
+on:
+  push:
+    paths:
+      - '*/functions/**'
+      - '.github/workflows/ci-functions.yml'
+    branches:
+      - main
+  pull_request:
+    paths:
+      - '*/functions/**'
+      - '.github/workflows/ci-functions.yml'
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-26.04
+    outputs:
+      working-directories: ${{ steps.analyse.outputs.functions_all_changed_files }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find changed files
+        id: analyse
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files_yaml: |
+            functions:
+              - '*/functions/**'
+          dir_names: true
+          dir_names_max_depth: 3
+          matrix: true
+
+  smoke-test:
+    name: ${{ matrix.working-directory }}
+    needs: plan
+    if: ${{ needs.plan.outputs.working-directories != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        working-directory: ${{ fromJson(needs.plan.outputs.working-directories) }}
+    uses: $/.github/workflows/smoke-test.yml
+    with:
+      working-directory: ${{ matrix.working-directory }}

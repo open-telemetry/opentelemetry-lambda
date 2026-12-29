@@ -84,7 +84,7 @@ linters:
       - linters:
           - forbidigo
         path: _test\.go
-        text: (confighttp|ReadAll|ReadFrom|ReadBytes|ReadString|NewReader|NewReaderSize|WalkAll|NewScanner)
+        text: (confighttp|NewReader|NewReaderSize|WalkAll|NewScanner)
 
       # Explicit discards in tests.
       - linters:
@@ -99,29 +99,6 @@ linters:
       - linters:
           - forcetypeassert
         source: \.\(\*?([A-Za-z0-9_]+\.)?Config\)|([A-Za-z0-9_]*([cC]fg|[cC]onf|[cC]onfig)|Config\(\))\.\(\*?([A-Za-z0-9_]+\.)?[A-Za-z0-9_]*Config\)
-
-      # Existing violations; remove entries as fixed.
-      # Only explicit discards and shadowing, so the default errcheck and govet checks stay on.
-      - linters:
-          - errcheck
-        path: ^(extension/awslambdaextension/|receiver/telemetryapireceiver/)
-        source: \b_\s*:?=
-      - linters:
-          - govet
-        path: ^(internal/lifecycle|receiver/telemetryapireceiver)/
-        text: "^shadow:"
-      - linters:
-          - forbidigo
-          - revive
-        path: ^extension/awslambdaextension/
-      - linters:
-          - forbidigo
-        path: ^internal/extensionapi/
-      - linters:
-          - forbidigo
-          - revive
-          - unparam
-        path: ^receiver/telemetryapireceiver/
 
   # all available settings of specific linters
   settings:
@@ -151,10 +128,11 @@ linters:
           list-mode: lax
           deny:
             - pkg: go.opentelemetry.io/otel/semconv
-              desc: Use go.opentelemetry.io/otel/semconv/v1.40.0 instead. If a newer semconv version has been released, update the depguard rule.
+              desc: Use go.opentelemetry.io/otel/semconv/v1.45.0 instead. If a newer semconv version has been released, update the depguard rule.
           allow:
             - go.opentelemetry.io/otel/semconv/v1.18.0
             - go.opentelemetry.io/otel/semconv/v1.40.0
+            - go.opentelemetry.io/otel/semconv/v1.45.0
 
         semconv-in-test:
           list-mode: lax
@@ -181,27 +159,6 @@ linters:
         - pattern: ^http\.(ListenAndServe|ListenAndServeTLS|Serve|ServeTLS)$
           msg: >-
             Use confighttp.ServerConfig to create HTTP servers instead of net/http directly.
-        - pattern: ^io\.ReadAll$
-          pkg: ^io$
-          msg: >-
-            Use boundedio.ReadAll.
-        - pattern: ^bytes\.Buffer\.ReadFrom$
-          pkg: ^bytes$
-          msg: >-
-            Use boundedio.ReadAll.
-        - pattern: ^bufio\.Reader\.(ReadBytes|ReadString)$
-          pkg: ^bufio$
-          msg: >-
-            Use boundedio.ReadLine, or ReadSlice with a maximum length for
-            delimiters other than '\n'.
-        - pattern: ^gzip\.NewReader$
-          pkg: ^compress/gzip$
-          msg: >-
-            Wrap with boundedio.LimitReader.
-        - pattern: ^zstd\.NewReader$
-          pkg: ^github\.com/klauspost/compress/zstd$
-          msg: >-
-            Pass zstd.WithDecoderMaxMemory and wrap with boundedio.LimitReader.
         - pattern: ^msgp\.NewReader(Size)?$
           pkg: ^github\.com/tinylib/msgp/msgp$
           msg: >-
@@ -232,50 +189,16 @@ linters:
 
     gocritic:
       disabled-checks:
-        - badRegexp
+        # False positive on a trailing arithmetic comment in a test.
         - commentedOutCode
-        - deferInLoop
-        - exposedSyncMutex
-        - filepathJoin
+        # Passing otelcol.Factories by pointer would change the constructor signature.
         - hugeParam
+        # A parameter and a test variable deliberately reuse the consumer package name.
         - importShadow
-        - ptrToRefParam
-        - returnAfterHttpError
-        - todoCommentWithoutDetail
-        - tooManyResultsChecker
+        # Test helpers return unnamed results.
         - unnamedResult
-        - whyNoLint
 
       enable-all: true
-
-    gosec:
-      excludes:
-        - G115
-        - G402
-        - G404
-        # Everything below is new in gosec v2.28.0, which arrived with the
-        # golangci-lint v2.13.1 bump, and fires on code that predates it.
-        # TODO: triage these separately from the go 1.26 bump.
-        - G113
-        - G117
-        - G118
-        - G119
-        - G120
-        - G121
-        - G122
-        - G123
-        - G124
-        - G408
-        - G701
-        - G702
-        - G703
-        - G704
-        - G705
-        - G706
-        - G707
-        - G708
-        - G709
-        - G710
 
     govet:
       enable-all: true
@@ -361,16 +284,10 @@ linters:
     staticcheck:
       checks:
         - all
-        - -ST1003 # FIXME: Poorly chosen identifier
-        - -ST1005 # FIXME: Incorrectly formatted error string
-        - -ST1011 # FIXME: Poorly chosen name for variable of type time.Duration
 
     testifylint:
       disable:
         - encoded-compare # has false positives that cannot be fixed with testifylint-fix
-        - float-compare
-        - require-error
-        - suite-subtest-run
 
       enable-all: true
 

@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Lambda sample for Go
+Resources:
+  function:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: go1.x
+    Properties:
+      CodeUri: ../handler
+      Handler: bootstrap
+      Runtime: provided.al2023
+      Description: OTel Go Lambda sample using the published collector layer
+      MemorySize: 384
+      Timeout: 20
+      Policies:
+        - AmazonS3ReadOnlyAccess
+      FunctionUrlConfig:
+        AuthType: NONE
