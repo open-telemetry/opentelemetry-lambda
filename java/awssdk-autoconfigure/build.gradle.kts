@@ -26,7 +26,7 @@ base.archivesName = "opentelemetry-lambda-awsdk-autoconfigure"
 
 dependencies {
     implementation(platform("io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.34.0-alpha"))
-    compileOnly(platform("software.amazon.awssdk:bom:2.61.1"))
+    compileOnly(platform("software.amazon.awssdk:bom:2.61.4"))
 
     compileOnly("io.opentelemetry:opentelemetry-api")
     compileOnly("software.amazon.awssdk:aws-core")
