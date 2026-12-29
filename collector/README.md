@@ -171,26 +171,41 @@ The following environment variables can be used to configure the OpenTelemetry C
 | `OPENTELEMETRY_COLLECTOR_CONFIG_URI` | URI (e.g., `/var/task/collector.yaml`, `http://...`, `s3://...`)               | Specifies the location of the OpenTelemetry Collector configuration file. This can be a path within the function's deployment package, an HTTP URI, or an S3 URI. If loading from S3, the function's IAM role needs read access to the specified S3 object. |
 | `OPENTELEMETRY_EXTENSION_LOG_LEVEL`  | `debug`, `info`, `warn`, `error`, `dpanic`, `panic`, `fatal` (Default: `info`) | Controls the logging level of the OpenTelemetry Lambda extension itself.                                                                                                                                                                                    |
 
-## Auto-Configuration
+## Configuring the decouple processor
 
-Configuring the Lambda Collector without the decouple processor and batch processor can lead to performance issues. So the OpenTelemetry Lambda Layer automatically adds the decouple processor to the end of the chain if the batch processor is used and the decouple processor is not.
+The [decouple processor](./processor/decoupleprocessor/README.md) lets the Lambda function return
+while the Collector continues to export telemetry. The Lambda layer does not add `decouple`
+automatically, even when you use `batch`. Define it under `processors` and list it last in each
+pipeline that should use it.
 
-# Improving Lambda responses times
-At the end of a lambda function's execution, the OpenTelemetry client libraries will flush any pending spans/metrics/logs
-to the collector before returning control to the Lambda environment. The collector's pipelines are synchronous and this
-means that the response of the lambda function is delayed until the data has been exported.
-This delay can potentially be for hundreds of milliseconds.
+Omit `decouple` on Lambda Managed Instances. The extension receives only the shutdown event
+there, so the processor cannot start forwarding data during invocations.
 
-To overcome this problem the [decouple](./processor/decoupleprocessor/README.md) processor can be used to separate the
-two ends of the collectors pipeline and allow the lambda function to complete while ensuring that any data is exported
-before the Lambda environment is frozen.
+For an on-demand function, this traces pipeline forwards data to the debug exporter
+without waiting for a batch to fill:
 
-See the section regarding auto-configuration above. You don't need to manually add the decouple processor to your configuration.
+```yaml
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: "localhost:4317"
 
-## Reducing Lambda runtime
-If your lambda function is invoked frequently it is also possible to pair the decouple processor with the batch
-processor to reduce total lambda execution time at the expense of delaying the export of OpenTelemetry data.
-When used with the batch processor the decouple processor must be the last processor in the pipeline to ensure that data
-is successfully exported before the lambda environment is frozen.
+processors:
+  decouple: {}
 
-As stated previously in the auto-configuration section, the OpenTelemetry Lambda Layer will automatically add the decouple processor to the end of the processors if the batch is used and the decouple processor is not. The result will be the same whether you configure it manually or not.
+exporters:
+  debug: {}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [decouple]
+      exporters: [debug]
+```
+
+To reduce the number of export requests, you can also define `batch: {}` under `processors`
+and use `processors: [batch, decouple]` in the pipeline. A partial batch may still be waiting
+in `batch` when the invocation ends. In that case, `decouple` may not forward it until the
+next invocation or environment shutdown.
