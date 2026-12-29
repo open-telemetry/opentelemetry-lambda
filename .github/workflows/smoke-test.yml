@@ -99,7 +99,7 @@ jobs:
             function_name=Function
           fi
 
-          sam validate --template-file "${template}" "${overrides[@]}"
+          sam validate --template-file "${template}"
           sam build --template "${template}" "${overrides[@]}"
 
           built_template=.aws-sam/build/template.yaml
