@@ -74,8 +74,10 @@ For more information please read: https://opentelemetry.io/docs/specs/semconv/fa
 
 ## Building
 
-Run `./gradlew build` in the `java` directory to build all packages.
-To refresh all dependency locks, run `./gradlew :dependencies --write-locks` there.
+Run `./gradlew build` in the `java` directory to build the projects in the composite build.
+To refresh their dependency locks, run `./gradlew :dependencies --write-locks` there.
+The function-details handler is a separate build. Run the same commands in
+`java/functions/function-details/handler` to build it and refresh its lockfile.
 
 To build the Java Agent layer, run
 
