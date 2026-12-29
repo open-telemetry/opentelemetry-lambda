@@ -205,7 +205,8 @@ service:
       exporters: [debug]
 ```
 
-To reduce the number of export requests, you can also define `batch: {}` under `processors`
-and use `processors: [batch, decouple]` in the pipeline. A partial batch may still be waiting
-in `batch` when the invocation ends. In that case, `decouple` may not forward it until the
-next invocation or environment shutdown.
+To reduce the number of export requests, define `batch: {}` under `processors` and place
+`batch` **before** `decouple` in the pipeline (`processors: [batch, decouple]`).
+Keep `decouple` last so it controls when the Collector forwards batches to the exporter.
+If a partial batch is still waiting in `batch` when the invocation ends, `decouple`
+may not forward it until the next invocation or environment shutdown.
