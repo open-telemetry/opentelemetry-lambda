@@ -100,7 +100,12 @@ jobs:
           fi
 
           sam validate --template-file "${template}"
-          sam build --template "${template}" "${overrides[@]}"
+          build_args=()
+          if grep -q 'Runtime: ruby' "${template}"; then
+            # Ruby bundler is not installed on the runner; build in the Lambda container image instead.
+            build_args=(--use-container)
+          fi
+          sam build --template "${template}" "${overrides[@]}" "${build_args[@]}"
 
           built_template=.aws-sam/build/template.yaml
           if [ -z "${ARTIFACT_NAME}" ]; then
