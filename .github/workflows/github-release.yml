@@ -64,7 +64,7 @@ jobs:
         run: |
           printf '### Release notes\n%s\n' "$NOTES" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0 # zizmor: ignore[superfluous-actions]
+      - uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1 # zizmor: ignore[superfluous-actions]
         id: release
         if: ${{ !inputs.dry-run && !github.event.pull_request.head.repo.fork }}
         with:
@@ -97,7 +97,7 @@ jobs:
           mkdir -p "$DIRECTORY/.github"
           yq -n '.tag = strenv(TAG) | .run-id = strenv(GITHUB_RUN_ID)' > "$DIRECTORY/.github/latest-release.yml"
 
-      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+      - uses: peter-evans/create-pull-request@e5b5aa8e18f676760a46ca8f5678522165749f77 # v8.1.5
         with:
           branch: release/${{ needs.create-release.outputs.tag }}
           title: Release ${{ needs.create-release.outputs.tag }}
