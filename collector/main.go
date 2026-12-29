@@ -25,7 +25,6 @@ import (
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/collector"
-	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/lifecycle"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/lambdacomponents"
 )
@@ -59,7 +58,7 @@ func main() {
 	}
 	lambdaCollector := collector.NewCollector(logger, factories, Version)
 
-	ctx, lm := lifecycle.NewManager(ctx, logger, lambdaCollector, startTime, extensionID, enableListener)
+	ctx, lm := awslambdaextension.NewManager(ctx, logger, lambdaCollector, startTime, extensionID, enableListener)
 
 	// Set the new lifecycle manager as the lifecycle notifier for all other components.
 	awslambdaextension.SetNotifier(lm)
