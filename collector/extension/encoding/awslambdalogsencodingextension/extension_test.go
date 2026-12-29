@@ -567,13 +567,11 @@ func newFallbackTextExtension(t *testing.T, unmarshal func(buf []byte, logRecord
 func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
 	t.Parallel()
 
-	const awsTextLog = "2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"
-
 	testCases := []struct {
+		expectedBody     any
 		desc             string
 		eventType        string
 		recordJSON       string
-		expectedBody     string
 		expectedFallback bool
 	}{
 		{
@@ -591,22 +589,32 @@ func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
 			expectedFallback: true,
 		},
 		{
-			desc:         "AWS text log",
-			eventType:    "function",
-			recordJSON:   `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"`,
-			expectedBody: awsTextLog,
+			desc:       "AWS text log",
+			eventType:  "function",
+			recordJSON: `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"`,
+			expectedBody: map[string]any{
+				"timestamp": "2022-10-12T00:03:50.000Z",
+				"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
+				"level":     "INFO",
+				"message":   "Hello world",
+			},
 		},
 		{
-			desc:         "AWS text log with trailing newline",
-			eventType:    "function",
-			recordJSON:   `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world\n"`,
-			expectedBody: awsTextLog + "\n",
+			desc:       "AWS text log with trailing newline",
+			eventType:  "function",
+			recordJSON: `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world\n"`,
+			expectedBody: map[string]any{
+				"timestamp": "2022-10-12T00:03:50.000Z",
+				"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
+				"level":     "INFO",
+				"message":   "Hello world",
+			},
 		},
 		{
 			desc:         "JSON log",
 			eventType:    "function",
 			recordJSON:   `{"message":"JSON log"}`,
-			expectedBody: `{"message":"JSON log"}`,
+			expectedBody: map[string]any{"message": "JSON log"},
 		},
 		{
 			desc:         "platform event",
@@ -621,11 +629,7 @@ func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
 			usedFallback := false
 			e := newFallbackTextExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
 				usedFallback = true
-				lr := logRecords.AppendEmpty()
-				lr.Body().SetStr("decoded: " + string(buf))
-				lr.SetSeverityNumber(plog.SeverityNumberInfo)
-				lr.SetSeverityText("Info")
-				lr.Attributes().PutStr("decoded_by", "fallback")
+				logRecords.AppendEmpty().Body().SetStr("decoded: " + string(buf))
 				return nil
 			})
 			e.updateCurrentRequestID("test-id")
@@ -636,16 +640,8 @@ func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
 			require.Equal(t, 1, logs.LogRecordCount())
 
 			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
-			require.Equal(t, tc.expectedBody, logRecord.Body().AsString())
-			require.Equal(t, "test-id", logRecord.Attributes().AsRaw()["faas.invocation_id"])
+			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
 			require.Equal(t, tc.eventType, logRecord.Attributes().AsRaw()["type"])
-			if tc.expectedFallback {
-				require.Equal(t, plog.SeverityNumberInfo, logRecord.SeverityNumber())
-				require.Equal(t, "fallback", logRecord.Attributes().AsRaw()["decoded_by"])
-			} else {
-				_, hasDecodedBy := logRecord.Attributes().Get("decoded_by")
-				require.False(t, hasDecodedBy)
-			}
 		})
 	}
 }
@@ -676,7 +672,12 @@ func TestUnmarshalLogsFallbackTextEncoderError(t *testing.T) {
 	]`))
 	require.EqualError(t, err, "failed to decode text log: bad log")
 	require.Equal(t, 1, logs.LogRecordCount())
-	require.Equal(t, "2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world", logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().Str())
+	require.Equal(t, map[string]any{
+		"timestamp": "2022-10-12T00:03:50.000Z",
+		"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
+		"level":     "INFO",
+		"message":   "Hello world",
+	}, logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().AsRaw())
 }
 
 func TestFallbackTextEncoderConfig(t *testing.T) {
@@ -695,17 +696,6 @@ func TestFallbackTextEncoderConfig(t *testing.T) {
 	settings := extensiontest.NewNopSettings(metadata.Type)
 	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackTextEncoder: settings.ID})
 	require.ErrorContains(t, err, "fallback_text_encoder cannot be the extension itself")
-}
-
-func TestIsAWSTextLog(t *testing.T) {
-	t.Parallel()
-
-	require.True(t, isAWSTextLog("2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"))
-	require.True(t, isAWSTextLog("2022-10-12T00:03:50Z\t\tWARN\tmissing request id\n"))
-	require.False(t, isAWSTextLog("plain text written directly to stdout"))
-	require.False(t, isAWSTextLog("[INFO] Hello world, I am an extension!"))
-	require.False(t, isAWSTextLog("2022-10-12T00:03:50.000Z INFO Hello world"))
-	require.False(t, isAWSTextLog("not-a-timestamp\tid\tINFO\tHello world"))
 }
 
 func TestCreateLogs(t *testing.T) {

@@ -79,13 +79,11 @@ service:
   extensions: [json_log_encoding, aws_lambda_logs_encoding]
 ```
 
-### Text logs
+### Fallback text encoder
 
-A function or extension log whose `record` is a string is treated as an AWS text log when it matches the Lambda plain-text format `TIMESTAMP\tREQUEST_ID\tLEVEL\tMESSAGE`. Those logs keep the current handling and are not sent to the fallback encoder.
+Text logs that are not converted to the AWS JSON format, for example a line written directly to stdout, are decoded with the encoding extension set in `fallback_text_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. Only the body of the decoded log is used. The event type, invocation ID, and Telemetry API timestamp stay on the record.
 
-Any other string record, for example a line written directly to stdout, is decoded with the encoding extension set in `fallback_text_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. The decoded log record supplies the body, and severity or attributes when the decoder set them. The event type, invocation ID, and Telemetry API timestamp stay on the record.
-
-JSON object records and platform events never use the fallback text encoder. When `fallback_text_encoder` is unset, string records keep the current plain-text handling.
+AWS text logs, JSON logs, and platform events never use the fallback text encoder. When `fallback_text_encoder` is unset, remaining string records keep the current plain-text handling.
 
 ```yaml
 extensions:
