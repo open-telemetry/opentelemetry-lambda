@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package lifecycle // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/lifecycle"
+package awslambdaextension // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 
 import (
 	"context"
@@ -26,7 +26,6 @@ import (
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/extensionapi"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/telemetryapi"
 )
@@ -43,7 +42,7 @@ type Manager struct {
 	logger             *zap.Logger
 	extensionClient    *extensionapi.Client
 	listener           *telemetryapi.Listener
-	lifecycleListeners []awslambdaextension.Listener
+	lifecycleListeners []Listener
 	wg                 sync.WaitGroup
 }
 
@@ -178,6 +177,6 @@ func (lm *Manager) notifyEnvironmentShutdown() {
 	}
 }
 
-func (lm *Manager) AddListener(listener awslambdaextension.Listener) {
+func (lm *Manager) AddListener(listener Listener) {
 	lm.lifecycleListeners = append(lm.lifecycleListeners, listener)
 }
