@@ -30,19 +30,9 @@ To detect AWS Lambda resource attributes, configure the
 with the `lambda` detector in each Collector pipeline that uses this receiver.
 If you need `service.name` or `service.instance.id`, set them separately.
 
-## Logs metadata reserved fields
+## JSON logs
 
-The following field names are reserved for internal use in logs metadata and must not be used as custom metadata keys:
-
-| Field       | Description                              |
-|-------------|------------------------------------------|
-| `level`     | Log severity level                       |
-| `message`   | Log message body                         |
-| `requestId` | AWS Lambda request identifier            |
-| `timestamp` | Time of the log event                    |
-| `type`      | Telemetry API event type                 |
-
-> **Note:** These fields are populated internally by the receiver and will take priority over any user-provided metadata with the same name. You should be aware of these limitations and handle conflicts at the business logic level — for example, by renaming custom fields that collide with reserved names before they are emitted as log metadata.
+When a function or extension log is a JSON object, the whole object becomes the body of the log. Text logs of the Node.js and .NET runtimes are decoded into the same object. See the [AWS Lambda logs encoding extension](../../extension/encoding/awslambdalogsencodingextension/README.md#json-logs) for details.
 
 ## Configuration
 
@@ -50,6 +40,7 @@ The following field names are reserved for internal use in logs metadata and mus
 |-----------------------|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `port`                | 0 (dynamically determined by OS)      | HTTP server port to receive Telemetry API data.                                                                                                                      |
 | `types`               | ["platform", "function", "extension"] | [Types](https://docs.aws.amazon.com/lambda/latest/dg/telemetry-api-reference.html#telemetry-subscribe-api) of telemetry to subscribe to                              |
+| `encoding` | | Component ID of the [encoding extension](../../extension/encoding/awslambdalogsencodingextension/README.md) that decodes events into logs. If not set, the receiver creates the AWS Lambda logs encoding extension itself. |
 | `log_report`          | false                                 | Include `platform.report` events in exported logs.                                                                                                                      |
 | `metrics_temporality` | cumulative                            | The [aggregation temporality](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#temporality) to use for metrics. Supported values: `delta`, `cumulative`. |
 | `export_interval_ms`  | 60000                                 | The interval in milliseconds at which metrics are exported. If set to 0, metrics are exported immediately upon receipt.                                              |

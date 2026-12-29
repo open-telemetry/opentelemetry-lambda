@@ -1,0 +1,32 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Lambda sample for Java (okhttp)
+Resources:
+  api:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: api
+      OpenApiVersion: 3.0.2
+  function:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../handler
+      Handler: io.opentelemetry.lambda.sampleapps.okhttp.OkHttpRequestHandler::handleRequest
+      Runtime: java21
+      Description: OTel Java Lambda sample using the published Java agent layer
+      MemorySize: 512
+      Timeout: 120
+      Policies:
+        - AmazonS3ReadOnlyAccess
+      Layers:
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-javaagent-0_23_0:1'
+      Events:
+        getEndpoint:
+          Type: Api
+          Properties:
+            RestApiId: !Ref api
+            Path: /
+            Method: GET
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler

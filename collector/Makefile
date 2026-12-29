@@ -132,9 +132,19 @@ govulncheck:
 		GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool -n govulncheck)" && \
 		GOOS=linux GOARCH=$(GOARCH) "$$govulncheck"$(if ${BUILDTAGS}, -tags "${BUILDTAGS}",) ./...
 
+# Generates go.mod and go.sum from ocb-manifest.yaml. The builder always writes main.go and
+# the other Go files of a distribution too, so they are discarded afterwards. Remove that
+# cleanup once the builder can skip generating them. The go and toolchain versions of go.mod
+# are kept.
 .PHONY: ocbgenerate
+ocbgenerate: GO_DIRECTIVE := $(shell sed -n 's/^go //p' go.mod)
+ocbgenerate: GO_TOOLCHAIN := $(shell sed -n 's/^toolchain //p' go.mod)
 ocbgenerate: install-tools
 	GOOS=linux GOWORK=off GOARCH=$(GOARCH) $(shell go env GOPATH)/bin/builder --config=ocb-manifest.yaml --skip-compilation
+	git checkout -- main.go
+	rm -f components.go main_others.go main_windows.go
+	go mod edit -go=$(GO_DIRECTIVE) $(if $(GO_TOOLCHAIN),-toolchain=$(GO_TOOLCHAIN))
+	$(MAKE) tidy
 
 .PHONY: install-tools
 install-tools:

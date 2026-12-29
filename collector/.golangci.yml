@@ -128,10 +128,11 @@ linters:
           list-mode: lax
           deny:
             - pkg: go.opentelemetry.io/otel/semconv
-              desc: Use go.opentelemetry.io/otel/semconv/v1.40.0 instead. If a newer semconv version has been released, update the depguard rule.
+              desc: Use go.opentelemetry.io/otel/semconv/v1.45.0 instead. If a newer semconv version has been released, update the depguard rule.
           allow:
             - go.opentelemetry.io/otel/semconv/v1.18.0
             - go.opentelemetry.io/otel/semconv/v1.40.0
+            - go.opentelemetry.io/otel/semconv/v1.45.0
 
         semconv-in-test:
           list-mode: lax
@@ -198,32 +199,6 @@ linters:
         - unnamedResult
 
       enable-all: true
-
-    gosec:
-      excludes:
-        # Everything below is new in gosec v2.28.0, which arrived with the
-        # golangci-lint v2.13.1 bump, and fires on code that predates it.
-        # TODO: triage these separately from the go 1.26 bump.
-        - G113
-        - G117
-        - G118
-        - G119
-        - G120
-        - G121
-        - G122
-        - G123
-        - G124
-        - G408
-        - G701
-        - G702
-        - G703
-        - G704
-        - G705
-        - G706
-        - G707
-        - G708
-        - G709
-        - G710
 
     govet:
       enable-all: true

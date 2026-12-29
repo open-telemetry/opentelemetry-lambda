@@ -1,0 +1,24 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Python Lambda function-details
+Resources:
+  function:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambda_function.lambda_handler
+      Runtime: python3.14
+      CodeUri: ../handler
+      Description: OTel Python Lambda function-details using the published Python layer
+      MemorySize: 512
+      Timeout: 15
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AWSXrayWriteOnlyAccess
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler
+      Tracing: Active
+      Layers:
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-python-0_23_0:1'
+      FunctionUrlConfig:
+        AuthType: NONE

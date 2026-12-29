@@ -1,0 +1,17 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Lambda sample for .NET
+Resources:
+  function:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../handler
+      Handler: AwsSdkSample::AwsSdkSample.Function::TracingFunctionHandler
+      Runtime: dotnet10
+      Description: OTel .NET Lambda sample using the published collector layer
+      MemorySize: 384
+      Timeout: 20
+      Policies:
+        - AmazonS3ReadOnlyAccess
+      FunctionUrlConfig:
+        AuthType: NONE

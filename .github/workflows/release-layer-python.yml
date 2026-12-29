@@ -18,7 +18,7 @@ jobs:
   build-layer:
     permissions:
       contents: write
-      pull-requests: read
+      pull-requests: write
       id-token: write
     name: python/distros/otel
     uses:  $/.github/workflows/ci-layer.yml
@@ -26,6 +26,7 @@ jobs:
       working-directory: python/distros/otel
       upload-artifact: true
       dry-run: false
+      publish: ${{ startsWith(github.ref, 'refs/tags/') && github.event.sender.type != 'Bot' }}
     secrets:
       INTEGRATION_TEST_ROLE_ARN: ${{ secrets.INTEGRATION_TEST_ROLE_ARN }}
       OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN: ${{ secrets.OTEL_LAMBDA_LAYER_PUBLISH_ROLE_ARN }}

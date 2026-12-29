@@ -1,0 +1,21 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: 'AWS::Serverless-2016-10-31'
+Description: OpenTelemetry Ruby Lambda layer for Ruby
+Resources:
+  function:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../handler
+      Handler: lambda_function.lambda_handler
+      Runtime: ruby3.3
+      Description: Build OTel Ruby Lambda layer and sample app from scratch
+      Policies:
+        - AmazonS3ReadOnlyAccess
+      Layers:
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:184161586896:layer:opentelemetry-ruby-0_17_0:1'
+      FunctionUrlConfig:
+        AuthType: NONE
+      Timeout: 60
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler

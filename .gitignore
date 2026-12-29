@@ -6,6 +6,7 @@ build
 .idea
 
 .terraform*
+!.terraform.lock.hcl
 terraform.*
 
 .vscode/
