@@ -13,6 +13,10 @@ java {
     }
 }
 
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 dependencies {
     implementation(platform("software.amazon.awssdk:bom:2.61.4"))
     implementation("software.amazon.awssdk:sts")
