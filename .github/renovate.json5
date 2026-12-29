@@ -53,6 +53,11 @@
   ],
   packageRules: [
     {
+      description: 'Update indirect and replace dependencies, except in collector/go.mod and collector/lambdacomponents/go.mod, where indirect ones stay disabled (the gomod default)',
+      matchFileNames: [
+        '!collector/go.mod',
+        '!collector/lambdacomponents/go.mod',
+      ],
       matchDepTypes: [
         'indirect',
         'replace',
