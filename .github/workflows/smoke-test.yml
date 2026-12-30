@@ -98,13 +98,17 @@ jobs:
           fi
           
           build_args=()
-          if grep -q 'Runtime: ruby' "${template}"; then
+          if grep -q 'Runtime: ruby' ".aws-sam/template.yml"; then
             # Ruby bundler is not installed on the runner; build in the Lambda container image instead.
             build_args=(--use-container)
           fi
           sam build --template ".aws-sam/template.yml" "${overrides[@]}" "${build_args[@]}"
       - name: SAM Local run
         run: |
+          overrides=()
+          if [ -n "${ARTIFACT_NAME}" ]; then
+            overrides=(--parameter-overrides Architecture="${ARCHITECTURE}" LayerName="${ARTIFACT_NAME}")
+          fi
           function_name=function
           if [ -n "${ARTIFACT_NAME}" ]; then
             function_name=Function
