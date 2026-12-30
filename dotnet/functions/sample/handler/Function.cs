@@ -1,20 +1,20 @@
 using Amazon.Lambda.APIGatewayEvents;
 using Amazon.Lambda.Core;
 using Amazon.S3;
-using Newtonsoft.Json;
 using OpenTelemetry;
 using OpenTelemetry.Instrumentation.AWSLambda;
 using OpenTelemetry.Trace;
 using System;
+using System.Text.Json.Serialization;
 
 // Assembly attribute to enable the Lambda function's JSON input to be converted into a .NET class.
-[assembly: LambdaSerializer(typeof(Amazon.Lambda.Serialization.Json.JsonSerializer))]
+[assembly: LambdaSerializer(typeof(Amazon.Lambda.Serialization.SystemTextJson.DefaultLambdaJsonSerializer))]
 
 namespace AwsSdkSample
 {
     public sealed class SampleRequest : APIGatewayHttpApiV2ProxyRequest
     {
-        [JsonProperty("smoke_test")]
+        [JsonPropertyName("smoke_test")]
         public bool SmokeTest { get; set; }
     }
 
