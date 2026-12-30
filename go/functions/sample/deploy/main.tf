@@ -17,6 +17,10 @@ module "hello-lambda-function" {
     var.collector_layer_arn
   ])
 
+  environment_variables = {
+    OPENTELEMETRY_COLLECTOR_CONFIG_URI = "/var/task/collector.yaml"
+  }
+
   tracing_mode = var.tracing_mode
 
   create_lambda_function_url = true
