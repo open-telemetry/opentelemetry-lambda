@@ -39,7 +39,7 @@ module "hello-lambda-function" {
 }
 
 module "api-gateway" {
-  source = "../../../../../utils/terraform/api-gateway-proxy"
+  source = "../../../../utils/terraform/api-gateway-proxy"
 
   name                = var.name
   function_name       = module.hello-lambda-function.lambda_function_name
