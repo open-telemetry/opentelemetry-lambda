@@ -8,8 +8,8 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Amazon.Lambda.APIGatewayEvents" Version="2.7.3" />
-    <PackageReference Include="Amazon.Lambda.Core" Version="2.8.1" />
+    <PackageReference Include="Amazon.Lambda.APIGatewayEvents" Version="3.0.1" />
+    <PackageReference Include="Amazon.Lambda.Core" Version="3.4.0" />
     <PackageReference Include="AWSSDK.S3" Version="4.1.100.3" />
     <PackageReference Include="Amazon.Lambda.Serialization.Json" Version="2.2.5" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
