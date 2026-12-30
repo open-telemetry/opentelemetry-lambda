@@ -73,6 +73,8 @@ jobs:
     env:
       ARCHITECTURE: x86_64
       ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      AWS_DEFAULT_REGION: us-east-1
+      SAM_CLI_TELEMETRY: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -86,16 +88,62 @@ jobs:
       - name: Unzip layer artifact
         if: ${{ inputs.artifact-name != '' }}
         run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
-      - name: Build and test function
-        env:
-          AWS_DEFAULT_REGION: us-east-1
-          SAM_CLI_TELEMETRY: '0'
+      - name: SAM Validate
+        run: sam validate --template-file ".aws-sam/template.yml" --lint
+      - name: SAM Build
         run: |
           overrides=()
           if [ -n "${ARTIFACT_NAME}" ]; then
             overrides=(--parameter-overrides Architecture="${ARCHITECTURE}" LayerName="${ARTIFACT_NAME}")
           fi
-          sam local start-lambda --template .aws-sam/template.yml "${overrides[@]}" &
+          
+          build_args=()
+          if grep -q 'Runtime: ruby' ".aws-sam/template.yml"; then
+            # Ruby bundler is not installed on the runner; build in the Lambda container image instead.
+            build_args=(--use-container)
+          fi
+          sam build --template ".aws-sam/template.yml" "${overrides[@]}" "${build_args[@]}"
+      - name: SAM Local run
+        run: |
+          overrides=()
+          if [ -n "${ARTIFACT_NAME}" ]; then
+            overrides=(--parameter-overrides Architecture="${ARCHITECTURE}" LayerName="${ARTIFACT_NAME}")
+          fi
+          function_name=function
+          if [ -n "${ARTIFACT_NAME}" ]; then
+            function_name=Function
+          fi
+
+          built_template=.aws-sam/build/template.yaml
+          if [ -z "${ARTIFACT_NAME}" ]; then
+            # Released layers need AWS credentials to download locally, which
+            # this job does not have (fork PRs get no secrets). Invoke a copy
+            # without the layer and its exec wrapper so the function itself
+            # is still exercised.
+            smoke_template=.aws-sam/build/smoke-template.yaml
+            awk '
+              /AWS_LAMBDA_EXEC_WRAPPER/ { next }
+              /^ *Layers:/ { skip = 1; indent = match($0, /[^ ]/); next }
+              skip {
+                current = match($0, /[^ ]/)
+                if (current > indent) next
+                if (current == indent && $0 ~ /^ *-/) next
+                skip = 0
+              }
+              { print }
+            ' "${built_template}" > "${smoke_template}"
+            built_template="${smoke_template}"
+          fi
+
+          sam local start-lambda --template "${built_template}" "${overrides[@]}" &
           trap 'kill "$!"' EXIT
           curl --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:3001/ --output /dev/null
+          status=$(curl --silent --show-error --max-time 60 \
+            --data '{"smoke_test":true}' \
+            --output /tmp/invoke-response.json --write-out '%{http_code}' \
+            "http://127.0.0.1:3001/2015-03-31/functions/${function_name}/invocations")
+          cat /tmp/invoke-response.json
+          echo
+          echo "Invoke status: ${status}"
+          test "${status}" = "200"
