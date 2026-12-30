@@ -10,3 +10,8 @@ For other instrumentations, such as HTTP, you'll need to include the correspondi
 ## Sample application
 
 The [sample application](functions/sample/handler/Function.cs) shows the manual instrumentations of OpenTelemetry Lambda .NET SDK on a Lambda handler that triggers a downstream request to AWS S3.
+
+For a local smoke test without AWS credentials, invoke the function through SAM Local
+with `{"smoke_test":true}` as the event. The handler still runs through the tracing
+wrapper and returns `Hello Validator!` while skipping the S3 call. Normal requests
+and deployed invocations still list buckets.
