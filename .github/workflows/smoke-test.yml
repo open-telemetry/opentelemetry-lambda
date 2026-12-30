@@ -89,15 +89,12 @@ jobs:
         if: ${{ inputs.artifact-name != '' }}
         run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
       - name: SAM Validate
-        run: sam validate --template-file ".aws-sam/template.yml"
+        run: sam validate --template-file ".aws-sam/template.yml". --lint
       - name: SAM Build
         run: |
           overrides=()
-          template=.aws-sam/template.yml
-          function_name=function
           if [ -n "${ARTIFACT_NAME}" ]; then
             overrides=(--parameter-overrides Architecture="${ARCHITECTURE}" LayerName="${ARTIFACT_NAME}")
-            function_name=Function
           fi
           
           build_args=()
@@ -108,6 +105,11 @@ jobs:
           sam build --template ".aws-sam/template.yml" "${overrides[@]}" "${build_args[@]}"
       - name: SAM Local run
         run: |
+          function_name=function
+          if [ -n "${ARTIFACT_NAME}" ]; then
+            function_name=Function
+          fi
+
           built_template=.aws-sam/build/template.yaml
           if [ -z "${ARTIFACT_NAME}" ]; then
             # Released layers need AWS credentials to download locally, which
