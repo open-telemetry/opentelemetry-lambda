@@ -71,7 +71,7 @@ func getConfig(logger *zap.Logger) string {
 	return defaultVal
 }
 
-func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string) *Collector {
+func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, providers ...confmap.ProviderFactory) *Collector {
 	l := logger.Named("NewCollector")
 	cfgSet := otelcol.ConfigProviderSettings{
 		ResolverSettings: confmap.ResolverSettings{
@@ -82,6 +82,8 @@ func NewCollector(logger *zap.Logger, factories otelcol.Factories, version strin
 			},
 		},
 	}
+
+	cfgSet.ResolverSettings.ProviderFactories = append(cfgSet.ResolverSettings.ProviderFactories, providers...)
 
 	col := &Collector{
 		factories: factories,

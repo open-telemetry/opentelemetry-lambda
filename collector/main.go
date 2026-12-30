@@ -50,13 +50,13 @@ func main() {
 	logger.Info("Launching OpenTelemetry Lambda extension", zap.String("version", Version))
 
 	ctx := context.Background()
-	_, extensionID, enableListener := awslambdaprovider.Register(ctx, logger)
+	accountID, extensionID, enableListener := awslambdaprovider.Register(ctx, logger)
 
 	factories, err := lambdacomponents.Components(extensionID)
 	if err != nil {
 		logger.Fatal("Cannot create components", zap.Error(err))
 	}
-	lambdaCollector := collector.NewCollector(logger, factories, Version)
+	lambdaCollector := collector.NewCollector(logger, factories, Version, awslambdaprovider.NewFactory(accountID))
 
 	ctx, lm := awslambdaextension.NewManager(ctx, logger, lambdaCollector, startTime, extensionID, enableListener)
 

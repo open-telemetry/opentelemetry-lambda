@@ -12,8 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package awslambdaprovider will become the confmap provider that supplies the
-// Lambda config options. Its setup code lives in the internal package.
+// Package awslambdaprovider supplies Lambda registration data to the Collector.
 package awslambdaprovider // import "github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 
 import (

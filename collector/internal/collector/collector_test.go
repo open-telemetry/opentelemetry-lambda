@@ -15,10 +15,12 @@
 package collector
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/collector/confmap"
 	"go.opentelemetry.io/collector/exporter/exportertest"
 	"go.opentelemetry.io/collector/otelcol"
 	"go.opentelemetry.io/collector/receiver/receivertest"
@@ -26,6 +28,8 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 )
 
 func TestCollectorConfigLogLevelSuppressesCollectorInfoLogs(t *testing.T) {
@@ -126,4 +130,15 @@ func testFactories(t *testing.T) otelcol.Factories {
 		Exporters: exporters,
 		Telemetry: otelconftelemetry.NewFactory(),
 	}
+}
+
+func TestCollectorResolvesLambdaAccountID(t *testing.T) {
+	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "yaml:account: ${awslambda:account_id}")
+	c := NewCollector(zap.NewNop(), testFactories(t), "test", awslambdaprovider.NewFactory("012345678901"))
+	resolver, err := confmap.NewResolver(c.cfgProSet.ResolverSettings)
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, resolver.Shutdown(context.Background())) })
+	cfg, err := resolver.Resolve(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, "012345678901", cfg.Get("account"))
 }
