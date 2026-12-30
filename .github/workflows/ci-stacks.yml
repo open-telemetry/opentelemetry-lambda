@@ -3,13 +3,13 @@ name: "CI Stacks"
 on:
   push:
     paths:
-      - 'java/stacks/**'
+      - '*/stacks/**'
       - '.github/workflows/ci-stacks.yml'
     branches:
       - main
   pull_request:
     paths:
-      - 'java/stacks/**'
+      - '*/stacks/**'
       - '.github/workflows/ci-stacks.yml'
     branches:
       - main
