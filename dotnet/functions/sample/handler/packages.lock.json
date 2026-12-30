@@ -14,14 +14,13 @@
         "resolved": "3.4.0",
         "contentHash": "6fJGF73aKUBgENi1UIdS93LuYeEHUCHZEJh0QBAlCavUV5XQzA5kWqawAYAKNz4AAyIrLQeUg2bmD9T/g6mXVg=="
       },
-      "Amazon.Lambda.Serialization.Json": {
+      "Amazon.Lambda.Serialization.SystemTextJson": {
         "type": "Direct",
-        "requested": "[3.0.0, )",
-        "resolved": "3.0.0",
-        "contentHash": "X6SpqZ5MgFjLytET+9/W8JRbCfxOfB9nGVe0fbn33/zCD01f0UFeHEeSCT/YECX/E9fVrO49MuVYEOZKG7axrg==",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "QsHygaMyxQdgh5NPs5GGyBjK6mqQr5nv8rpqlrWC5+e1k7sVx+2xwDHv493S5IMw461S/PyHfjkUDjIQU5ArSA==",
         "dependencies": {
-          "Amazon.Lambda.Core": "3.0.0",
-          "Newtonsoft.Json": "13.0.1"
+          "Amazon.Lambda.Core": "3.3.0"
         }
       },
       "AWSSDK.S3": {
@@ -32,12 +31,6 @@
         "dependencies": {
           "AWSSDK.Core": "[4.1.100.4, 5.0.0)"
         }
-      },
-      "Newtonsoft.Json": {
-        "type": "Direct",
-        "requested": "[13.0.4, )",
-        "resolved": "13.0.4",
-        "contentHash": "pdgNNMai3zv51W5aq268sujXUyx7SNdE2bj1wZcWjAQrKMFZV260lbqYop1d2GM67JI1huLRwxo9ZqnfF/lC6A=="
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
         "type": "Direct",
