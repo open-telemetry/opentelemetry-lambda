@@ -89,7 +89,7 @@ jobs:
         if: ${{ inputs.artifact-name != '' }}
         run: unzip -q "$RUNNER_TEMP/sam-layer/$ARTIFACT_NAME" -d dist
       - name: SAM Validate
-        run: sam validate --template-file ".aws-sam/template.yml". --lint
+        run: sam validate --template-file ".aws-sam/template.yml" --lint
       - name: SAM Build
         run: |
           overrides=()
