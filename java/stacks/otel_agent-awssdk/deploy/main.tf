@@ -60,7 +60,7 @@ resource "aws_lambda_provisioned_concurrency_config" "lambda_api" {
 }
 
 module "api-gateway" {
-  source = "../../../../../utils/terraform/api-gateway-proxy"
+  source = "../../../../utils/terraform/api-gateway-proxy"
 
   name                = var.name
   function_name       = aws_lambda_alias.provisioned.function_name
