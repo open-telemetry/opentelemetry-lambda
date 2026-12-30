@@ -74,3 +74,16 @@ The Java tests (`javaagent`, `javawrapper`) deploy a prebuilt handler jar. Build
 ```
 cd ../java/functions/function-details/handler && ./gradlew shadowJar
 ```
+
+## Using the function-details Terraform modules
+
+Each of `java`, `nodejs`, `python` and `ruby` has a module under
+`functions/function-details/deploy`. Each module creates a function for direct
+invocation and exposes `function_name` and `log_group_name`. The test suite still
+uses CDK.
+
+The Java module uses the JAR built above. The other modules package their
+sibling `handler` directories. By default the functions run without layers or
+an execution wrapper. A calling stack can pass the collector and instrumentation
+layer ARNs in `layers` and set `AWS_LAMBDA_EXEC_WRAPPER` in `environment_variables`.
+Use distinct `name` values when testing multiple configurations together.
