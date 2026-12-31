@@ -75,13 +75,14 @@ func getConfig(logger *zap.Logger) string {
 // Config holds the Collector settings and the Lambda registration they use.
 type Config struct {
 	ExtensionID    string
-	settings       otelcol.ConfigProviderSettings
+	Settings       otelcol.ConfigProviderSettings
 	EnableListener bool
 }
 
 // NewConfig registers the Lambda extension before component factories are built.
 func NewConfig(ctx context.Context, logger *zap.Logger) Config {
-	lambda, extensionID, enableListener := awslambdaprovider.NewFactory(ctx, logger)
+	lambda := awslambdaprovider.NewFactory()
+	extensionID, enableListener := lambda.Register(ctx, logger)
 	l := logger.Named("NewCollector")
 	cfgSet := otelcol.ConfigProviderSettings{
 		ResolverSettings: confmap.ResolverSettings{
@@ -102,13 +103,13 @@ func NewConfig(ctx context.Context, logger *zap.Logger) Config {
 		},
 	}
 
-	return Config{ExtensionID: extensionID, EnableListener: enableListener, settings: cfgSet}
+	return Config{ExtensionID: extensionID, EnableListener: enableListener, Settings: cfgSet}
 }
 
-func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, cfg Config) *Collector {
+func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, cfgSet otelcol.ConfigProviderSettings) *Collector {
 	col := &Collector{
 		factories: factories,
-		cfgProSet: cfg.settings,
+		cfgProSet: cfgSet,
 		logger:    logger,
 		version:   version,
 		coreFunc:  logging.NewCore,

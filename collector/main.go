@@ -55,7 +55,7 @@ func main() {
 	if err != nil {
 		logger.Fatal("Cannot create components", zap.Error(err))
 	}
-	lambdaCollector := collector.NewCollector(logger, factories, Version, cfg)
+	lambdaCollector := collector.NewCollector(logger, factories, Version, cfg.Settings)
 
 	ctx, lm := awslambdaextension.NewManager(ctx, logger, lambdaCollector, startTime, cfg.ExtensionID, cfg.EnableListener)
 

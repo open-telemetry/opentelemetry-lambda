@@ -36,7 +36,7 @@ func TestCollectorConfigLogLevelSuppressesCollectorInfoLogs(t *testing.T) {
 	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "file:testdata/config-error-level.yaml")
 
 	collectorLogs := &observer.ObservedLogs{}
-	collector := NewCollector(zap.NewNop(), testFactories(t), "test", testConfig(t))
+	collector := NewCollector(zap.NewNop(), testFactories(t), "test", testConfig(t).Settings)
 	collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 		var collectorObservedCore zapcore.Core
 		collectorObservedCore, collectorLogs = observer.New(levelEnabler)
@@ -61,7 +61,7 @@ func TestExtensionLogLevelDoesNotSuppressCollectorLogs(t *testing.T) {
 
 	extensionObservedCore, extensionLogs := observer.New(zapcore.ErrorLevel)
 	collectorLogs := &observer.ObservedLogs{}
-	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test", testConfig(t))
+	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test", testConfig(t).Settings)
 	collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 		var collectorObservedCore zapcore.Core
 		collectorObservedCore, collectorLogs = observer.New(levelEnabler)
@@ -84,7 +84,7 @@ func TestCollectorLogLevelDoesNotSuppressExtensionLogs(t *testing.T) {
 	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "file:testdata/config-error-level.yaml")
 
 	extensionObservedCore, extensionLogs := observer.New(zapcore.InfoLevel)
-	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test", testConfig(t))
+	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test", testConfig(t).Settings)
 	collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 		collectorObservedCore, _ := observer.New(levelEnabler)
 		return collectorObservedCore
@@ -110,7 +110,7 @@ func TestStartReturnsConfigError(t *testing.T) {
 
 	// Losing the error depends on goroutine timing, so check several times.
 	for range 20 {
-		collector := NewCollector(zap.NewNop(), testFactories(t), "test", cfg)
+		collector := NewCollector(zap.NewNop(), testFactories(t), "test", cfg.Settings)
 		collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 			collectorObservedCore, _ := observer.New(levelEnabler)
 			return collectorObservedCore
@@ -147,11 +147,11 @@ func testConfig(t *testing.T) Config {
 
 func TestCollectorLambdaRegistration(t *testing.T) {
 	t.Setenv("AWS_LAMBDA_INITIALIZATION_TYPE", "on-demand")
-	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "yaml:account: ${awslambda:account_id}")
+	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "yaml:account: ${awslambda:extensionAPI}")
 	cfg := testConfig(t)
 	require.Equal(t, "test-extension", cfg.ExtensionID)
 	require.True(t, cfg.EnableListener)
-	resolver, err := confmap.NewResolver(cfg.settings.ResolverSettings)
+	resolver, err := confmap.NewResolver(cfg.Settings.ResolverSettings)
 	require.NoError(t, err)
 	defer func() { assert.NoError(t, resolver.Shutdown(t.Context())) }()
 	// The runtime omitted the account ID. Resolution must reuse that result

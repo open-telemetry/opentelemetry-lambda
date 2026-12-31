@@ -1,6 +1,6 @@
 # AWS Lambda configuration provider
 
-Use `${awslambda:account_id}` to read the AWS account ID returned when the
+Use `${awslambda:extensionAPI}` to read the AWS account ID returned when the
 extension registered with the Lambda Extensions API. For example, add this
 statement to a transform processor in a traces pipeline:
 
@@ -8,7 +8,7 @@ statement to a transform processor in a traces pipeline:
 processors:
   transform:
     trace_statements:
-      - 'set(resource.attributes["cloud.account.id"], "${awslambda:account_id}")'
+      - 'set(resource.attributes["cloud.account.id"], "${awslambda:extensionAPI}")'
 ```
 
 The provider reuses the registration result when the Collector reloads its

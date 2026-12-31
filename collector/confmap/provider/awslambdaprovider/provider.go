@@ -22,17 +22,23 @@ import (
 	"go.uber.org/zap"
 )
 
-// NewFactory registers the extension once at startup. The lifecycle manager
-// needs the extension ID before the Collector resolves its configuration.
-func NewFactory(ctx context.Context, logger *zap.Logger) (confmap.ProviderFactory, string, bool) {
-	accountID, extensionID, enableListener := Register(ctx, logger)
-	return newFactory(accountID), extensionID, enableListener
+// Factory shares the startup registration with providers created on reload.
+type Factory struct{ accountID string }
+
+// NewFactory creates the Lambda configuration provider factory.
+func NewFactory() *Factory {
+	return &Factory{}
 }
 
-func newFactory(accountID string) confmap.ProviderFactory {
-	return confmap.NewProviderFactory(func(confmap.ProviderSettings) confmap.Provider {
-		return &provider{accountID: accountID}
-	})
+// Register registers the extension at startup, before the first call to Create.
+func (f *Factory) Register(ctx context.Context, logger *zap.Logger) (extensionID string, enableListener bool) {
+	f.accountID, extensionID, enableListener = Register(ctx, logger)
+	return extensionID, enableListener
+}
+
+// Create reuses the account ID without registering another extension.
+func (f *Factory) Create(confmap.ProviderSettings) confmap.Provider {
+	return &provider{accountID: f.accountID}
 }
 
 type provider struct{ accountID string }
@@ -40,7 +46,7 @@ type provider struct{ accountID string }
 func (*provider) Scheme() string { return "awslambda" }
 
 func (p *provider) Retrieve(_ context.Context, uri string, _ confmap.WatcherFunc) (*confmap.Retrieved, error) {
-	if uri != "awslambda:account_id" {
+	if uri != "awslambda:extensionAPI" {
 		return nil, fmt.Errorf("unsupported awslambda URI %q", uri)
 	}
 	if p.accountID == "" {

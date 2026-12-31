@@ -23,9 +23,11 @@ import (
 )
 
 func TestAccountIDResolution(t *testing.T) {
+	factory := NewFactory()
+	factory.accountID = "012345678901"
 	resolver, err := confmap.NewResolver(confmap.ResolverSettings{
-		URIs:              []string{"yaml:account: ${awslambda:account_id}"},
-		ProviderFactories: []confmap.ProviderFactory{yamlprovider.NewFactory(), newFactory("012345678901")},
+		URIs:              []string{"yaml:account: ${awslambda:extensionAPI}"},
+		ProviderFactories: []confmap.ProviderFactory{yamlprovider.NewFactory(), factory},
 	})
 	require.NoError(t, err)
 	for range 2 {
@@ -38,7 +40,7 @@ func TestAccountIDResolution(t *testing.T) {
 
 func TestUnavailableValues(t *testing.T) {
 	p := &provider{}
-	_, err := p.Retrieve(t.Context(), "awslambda:account_id", nil)
+	_, err := p.Retrieve(t.Context(), "awslambda:extensionAPI", nil)
 	require.ErrorContains(t, err, "did not return an account ID")
 	_, err = p.Retrieve(t.Context(), "awslambda:extension_id", nil)
 	require.ErrorContains(t, err, "unsupported")
