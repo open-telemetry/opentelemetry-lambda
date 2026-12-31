@@ -42,12 +42,14 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go/go.mod
+          go-version-file: go/internal/tools/go.mod
           cache-dependency-path: go/internal/tools/go.sum
 
-      - name: Check API differences
+      - name: Check converter API compatibility
+        # The breaking-changes label marks an approved API break.
         if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'breaking-changes') }}
         working-directory: collector
+        # The first parent of the PR merge commit is the base being tested.
         run: make apidiff APIDIFF_BASE=HEAD^1
 
       - name: Check component API
@@ -90,7 +92,8 @@ jobs:
 
       - name: Confirm architecture of built collector
         working-directory: collector/build/extensions
-        run: grep "${LAMBDA_LAYER_ARCHITECTURE}" <<< "$(file collector)"
+        run: |
+          grep "${LAMBDA_LAYER_ARCHITECTURE}" <<< "$(file collector)"
 
       - name: Output artifact size to job summary
         working-directory: collector/build
