@@ -23,7 +23,7 @@ def preload_function_dependencies # rubocop:disable Metrics/AbcSize, Metrics/Met
 
   libraries.each do |lib|
     require lib
-  rescue StandardError => e
+  rescue LoadError, StandardError => e
     OpenTelemetry.logger.warn { "Could not load library #{lib}: #{e.message}" }
   end
   handler_file
