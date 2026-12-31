@@ -1,14 +1,13 @@
-
 name: "CI Go"
 
 on:
   workflow_call:
     inputs:
-      working_directory:
+      working-directory:
         description: Directory containing the Go project
         required: true
         type: string
-      go_version_file:
+      go-version-file:
         description: Go module file used to select Go version
         required: true
         type: string
