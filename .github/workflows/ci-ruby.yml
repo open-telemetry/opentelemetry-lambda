@@ -42,6 +42,4 @@ jobs:
         run: bundle exec rubocop
       - name: Run tests
         working-directory: ruby
-        env:
-          BUNDLE_FROZEN: 'true' # Fail if a project's Gemfile.lock is out of date
-        run: bundle exec rake test
+        run: rake test

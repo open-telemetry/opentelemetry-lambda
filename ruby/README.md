@@ -21,11 +21,10 @@ Layer is stored in `distros/otel/build` folder
 
 **Running the tests**
 
-From the `ruby` directory, install the shared development gems and run the tests of every project:
+From the `ruby` directory, run the tests of every project:
 
 ```bash
-bundle install
-bundle exec rake test
+rake test
 ```
 
 Every directory in `distros` that has a `Rakefile` is included.

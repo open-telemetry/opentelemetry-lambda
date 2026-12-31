@@ -5,13 +5,12 @@ PROJECTS = Dir.glob('distros/*/Rakefile', base: __dir__).map { |rakefile| File.d
 
 desc 'Run the tests of every project'
 task :test do
+  env = { 'BUNDLE_WITH' => 'test' }
+
   PROJECTS.each do |project|
-    # Each project has its own bundle.
-    Bundler.with_original_env do
-      chdir(File.join(__dir__, project)) do
-        sh 'bundle', 'install'
-        sh 'bundle', 'exec', 'rake', 'test'
-      end
+    chdir(File.join(__dir__, project)) do
+      sh env, 'bundle', 'install'
+      sh env, 'bundle', 'exec', 'rake', 'test'
     end
   end
 end

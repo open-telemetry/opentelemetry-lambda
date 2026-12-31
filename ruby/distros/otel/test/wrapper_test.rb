@@ -55,7 +55,7 @@ class WrapperTest < Minitest::Test
   def function_env(task_root)
     {
       'BUNDLE_GEMFILE' => File.join(DISTRO, 'Gemfile'),
-      'BUNDLE_WITHOUT' => 'development',
+      'BUNDLE_WITH' => nil,
       'LAMBDA_TASK_ROOT' => task_root,
       'ORIG_HANDLER' => 'app.handler',
       'OTEL_TRACES_EXPORTER' => 'none'

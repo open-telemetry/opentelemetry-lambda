@@ -2,9 +2,13 @@
 
 source 'https://rubygems.org'
 
-eval_gemfile '../../Gemfile'
-
 gem 'opentelemetry-exporter-otlp', '~> 0.37.0'
 gem 'opentelemetry-instrumentation-all', '~> 0.103.0'
 gem 'opentelemetry-resource-detector-aws', '~> 0.7.0'
 gem 'opentelemetry-sdk', '~> 1.14.0'
+
+# Optional, so that these gems are not installed in the layer.
+group :test, optional: true do
+  gem 'minitest', '~> 6.1.0'
+  gem 'rake', '~> 13.4.0'
+end
