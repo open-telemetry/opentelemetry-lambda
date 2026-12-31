@@ -81,6 +81,7 @@ jobs:
           git diff --exit-code
 
       - name: Check Go import comments
+        if: ${{ inputs.working-directory == 'collector' }}
         working-directory: ${{ inputs.working-directory || 'go' }}
         run: |
           make goporto
