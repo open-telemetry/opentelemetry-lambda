@@ -9,6 +9,7 @@ on:
     branches:
       - main
   pull_request:
+    # Label changes re-run the workflow so that breaking-changes takes effect without a new push.
     types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - 'collector/**'
@@ -36,11 +37,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: collector/go.mod
+          go-version-file: go/go.mod
+          cache-dependency-path: go/internal/tools/go.sum
 
       - name: Check API differences
         if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'breaking-changes') }}
