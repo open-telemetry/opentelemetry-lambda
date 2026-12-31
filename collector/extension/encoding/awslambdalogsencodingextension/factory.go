@@ -45,5 +45,8 @@ func createExtension(ctx context.Context, settings extension.Settings, cfg compo
 	if c.FallbackJSONEncoder == settings.ID {
 		return nil, fmt.Errorf("fallback_json_encoder cannot be the extension itself: %q", settings.ID)
 	}
+	if c.FallbackTextEncoder != (component.ID{}) && c.FallbackTextEncoder == settings.ID {
+		return nil, fmt.Errorf("fallback_text_encoder cannot be the extension itself: %q", settings.ID)
+	}
 	return newExtension(ctx, c, settings)
 }

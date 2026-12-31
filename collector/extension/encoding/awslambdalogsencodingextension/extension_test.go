@@ -546,6 +546,158 @@ func TestFallbackJSONEncoderConfig(t *testing.T) {
 	require.ErrorContains(t, err, "fallback_json_encoder cannot be the extension itself")
 }
 
+type fakeTextEncoder struct {
+	component.Component
+	unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error
+}
+
+func (f *fakeTextEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
+	logs := plog.NewLogs()
+	return logs, f.unmarshal(buf, logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords())
+}
+
+func newFallbackTextExtension(t *testing.T, unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error) *encodingExtension {
+	t.Helper()
+	encoderID := component.MustNewID("fake_text")
+	e := newTestExtension(t, &Config{FallbackTextEncoder: encoderID, TrackInvocationID: true})
+	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeTextEncoder{unmarshal: unmarshal}}))
+	return e
+}
+
+func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		expectedBody     any
+		desc             string
+		eventType        string
+		recordJSON       string
+		expectedFallback bool
+	}{
+		{
+			desc:             "generic plain-text log",
+			eventType:        "function",
+			recordJSON:       `"plain text written directly to stdout"`,
+			expectedBody:     "decoded: plain text written directly to stdout",
+			expectedFallback: true,
+		},
+		{
+			desc:             "generic bracketed text log",
+			eventType:        "extension",
+			recordJSON:       `"[INFO] Hello world, I am an extension!"`,
+			expectedBody:     "decoded: [INFO] Hello world, I am an extension!",
+			expectedFallback: true,
+		},
+		{
+			desc:       "AWS text log",
+			eventType:  "function",
+			recordJSON: `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"`,
+			expectedBody: map[string]any{
+				"timestamp": "2022-10-12T00:03:50.000Z",
+				"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
+				"level":     "INFO",
+				"message":   "Hello world",
+			},
+		},
+		{
+			desc:       "AWS text log with trailing newline",
+			eventType:  "function",
+			recordJSON: `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world\n"`,
+			expectedBody: map[string]any{
+				"timestamp": "2022-10-12T00:03:50.000Z",
+				"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
+				"level":     "INFO",
+				"message":   "Hello world",
+			},
+		},
+		{
+			desc:         "JSON log",
+			eventType:    "function",
+			recordJSON:   `{"message":"JSON log"}`,
+			expectedBody: map[string]any{"message": "JSON log"},
+		},
+		{
+			desc:         "platform event",
+			eventType:    "platform.initRuntimeDone",
+			recordJSON:   `{"status":"success"}`,
+			expectedBody: "INIT_RUNTIME_DONE Status: success",
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.desc, func(t *testing.T) {
+			usedFallback := false
+			e := newFallbackTextExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
+				usedFallback = true
+				logRecords.AppendEmpty().Body().SetStr("decoded: " + string(buf))
+				return nil
+			})
+			e.updateCurrentRequestID("test-id")
+
+			logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:03:50.000Z","type":"` + tc.eventType + `","record":` + tc.recordJSON + `}]`))
+			require.NoError(t, err)
+			require.Equal(t, tc.expectedFallback, usedFallback)
+			require.Equal(t, 1, logs.LogRecordCount())
+
+			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
+			require.Equal(t, tc.eventType, logRecord.Attributes().AsRaw()["type"])
+		})
+	}
+}
+
+func TestUnmarshalLogsFallbackTextEncoderUnset(t *testing.T) {
+	t.Parallel()
+
+	e := newTestExtension(t, &Config{TrackInvocationID: true})
+	require.NoError(t, e.Start(t.Context(), extensionHost{}))
+	e.updateCurrentRequestID("test-id")
+
+	logs, err := e.UnmarshalLogs([]byte(`[{"time":"2022-10-12T00:03:50.000Z","type":"function","record":"plain text written directly to stdout"}]`))
+	require.NoError(t, err)
+	require.Equal(t, 1, logs.LogRecordCount())
+	logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
+	require.Equal(t, "plain text written directly to stdout", logRecord.Body().Str())
+	require.Equal(t, "test-id", logRecord.Attributes().AsRaw()["faas.invocation_id"])
+}
+
+func TestUnmarshalLogsFallbackTextEncoderError(t *testing.T) {
+	t.Parallel()
+
+	e := newFallbackTextExtension(t, func([]byte, plog.LogRecordSlice) error { return errors.New("bad log") })
+
+	logs, err := e.UnmarshalLogs([]byte(`[
+		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":"plain text"},
+		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"}
+	]`))
+	require.EqualError(t, err, "failed to decode text log: bad log")
+	require.Equal(t, 1, logs.LogRecordCount())
+	require.Equal(t, map[string]any{
+		"timestamp": "2022-10-12T00:03:50.000Z",
+		"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
+		"level":     "INFO",
+		"message":   "Hello world",
+	}, logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().AsRaw())
+}
+
+func TestFallbackTextEncoderConfig(t *testing.T) {
+	t.Parallel()
+
+	encoderID := component.MustNewID("fake_text")
+	e := newTestExtension(t, &Config{FallbackTextEncoder: encoderID})
+
+	require.Equal(t, []component.ID{encoderID}, e.Dependencies())
+	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_text"`)
+	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_text" is not a logs unmarshaler`)
+
+	require.Empty(t, newTestExtension(t, &Config{}).Dependencies())
+	require.NoError(t, newTestExtension(t, &Config{}).Start(t.Context(), extensionHost{}))
+
+	settings := extensiontest.NewNopSettings(metadata.Type)
+	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackTextEncoder: settings.ID})
+	require.ErrorContains(t, err, "fallback_text_encoder cannot be the extension itself")
+}
+
 func TestCreateLogs(t *testing.T) {
 	t.Parallel()
 

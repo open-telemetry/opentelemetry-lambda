@@ -5,6 +5,10 @@
       "type": "string",
       "description": "Component ID of the encoding extension that decodes JSON logs. If empty, the extension creates the JSON log encoding extension itself."
     },
+    "fallback_text_encoder": {
+      "type": "string",
+      "description": "Component ID of the encoding extension that decodes text logs that are not valid AWS text log strings. If empty, those logs keep the current plain-text handling."
+    },
     "track_invocation_id": {
       "type": "boolean",
       "description": "Use the request ID of the last platform.start event for events that do not carry one.",
