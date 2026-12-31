@@ -1,6 +1,6 @@
 module github.com/open-telemetry/opentelemetry-lambda/go/internal/tools
 
-go 1.26.7
+go 1.26.10
 
 tool (
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
