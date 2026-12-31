@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+# Every project that has its own Rakefile.
+PROJECTS = Dir.glob('distros/*/Rakefile', base: __dir__).map { |rakefile| File.dirname(rakefile) }.sort.freeze
+
+desc 'Run the tests of every project'
+task :test do
+  env = { 'BUNDLE_WITH' => 'test' }
+
+  PROJECTS.each do |project|
+    chdir(File.join(__dir__, project)) do
+      sh env, 'bundle', 'install'
+      sh env, 'bundle', 'exec', 'rake', 'test'
+    end
+  end
+end
+
+task default: :test

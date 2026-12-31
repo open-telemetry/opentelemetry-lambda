@@ -40,3 +40,6 @@ jobs:
       - name: Run RuboCop
         working-directory: ruby
         run: bundle exec rubocop
+      - name: Run tests
+        working-directory: ruby
+        run: rake test
