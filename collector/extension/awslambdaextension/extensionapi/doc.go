@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//go:generate go tool -modfile=../../../internal/tools/go.mod mdatagen metadata.yaml
+//go:generate go tool -modfile=../../../../go/internal/tools/go.mod mdatagen metadata.yaml
 
 // Package extensionapi provides a client for the AWS Lambda Extensions API.
 package extensionapi // import "github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension/extensionapi"
