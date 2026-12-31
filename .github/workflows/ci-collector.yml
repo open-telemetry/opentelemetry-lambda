@@ -1,4 +1,3 @@
-
 name: "Continuous Build (Collector)"
 
 on:
@@ -27,7 +26,7 @@ permissions:
 
 jobs:
   review:
-    uses: ./.github/workflows/ci-go.yml
+    uses: $/.github/workflows/ci-go.yml
     with:
       working-directory: collector
       go-version-file: collector/go.mod
