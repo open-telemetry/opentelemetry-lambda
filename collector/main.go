@@ -22,7 +22,6 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/awslambdaextension"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/collector"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
@@ -50,15 +49,15 @@ func main() {
 	logger.Info("Launching OpenTelemetry Lambda extension", zap.String("version", Version))
 
 	ctx := context.Background()
-	accountID, extensionID, enableListener := awslambdaprovider.Register(ctx, logger)
+	cfg := collector.NewConfig(ctx, logger)
 
-	factories, err := lambdacomponents.Components(extensionID)
+	factories, err := lambdacomponents.Components(cfg.ExtensionID)
 	if err != nil {
 		logger.Fatal("Cannot create components", zap.Error(err))
 	}
-	lambdaCollector := collector.NewCollector(logger, factories, Version, awslambdaprovider.NewFactory(accountID))
+	lambdaCollector := collector.NewCollector(logger, factories, Version, cfg)
 
-	ctx, lm := awslambdaextension.NewManager(ctx, logger, lambdaCollector, startTime, extensionID, enableListener)
+	ctx, lm := awslambdaextension.NewManager(ctx, logger, lambdaCollector, startTime, cfg.ExtensionID, cfg.EnableListener)
 
 	// Set the new lifecycle manager as the lifecycle notifier for all other components.
 	awslambdaextension.SetNotifier(lm)

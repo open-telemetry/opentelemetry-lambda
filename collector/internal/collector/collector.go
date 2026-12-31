@@ -33,6 +33,7 @@ import (
 	"go.uber.org/zap/zapcore"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
 )
 
@@ -71,23 +72,43 @@ func getConfig(logger *zap.Logger) string {
 	return defaultVal
 }
 
-func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, providers ...confmap.ProviderFactory) *Collector {
+// Config holds the Collector settings and the Lambda registration they use.
+type Config struct {
+	ExtensionID    string
+	settings       otelcol.ConfigProviderSettings
+	EnableListener bool
+}
+
+// NewConfig registers the Lambda extension before component factories are built.
+func NewConfig(ctx context.Context, logger *zap.Logger) Config {
+	lambda, extensionID, enableListener := awslambdaprovider.NewFactory(ctx, logger)
 	l := logger.Named("NewCollector")
 	cfgSet := otelcol.ConfigProviderSettings{
 		ResolverSettings: confmap.ResolverSettings{
-			URIs:              []string{getConfig(l)},
-			ProviderFactories: []confmap.ProviderFactory{fileprovider.NewFactory(), envprovider.NewFactory(), yamlprovider.NewFactory(), httpsprovider.NewFactory(), httpprovider.NewFactory(), s3provider.NewFactory(), secretsmanagerprovider.NewFactory()},
+			URIs: []string{getConfig(l)},
+			ProviderFactories: []confmap.ProviderFactory{
+				fileprovider.NewFactory(),
+				envprovider.NewFactory(),
+				yamlprovider.NewFactory(),
+				httpsprovider.NewFactory(),
+				httpprovider.NewFactory(),
+				s3provider.NewFactory(),
+				secretsmanagerprovider.NewFactory(),
+				lambda,
+			},
 			ConverterFactories: []confmap.ConverterFactory{
 				disablequeuedretryconverter.NewFactory(),
 			},
 		},
 	}
 
-	cfgSet.ResolverSettings.ProviderFactories = append(cfgSet.ResolverSettings.ProviderFactories, providers...)
+	return Config{ExtensionID: extensionID, EnableListener: enableListener, settings: cfgSet}
+}
 
+func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, cfg Config) *Collector {
 	col := &Collector{
 		factories: factories,
-		cfgProSet: cfgSet,
+		cfgProSet: cfg.settings,
 		logger:    logger,
 		version:   version,
 		coreFunc:  logging.NewCore,

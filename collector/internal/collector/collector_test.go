@@ -15,6 +15,9 @@
 package collector
 
 import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -27,15 +30,13 @@ import (
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
-
-	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 )
 
 func TestCollectorConfigLogLevelSuppressesCollectorInfoLogs(t *testing.T) {
 	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "file:testdata/config-error-level.yaml")
 
 	collectorLogs := &observer.ObservedLogs{}
-	collector := NewCollector(zap.NewNop(), testFactories(t), "test")
+	collector := NewCollector(zap.NewNop(), testFactories(t), "test", testConfig(t))
 	collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 		var collectorObservedCore zapcore.Core
 		collectorObservedCore, collectorLogs = observer.New(levelEnabler)
@@ -60,7 +61,7 @@ func TestExtensionLogLevelDoesNotSuppressCollectorLogs(t *testing.T) {
 
 	extensionObservedCore, extensionLogs := observer.New(zapcore.ErrorLevel)
 	collectorLogs := &observer.ObservedLogs{}
-	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test")
+	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test", testConfig(t))
 	collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 		var collectorObservedCore zapcore.Core
 		collectorObservedCore, collectorLogs = observer.New(levelEnabler)
@@ -83,7 +84,7 @@ func TestCollectorLogLevelDoesNotSuppressExtensionLogs(t *testing.T) {
 	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "file:testdata/config-error-level.yaml")
 
 	extensionObservedCore, extensionLogs := observer.New(zapcore.InfoLevel)
-	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test")
+	collector := NewCollector(zap.New(extensionObservedCore), testFactories(t), "test", testConfig(t))
 	collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 		collectorObservedCore, _ := observer.New(levelEnabler)
 		return collectorObservedCore
@@ -105,9 +106,11 @@ func TestCollectorLogLevelDoesNotSuppressExtensionLogs(t *testing.T) {
 func TestStartReturnsConfigError(t *testing.T) {
 	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "file:testdata/config-invalid.yaml")
 
+	cfg := testConfig(t)
+
 	// Losing the error depends on goroutine timing, so check several times.
 	for range 20 {
-		collector := NewCollector(zap.NewNop(), testFactories(t), "test")
+		collector := NewCollector(zap.NewNop(), testFactories(t), "test", cfg)
 		collector.coreFunc = func(levelEnabler zapcore.LevelEnabler) zapcore.Core {
 			collectorObservedCore, _ := observer.New(levelEnabler)
 			return collectorObservedCore
@@ -131,13 +134,28 @@ func testFactories(t *testing.T) otelcol.Factories {
 	}
 }
 
-func TestCollectorResolvesLambdaAccountID(t *testing.T) {
+func testConfig(t *testing.T) Config {
+	t.Helper()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Lambda-Extension-Identifier", "test-extension")
+		_, _ = w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+	t.Setenv("AWS_LAMBDA_RUNTIME_API", strings.TrimPrefix(server.URL, "http://"))
+	return NewConfig(t.Context(), zap.NewNop())
+}
+
+func TestCollectorLambdaRegistration(t *testing.T) {
+	t.Setenv("AWS_LAMBDA_INITIALIZATION_TYPE", "on-demand")
 	t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "yaml:account: ${awslambda:account_id}")
-	c := NewCollector(zap.NewNop(), testFactories(t), "test", awslambdaprovider.NewFactory("012345678901"))
-	resolver, err := confmap.NewResolver(c.cfgProSet.ResolverSettings)
+	cfg := testConfig(t)
+	require.Equal(t, "test-extension", cfg.ExtensionID)
+	require.True(t, cfg.EnableListener)
+	resolver, err := confmap.NewResolver(cfg.settings.ResolverSettings)
 	require.NoError(t, err)
 	defer func() { assert.NoError(t, resolver.Shutdown(t.Context())) }()
-	cfg, err := resolver.Resolve(t.Context())
-	require.NoError(t, err)
-	require.Equal(t, "012345678901", cfg.Get("account"))
+	// The runtime omitted the account ID. Resolution must reuse that result
+	// even though the registration endpoint is no longer available.
+	_, err = resolver.Resolve(t.Context())
+	require.ErrorContains(t, err, "did not return an account ID")
 }

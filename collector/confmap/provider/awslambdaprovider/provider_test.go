@@ -25,7 +25,7 @@ import (
 func TestAccountIDResolution(t *testing.T) {
 	resolver, err := confmap.NewResolver(confmap.ResolverSettings{
 		URIs:              []string{"yaml:account: ${awslambda:account_id}"},
-		ProviderFactories: []confmap.ProviderFactory{yamlprovider.NewFactory(), NewFactory("012345678901")},
+		ProviderFactories: []confmap.ProviderFactory{yamlprovider.NewFactory(), newFactory("012345678901")},
 	})
 	require.NoError(t, err)
 	for range 2 {

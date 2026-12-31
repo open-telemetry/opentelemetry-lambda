@@ -19,11 +19,17 @@ import (
 	"fmt"
 
 	"go.opentelemetry.io/collector/confmap"
+	"go.uber.org/zap"
 )
 
-// NewFactory reuses the account ID from extension registration. Reloading the
-// Collector configuration must not register another Lambda extension.
-func NewFactory(accountID string) confmap.ProviderFactory {
+// NewFactory registers the extension once at startup. The lifecycle manager
+// needs the extension ID before the Collector resolves its configuration.
+func NewFactory(ctx context.Context, logger *zap.Logger) (confmap.ProviderFactory, string, bool) {
+	accountID, extensionID, enableListener := Register(ctx, logger)
+	return newFactory(accountID), extensionID, enableListener
+}
+
+func newFactory(accountID string) confmap.ProviderFactory {
 	return confmap.NewProviderFactory(func(confmap.ProviderSettings) confmap.Provider {
 		return &provider{accountID: accountID}
 	})

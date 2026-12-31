@@ -56,7 +56,7 @@ func TestExporterSendingQueue(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(typ.String()+"/"+tc.name, func(t *testing.T) {
 				t.Setenv("OPENTELEMETRY_COLLECTOR_CONFIG_URI", "yaml:exporters: {"+id.String()+": "+tc.config+"}")
-				c := NewCollector(zap.NewNop(), factories, "test")
+				c := NewCollector(zap.NewNop(), factories, "test", testConfig(t))
 				provider, err := otelcol.NewConfigProvider(c.cfgProSet)
 				require.NoError(t, err)
 				cfg, err := provider.Get(t.Context(), factories)
