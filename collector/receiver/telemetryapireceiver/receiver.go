@@ -83,6 +83,7 @@ type telemetryAPIReceiver struct {
 	lastEventTime           pcommon.Timestamp
 	mu                      sync.Mutex
 	readFailureMu           sync.Mutex
+	stopOnce                sync.Once
 	metricsConfig           metadata.MetricsConfig
 	logsConfig              metadata.LogsBuilderConfig
 	logRequestBody          bool
@@ -183,7 +184,7 @@ func (r *telemetryAPIReceiver) loadLogsUnmarshaler(ctx context.Context, host com
 }
 
 func (r *telemetryAPIReceiver) Shutdown(ctx context.Context) error {
-	close(r.stopCh)
+	r.stopOnce.Do(func() { close(r.stopCh) })
 	r.wg.Wait()
 
 	var errs []error

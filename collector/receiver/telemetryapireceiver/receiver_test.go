@@ -394,6 +394,39 @@ func TestShutdownFlushesMetrics(t *testing.T) {
 	require.Len(t, c.metricBatches, 1)
 }
 
+func TestShutdownTwice(t *testing.T) {
+	r := newTelemetryAPIReceiver(
+		defaultTestConfig(),
+		receivertest.NewNopSettings(Type),
+	)
+	c := &mockConsumer{}
+	r.registerMetricsConsumer(c)
+
+	req := httptest.NewRequest(http.MethodPost, "http://localhost/", strings.NewReader(`[{"time":"2006-01-02T15:04:04.000Z", "type":"platform.initStart", "record": {"foo":"bar"}}]`))
+	r.httpHandler(httptest.NewRecorder(), req)
+
+	require.NoError(t, r.Shutdown(t.Context()))
+	require.NoError(t, r.Shutdown(t.Context()))
+	require.Len(t, c.metricBatches, 1)
+}
+
+func TestShutdownAfterFailedSubscription(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+	}))
+	defer srv.Close()
+	t.Setenv("AWS_SAM_LOCAL", "true")
+	t.Setenv("AWS_LAMBDA_RUNTIME_API", srv.Listener.Addr().String())
+
+	r := newTelemetryAPIReceiver(
+		defaultTestConfig(),
+		receivertest.NewNopSettings(Type),
+	)
+	require.ErrorContains(t, r.Start(t.Context(), componenttest.NewNopHost()), "500 Internal Server Error")
+	// The collector service shuts down every component after a failed start.
+	require.NoError(t, r.Shutdown(t.Context()))
+}
+
 func TestFlushMetricsNilConsumer(t *testing.T) {
 	r := newTelemetryAPIReceiver(
 		defaultTestConfig(),
