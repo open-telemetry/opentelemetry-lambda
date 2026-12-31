@@ -1,0 +1,200 @@
+
+name: "CI Go"
+
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Directory containing the Go project
+        required: true
+        type: string
+      go_version_file:
+        description: Go module file used to select Go version
+        required: true
+        type: string
+
+  push:
+    paths:
+      - 'go/**'
+      - '.github/workflows/ci-go.yml'
+    branches:
+      - main
+
+  pull_request:
+    paths:
+      - 'go/**'
+      - '.github/workflows/ci-go.yml'
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: ${{ inputs.go_version_file || 'go/functions/sample/go.mod' }}
+          cache-dependency-path: '**/go.sum'
+
+      - name: Install Go tooling
+        run: |
+          GOWORK=off go -C collector/internal/tools install tool
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      # Collector checks
+      - name: Set up collector workspace
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: |
+          go work init
+          go work use -r .
+
+      - name: Check generated files
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: |
+          make gogenerate
+          git diff --exit-code
+
+      - name: Check Go license headers
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: |
+          make addlicense
+          git diff --exit-code
+
+      - name: Check intra-repository replace directives
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: |
+          make crosslink
+          git diff --exit-code
+
+      - name: Check Go imports
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: |
+          make goimports
+          git diff --exit-code
+
+      - name: Check Go import comments
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: |
+          make goporto
+          git diff --exit-code
+
+      - name: Run golangci-lint
+        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        working-directory: collector
+        run: make golint
+
+      # Go sample checks
+      - name: Generate Go code
+        if: ${{ github.event_name != 'workflow_call' }}
+        working-directory: go/functions/sample
+        run: |
+          go generate ./...
+          git diff --exit-code
+
+      - name: Check Go license headers
+        if: ${{ github.event_name != 'workflow_call' }}
+        run: |
+          find go -type f -name '*.go' -print0 |
+            xargs -0 -r -n 1 sh -c '
+              GOWORK=off go -C collector/internal/tools tool addlicense \
+                -c "The OpenTelemetry Authors" -y "" "$1"
+            ' _ 
+          git diff --exit-code
+
+      - name: Check intra-repository replace directives
+        if: ${{ github.event_name != 'workflow_call' }}
+        run: |
+          crosslink --root="$GITHUB_WORKSPACE" --prune
+          git diff --exit-code
+
+      - name: Check Go imports
+        if: ${{ github.event_name != 'workflow_call' }}
+        run: |
+          go -C collector/internal/tools build \
+            -o "$RUNNER_TEMP/goimports" \
+            golang.org/x/tools/cmd/goimports
+
+          git grep --untracked --exclude-standard -zL \
+            '^// Code generated .* DO NOT EDIT\.$' -- 'go/**/*.go' |
+            xargs -0 -r "$RUNNER_TEMP/goimports" \
+              -w -local github.com/open-telemetry/opentelemetry-lambda
+
+          git diff --exit-code
+
+      - name: Check Go import comments
+        if: ${{ github.event_name != 'workflow_call' }}
+        run: |
+          GOWORK=off go -C collector/internal/tools tool porto \
+            -w --include-internal "$GITHUB_WORKSPACE/go"
+          git diff --exit-code
+
+      - name: Run golangci-lint
+        if: ${{ github.event_name != 'workflow_call' }}
+        working-directory: go/functions/sample
+        run: golangci-lint run
+
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: ${{ inputs.go_version_file || 'go/functions/sample/go.mod' }}
+          cache-dependency-path: '**/go.sum'
+
+      - name: Install Go tooling
+        run: |
+          GOWORK=off go -C collector/internal/tools install tool
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Tidy Go modules
+        if: ${{ github.event_name != 'workflow_call' }}
+        working-directory: go/functions/sample
+        run: |
+          go mod tidy
+          git diff --exit-code
+
+      - name: Run Go tests
+        if: ${{ github.event_name != 'workflow_call' }}
+        working-directory: go/functions/sample
+        run: go test -race -timeout 120s ./...
+
+      - name: Tidy collector modules
+        if: ${{ github.event_name == 'workflow_call' }}
+        working-directory: collector
+        run: make gotidy
+
+      - name: Run collector tests
+        if: ${{ github.event_name == 'workflow_call' }}
+        working-directory: collector
+        run: make gotest
+
+      - name: Check collector vulnerabilities
+        if: ${{ github.event_name == 'workflow_call' }}
+        working-directory: collector
+        run: make govulncheck

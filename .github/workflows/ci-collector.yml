@@ -1,3 +1,4 @@
+
 name: "Continuous Build (Collector)"
 
 on:
@@ -5,14 +6,15 @@ on:
     paths:
       - 'collector/**'
       - '.github/workflows/ci-collector.yml'
+      - '.github/workflows/ci-go.yml'
     branches:
       - main
   pull_request:
-    # Label changes re-run the workflow so that breaking-changes takes effect without a new push.
     types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - 'collector/**'
       - '.github/workflows/ci-collector.yml'
+      - '.github/workflows/ci-go.yml'
     branches:
       - main
 
@@ -25,116 +27,70 @@ permissions:
 
 jobs:
   review:
+    uses: ./.github/workflows/ci-go.yml
+    with:
+      working-directory: collector
+      go-version-file: collector/go.mod
+
+  api:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: collector/go.mod
-          cache-dependency-path: collector/internal/tools/go.sum
-      - name: Setup workspace
-        working-directory: collector
-        run: |
-          go work init
-          go work use -r .
-      - name: Check generated files
-        run: |
-          make gogenerate
-          git diff --exit-code
-        working-directory: collector
-      - name: Check Go license headers
-        working-directory: collector
-        run: |
-          make addlicense
-          git diff --exit-code
-      - name: Check intra-repository replace directives
-        run: |
-          make crosslink
-          git diff --exit-code
-        working-directory: collector
-      - name: Check Go imports
-        working-directory: collector
-        run: |
-          make goimports
-          git diff --exit-code
-      - name: Check Go import comments
-        working-directory: collector
-        run: |
-          make goporto
-          git diff --exit-code
-      - name: Check converter API compatibility
-        # The breaking-changes label marks an approved API break.
+
+      - name: Check API differences
         if: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'breaking-changes') }}
         working-directory: collector
-        # The first parent of the PR merge commit is the base being tested.
         run: make apidiff APIDIFF_BASE=HEAD^1
+
       - name: Check component API
         working-directory: collector
         run: make checkapi
-      - name: Run golangci-lint
-        working-directory: collector
-        run: |
-          make golint
-          git diff --exit-code
-  test:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: collector/go.mod
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: |
-            ${{ runner.os }}-go-
-      - name: Tidy
-        run: make gotidy
-        working-directory: collector
-      - name: Run tests
-        run: make gotest
-        working-directory: collector
-      - name: Check for known vulnerabilities
-        run: make govulncheck
-        working-directory: collector
+
   build:
     runs-on: ubuntu-26.04
-    needs: [test]
+    needs: [review, api]
     strategy:
       matrix:
-        architecture: [ amd64, arm64 ]
+        architecture: [amd64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: collector/go.mod
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/go/pkg/mod
           key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
           restore-keys: |
             ${{ runner.os }}-go-
+
       - name: Build Collector Executable for ${{ matrix.architecture }} architecture
         run: GOARCH=${{ matrix.architecture }} make package
         working-directory: collector
+
       - name: Get Lambda Layer amd64 architecture value
         if: ${{ matrix.architecture == 'amd64' }}
         run: echo LAMBDA_LAYER_ARCHITECTURE=x86 | tee --append $GITHUB_ENV
+
       - name: Get Lambda Layer arm64 architecture value
         if: ${{ matrix.architecture == 'arm64' }}
         run: echo LAMBDA_LAYER_ARCHITECTURE=ARM | tee --append $GITHUB_ENV
+
       - name: Confirm architecture of built collector
         working-directory: collector/build/extensions
-        run: |
-          grep "${LAMBDA_LAYER_ARCHITECTURE}" <<< "$(file collector)"
+        run: grep "${LAMBDA_LAYER_ARCHITECTURE}" <<< "$(file collector)"
+
       - name: Output artifact size to job summary
         working-directory: collector/build
         run: |
