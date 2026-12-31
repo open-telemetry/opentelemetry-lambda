@@ -46,7 +46,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version-file: ${{ inputs.go-versio-file || 'go/functions/sample/go.mod' }}
+          go-version-file: ${{ inputs.go-version-file || 'go/functions/sample/go.mod' }}
           cache-dependency-path: '**/go.sum'
 
       - name: Install Go tooling
