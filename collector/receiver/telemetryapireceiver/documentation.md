@@ -18,7 +18,7 @@ Number of invocation cold starts.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Monotonic | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | --------- | ------------------- |
-| {coldstart} | Sum | Int | Cumulative | true | Development | [faas.coldstarts](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faascoldstarts) |
+| {coldstart} | Sum | Int | Cumulative | true | Development | [faas.coldstarts](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faascoldstarts) |
 
 ### faas.errors
 
@@ -26,7 +26,7 @@ Number of invocation errors.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Monotonic | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | --------- | ------------------- |
-| {error} | Sum | Int | Cumulative | true | Development | [faas.errors](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faaserrors) |
+| {error} | Sum | Int | Cumulative | true | Development | [faas.errors](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faaserrors) |
 
 ### faas.init_duration
 
@@ -34,7 +34,7 @@ Measures the duration of the function's initialization, such as a cold start.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | ------------------- |
-| s | Histogram | Double | Cumulative | Development | [faas.init_duration](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faasinit_duration) |
+| s | Histogram | Double | Cumulative | Development | [faas.init_duration](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faasinit_duration) |
 
 ### faas.invocations
 
@@ -42,7 +42,7 @@ Number of successful invocations.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Monotonic | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | --------- | ------------------- |
-| {invocation} | Sum | Int | Cumulative | true | Development | [faas.invocations](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faasinvocations) |
+| {invocation} | Sum | Int | Cumulative | true | Development | [faas.invocations](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faasinvocations) |
 
 ### faas.invoke_duration
 
@@ -50,7 +50,7 @@ Measures the duration of the function's logic execution.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | ------------------- |
-| s | Histogram | Double | Cumulative | Development | [faas.invoke_duration](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faasinvoke_duration) |
+| s | Histogram | Double | Cumulative | Development | [faas.invoke_duration](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faasinvoke_duration) |
 
 ### faas.mem_usage
 
@@ -58,7 +58,7 @@ Distribution of maximum memory usage per invocation.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | ------------------- |
-| By | Histogram | Double | Cumulative | Development | [faas.mem_usage](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faasmem_usage) |
+| By | Histogram | Double | Cumulative | Development | [faas.mem_usage](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faasmem_usage) |
 
 ### faas.timeouts
 
@@ -66,7 +66,7 @@ Number of invocation timeouts.
 
 | Unit | Metric Type | Value Type | Aggregation Temporality | Monotonic | Stability | Semantic Convention |
 | ---- | ----------- | ---------- | ----------------------- | --------- | --------- | ------------------- |
-| {timeout} | Sum | Int | Cumulative | true | Development | [faas.timeouts](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/faas/faas-metrics.md#metric-faastimeouts) |
+| {timeout} | Sum | Int | Cumulative | true | Development | [faas.timeouts](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/faas/faas-metrics.md#metric-faastimeouts) |
 
 ## Default Events
 
@@ -78,6 +78,34 @@ events:
     enabled: false
 ```
 
+### aws.lambda.extension.update
+
+A log record emitted when the state of an AWS Lambda extension changes. The scope attribute aws.lambda.extension.name holds the name of the extension, for example my-telemetry-extension.
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| aws.lambda.extension.state | State of the extension, or of its Telemetry API subscription, for example Ready or Subscribed. | Any Str | - |
+| faas.invocation_id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#deprecated-function-as-a-service-attributes) |
+| faas.invocation.id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation.id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| type | AWS Lambda Telemetry API event type, for example platform.initStart. Deprecated, it maps to the combination of the event name, faas.invocation.stage.name, and faas.invocation.stage.result. | Any Str | - |
+
+### aws.lambda.logs.dropped
+
+A log record emitted when AWS Lambda drops log entries.
+
+#### Attributes
+
+| Name | Description | Values | Semantic Convention |
+| ---- | ----------- | ------ | ------------------- |
+| aws.lambda.logs.bytes | Size of the log entries in bytes, for example 12345. | Any Int | - |
+| aws.lambda.logs.drop_reason | Reason why AWS Lambda dropped the log entries, for example "Some logs were dropped because the downstream consumer is slower than the logs production rate". | Any Str | - |
+| aws.lambda.logs.records | Number of log entries, for example 123. | Any Int | - |
+| faas.invocation_id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#deprecated-function-as-a-service-attributes) |
+| faas.invocation.id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation.id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| type | AWS Lambda Telemetry API event type, for example platform.initStart. Deprecated, it maps to the combination of the event name, faas.invocation.stage.name, and faas.invocation.stage.result. | Any Str | - |
+
 ### faas.invocation.update
 
 A log record emitted for an AWS Lambda Telemetry API event.
@@ -86,8 +114,15 @@ A log record emitted for an AWS Lambda Telemetry API event.
 
 | Name | Description | Values | Semantic Convention |
 | ---- | ----------- | ------ | ------------------- |
-| faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
-| type | AWS Lambda Telemetry API event type. | Any Str | - |
+| aws.lambda.initialization.phase | Phase in which the initialization ran. | Str: ``init``, ``invoke``, ``snap-start`` | - |
+| error.type | Type of the error that ended the stage. | Any Str | [error.type](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/error.md#error-type) |
+| faas.invocation.network.io.data | Number of bytes that the invocation produced, for example 16. | Any Int | - |
+| faas.invocation.stage.duration | Duration of the stage in seconds, for example 0.14. | Any Double | - |
+| faas.invocation.stage.name | Stage of the invocation, which is init, restore, or execution. | Any Str | - |
+| faas.invocation.stage.result | Result of the stage. Only included when the stage is done. | Str: ``success``, ``failure``, ``error``, ``timeout`` | - |
+| faas.invocation_id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#deprecated-function-as-a-service-attributes) |
+| faas.invocation.id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation.id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| type | AWS Lambda Telemetry API event type, for example platform.initStart. Deprecated, it maps to the combination of the event name, faas.invocation.stage.name, and faas.invocation.stage.result. | Any Str | - |
 
 ## Optional Events
 
@@ -107,5 +142,22 @@ A log record emitted for an AWS Lambda invocation summary.
 
 | Name | Description | Values | Semantic Convention |
 | ---- | ----------- | ------ | ------------------- |
-| faas.invocation_id | Invocation ID of the current function invocation. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.40.0/docs/registry/attributes/faas.md#faas-invocation-id) |
-| type | AWS Lambda Telemetry API event type. | Any Str | - |
+| aws.lambda.initialization.phase | Phase in which the initialization ran. | Str: ``init``, ``invoke``, ``snap-start`` | - |
+| error.type | Type of the error that ended the stage. | Any Str | [error.type](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/error.md#error-type) |
+| faas.invocation.billed_duration | Billed duration of the invocation in seconds, for example 0.694. | Any Double | - |
+| faas.invocation.duration | Duration of the invocation in seconds, for example 0.69392. | Any Double | - |
+| faas.invocation.memory.limit | Memory available to the invocation in bytes, for example 134217728. | Any Int | - |
+| faas.invocation.memory.max_usage | Maximum memory that the invocation used in bytes, for example 88080384. | Any Int | - |
+| faas.invocation.stage.duration | Duration of the stage in seconds, for example 0.14. | Any Double | - |
+| faas.invocation.stage.name | Stage of the invocation, which is init, restore, or execution. | Any Str | - |
+| faas.invocation.stage.result | Result of the stage. Only included when the stage is done. | Str: ``success``, ``failure``, ``error``, ``timeout`` | - |
+| faas.invocation_id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation_id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#deprecated-function-as-a-service-attributes) |
+| faas.invocation.id | Invocation ID of the current function invocation, for example 6d68ca91-49c9-448d-89b8-7ca3e6dc66aa. | Any Str | [faas.invocation.id](https://github.com/open-telemetry/semantic-conventions/blob/v1.45.0/docs/registry/attributes/faas.md#faas-invocation-id) |
+| type | AWS Lambda Telemetry API event type, for example platform.initStart. Deprecated, it maps to the combination of the event name, faas.invocation.stage.name, and faas.invocation.stage.result. | Any Str | - |
+
+## Resource Attributes
+
+| Name | Description | Values | Enabled | Semantic Convention | Stability |
+| ---- | ----------- | ------ | ------- | ------------------- | --------- |
+| aws.lambda.initialization.type | How AWS Lambda initialized the environment. | Str: ``on-demand``, ``provisioned-concurrency`` | true | - | - |
+| aws.lambda.runtime.version | Version of the AWS Lambda runtime, for example nodejs-14.v3. | Any Str | true | - | - |

@@ -1189,6 +1189,10 @@ func TestCreateLogs(t *testing.T) {
 					switch expected.logType {
 					case platformInitReport, platformReport, platformRestoreReport:
 						expectedEventName = "faas.invocation.summary"
+					case platformExtension, platformTelemetrySubscription:
+						expectedEventName = "aws.lambda.extension.update"
+					case platformLogsDropped:
+						expectedEventName = "aws.lambda.logs.dropped"
 					}
 				}
 				require.Equal(t, expectedEventName, logRecord.EventName())

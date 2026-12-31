@@ -16,9 +16,18 @@ all_set:
     faas.timeouts:
       enabled: true
   events:
+    aws.lambda.extension.update:
+      enabled: true
+    aws.lambda.logs.dropped:
+      enabled: true
     faas.invocation.summary:
       enabled: true
     faas.invocation.update:
+      enabled: true
+  resource_attributes:
+    aws.lambda.initialization.type:
+      enabled: true
+    aws.lambda.runtime.version:
       enabled: true
 none_set:
   metrics:
@@ -37,7 +46,44 @@ none_set:
     faas.timeouts:
       enabled: false
   events:
+    aws.lambda.extension.update:
+      enabled: false
+    aws.lambda.logs.dropped:
+      enabled: false
     faas.invocation.summary:
       enabled: false
     faas.invocation.update:
       enabled: false
+  resource_attributes:
+    aws.lambda.initialization.type:
+      enabled: false
+    aws.lambda.runtime.version:
+      enabled: false
+filter_set_include:
+  resource_attributes:
+    aws.lambda.initialization.type:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+      events_include:
+        - regexp: ".*"
+    aws.lambda.runtime.version:
+      enabled: true
+      metrics_include:
+        - regexp: ".*"
+      events_include:
+        - regexp: ".*"
+filter_set_exclude:
+  resource_attributes:
+    aws.lambda.initialization.type:
+      enabled: true
+      metrics_exclude:
+        - strict: "on-demand"
+      events_exclude:
+        - strict: "on-demand"
+    aws.lambda.runtime.version:
+      enabled: true
+      metrics_exclude:
+        - strict: "aws.lambda.runtime.version-val"
+      events_exclude:
+        - strict: "aws.lambda.runtime.version-val"

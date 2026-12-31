@@ -12,6 +12,7 @@ require (
 	go.opentelemetry.io/collector/extension v1.73.0
 	go.opentelemetry.io/collector/extension/extensioncapabilities v0.167.0
 	go.opentelemetry.io/collector/extension/extensiontest v0.167.0
+	go.opentelemetry.io/collector/featuregate v1.73.0
 	go.opentelemetry.io/collector/pdata v1.73.0
 	go.opentelemetry.io/otel v1.48.0
 	go.uber.org/goleak v1.3.0
@@ -39,7 +40,6 @@ require (
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/collector/client v1.73.0 // indirect
 	go.opentelemetry.io/collector/component/componentstatus v0.167.0 // indirect
-	go.opentelemetry.io/collector/featuregate v1.73.0 // indirect
 	go.opentelemetry.io/collector/internal/componentalias v0.167.0 // indirect
 	go.opentelemetry.io/collector/pdata/pprofile v0.167.0 // indirect
 	go.opentelemetry.io/collector/pipeline v1.73.0 // indirect

@@ -34,6 +34,8 @@ import (
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.uber.org/multierr"
 	"go.uber.org/zap"
+
+	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension/internal/metadata"
 )
 
 const (
@@ -68,14 +70,20 @@ type encodingExtension struct {
 	cfg                     *Config
 	logger                  *zap.Logger
 	fallbackJSONEncoder     plog.Unmarshaler
+	resourceAttributes      pcommon.Map
 	currentFaasInvocationID string
 	mu                      sync.Mutex
+	emitSemconvFields       bool
+	skipNonSemconvFields    bool
 }
 
 func newExtension(ctx context.Context, cfg *Config, settings extension.Settings) (*encodingExtension, error) {
 	e := &encodingExtension{
-		cfg:    cfg,
-		logger: settings.Logger,
+		cfg:                  cfg,
+		logger:               settings.Logger,
+		resourceAttributes:   pcommon.NewMap(),
+		emitSemconvFields:    metadata.ExtensionAwsLambdaLogsEncodingEmitFieldsUsingSemconvFeatureGate.IsEnabled(),
+		skipNonSemconvFields: metadata.ExtensionAwsLambdaLogsEncodingSkipNonSemconvFieldsFeatureGate.IsEnabled(),
 	}
 	if cfg.FallbackJSONEncoder != (component.ID{}) {
 		return e, nil
@@ -170,7 +178,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		var levelSet, timestampSet bool
 		logRecord := plog.NewLogRecord()
 		logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
-		if el.Type != "" {
+		if el.Type != "" && !e.skipNonSemconvFields {
 			logRecord.Attributes().PutStr("type", el.Type)
 		}
 		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
@@ -195,6 +203,10 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			switch el.Type {
 			case platformInitReport, platformReport, platformRestoreReport:
 				eventName = "faas.invocation.summary"
+			case platformExtension, platformTelemetrySubscription:
+				eventName = "aws.lambda.extension.update"
+			case platformLogsDropped:
+				eventName = "aws.lambda.logs.dropped"
 			}
 			logRecord.SetEventName(eventName)
 
@@ -207,6 +219,10 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			message := createPlatformMessage(requestID, el.Type, record)
 			if message != "" {
 				logRecord.Body().SetStr(message)
+			}
+			if e.emitSemconvFields {
+				putResourceAttributes(e.resourceAttributes, record)
+				putPlatformAttributes(logRecord.Attributes(), el.Type, record)
 			}
 		} else if jsonLog, ok := getJSONLog(el); ok {
 			if isRecord {
@@ -235,13 +251,21 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 
 		if requestID != "" {
 			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
+			if e.emitSemconvFields {
+				logRecord.Attributes().PutStr(attributeInvocationID, requestID)
+			}
 		}
 
-		logRecord.MoveTo(scopeLog.LogRecords().AppendEmpty())
+		target := scopeLog
+		if name, _ := record["name"].(string); name != "" && e.emitSemconvFields && logRecord.EventName() == "aws.lambda.extension.update" {
+			target = extensionScopeLogs(resourceLog, name)
+		}
+		logRecord.MoveTo(target.LogRecords().AppendEmpty())
 		if el.Type == platformRuntimeDone {
 			e.updateCurrentRequestID("")
 		}
 	}
+	e.resourceAttributes.CopyTo(resourceLog.Resource().Attributes())
 	return log, errs
 }
 

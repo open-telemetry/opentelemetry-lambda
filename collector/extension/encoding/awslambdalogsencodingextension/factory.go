@@ -25,7 +25,10 @@ import (
 	"github.com/open-telemetry/opentelemetry-lambda/collector/extension/encoding/awslambdalogsencodingextension/internal/metadata"
 )
 
-var errConfigNotAWSLambdaLogsEncoding = errors.New("config was not an AWS Lambda logs encoding extension config")
+var (
+	errConfigNotAWSLambdaLogsEncoding = errors.New("config was not an AWS Lambda logs encoding extension config")
+	errSkipRequiresEmit               = errors.New("extension.aws_lambda_logs_encoding.skipNonSemconvFields requires extension.aws_lambda_logs_encoding.emitFieldsUsingSemconv to be enabled")
+)
 
 // NewFactory creates a factory for the AWS Lambda logs encoding extension.
 func NewFactory() extension.Factory {
@@ -44,6 +47,10 @@ func createExtension(ctx context.Context, settings extension.Settings, cfg compo
 	}
 	if c.FallbackJSONEncoder == settings.ID {
 		return nil, fmt.Errorf("fallback_json_encoder cannot be the extension itself: %q", settings.ID)
+	}
+	if metadata.ExtensionAwsLambdaLogsEncodingSkipNonSemconvFieldsFeatureGate.IsEnabled() &&
+		!metadata.ExtensionAwsLambdaLogsEncodingEmitFieldsUsingSemconvFeatureGate.IsEnabled() {
+		return nil, errSkipRequiresEmit
 	}
 	return newExtension(ctx, c, settings)
 }
