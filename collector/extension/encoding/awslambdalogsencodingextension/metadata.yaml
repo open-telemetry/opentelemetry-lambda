@@ -17,10 +17,10 @@ status:
 config:
   type: object
   properties:
-    fallback_json_encoder:
+    fallback_object_encoder:
       description: Component ID of the encoding extension that decodes JSON logs. If empty, the extension creates the JSON log encoding extension itself.
       type: component_id
-    fallback_text_encoder:
+    fallback_string_encoder:
       description: Component ID of the encoding extension that decodes text logs that are not valid AWS text log strings. If empty, those logs keep the current plain-text handling.
       type: component_id
     track_invocation_id:
