@@ -46,7 +46,7 @@ func lambdaHandler(ctx context.Context) func(ctx context.Context) (interface{}, 
 	otelaws.AppendMiddlewares(&cfg.APIOptions)
 	// Create an instrumented S3 client from the config.
 	s3Client := s3.NewFromConfig(cfg)
-	
+
 	// Create an instrumented HTTP client.
 	httpClient := &http.Client{
 		Transport: otelhttp.NewTransport(
@@ -114,5 +114,5 @@ func main() {
 	otel.SetTracerProvider(tp)
 	otel.SetTextMapPropagator(xray.Propagator{})
 
-	lambda.Start(otellambda.InstrumentHandler(lambdaHandler(ctx), xrayconfig.WithRecommendedOptions(tp)... ))
+	lambda.Start(otellambda.InstrumentHandler(lambdaHandler(ctx), xrayconfig.WithRecommendedOptions(tp)...))
 }
