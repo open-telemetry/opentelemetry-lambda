@@ -46,7 +46,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         with:
-          go-version-file: ${{ inputs.go_version_file || 'go/functions/sample/go.mod' }}
+          go-version-file: ${{ inputs.go-versio-file || 'go/functions/sample/go.mod' }}
           cache-dependency-path: '**/go.sum'
 
       - name: Install Go tooling
@@ -56,49 +56,49 @@ jobs:
 
       # Collector checks
       - name: Set up collector workspace
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: |
           go work init
           go work use -r .
 
       - name: Check generated files
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: |
           make gogenerate
           git diff --exit-code
 
       - name: Check Go license headers
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: |
           make addlicense
           git diff --exit-code
 
       - name: Check intra-repository replace directives
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: |
           make crosslink
           git diff --exit-code
 
       - name: Check Go imports
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: |
           make goimports
           git diff --exit-code
 
       - name: Check Go import comments
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: |
           make goporto
           git diff --exit-code
 
       - name: Run golangci-lint
-        if: ${{ github.event_name == 'workflow_call' && inputs.working_directory == 'collector' }}
+        if: ${{ github.event_name == 'workflow_call' && inputs.working-directory == 'collector' }}
         working-directory: collector
         run: make golint
 
