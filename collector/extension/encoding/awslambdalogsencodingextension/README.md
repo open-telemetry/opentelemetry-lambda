@@ -60,7 +60,7 @@ The `message` is always a string, even when it contains JSON. The body has no `r
 
 ### Fallback JSON encoder
 
-Set `fallback_json_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. Only the body of the decoded log is used. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.
+Set `fallback_json_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. The decoded log record is kept, then the event type, invocation ID, and time are added. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.
 
 ```yaml
 extensions:
@@ -81,7 +81,7 @@ service:
 
 ### Fallback text encoder
 
-Text logs that are not converted to the AWS JSON format, for example a line written directly to stdout, are decoded with the encoding extension set in `fallback_text_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. Only the body of the decoded log is used. The event type, invocation ID, and Telemetry API timestamp stay on the record.
+Text logs that are not converted to the AWS JSON format, for example a line written directly to stdout, are decoded with the encoding extension set in `fallback_text_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. The decoded log record is kept, then the event type, invocation ID, and Telemetry API timestamp are added.
 
 AWS text logs, JSON logs, and platform events never use the fallback text encoder. When `fallback_text_encoder` is unset, remaining string records keep the current plain-text handling.
 

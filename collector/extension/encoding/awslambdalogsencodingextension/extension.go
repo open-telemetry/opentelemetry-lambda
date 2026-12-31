@@ -183,83 +183,87 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()
 	scopeLog := resourceLog.ScopeLogs().AppendEmpty()
+	observed := pcommon.NewTimestampFromTime(time.Now())
 	var errs error
 	for _, el := range slice {
 		e.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
-		var level, timestamp string
-		var levelSet, timestampSet bool
-		logRecord := plog.NewLogRecord()
-		logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
-		if el.Type != "" {
-			logRecord.Attributes().PutStr("type", el.Type)
-		}
-		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
-			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
-		} else if el.Type != "" {
-			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
+
+		eventTime, timeErr := time.Parse(time.RFC3339, el.Time)
+		if timeErr != nil && el.Type != "" {
+			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", timeErr))
 			continue
 		}
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 		record, isRecord := el.Record.(map[string]any)
+		original := ""
 		if line, ok := el.Record.(string); ok && !strings.HasPrefix(el.Type, platformPrefix) {
 			if textRecord, ok := parseTextLog(line); ok {
-				// The body no longer has the original line, so keep it as an attribute.
-				logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), line)
+				original = line
 				el.Record, record, isRecord = textRecord, textRecord, true
 			}
 		}
 		requestID := cmp.Or(e.getRecordRequestID(record), e.getCurrentRequestID())
-		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
-			eventName := "faas.invocation.update"
-			switch el.Type {
-			case platformInitReport, platformReport, platformRestoreReport:
-				eventName = "faas.invocation.summary"
-			}
-			logRecord.SetEventName(eventName)
 
+		var logRecord plog.LogRecord
+		var err error
+		var level, timestamp string
+		var levelSet, timestampSet bool
+		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 			// set the current invocation id to this request id.
 			if requestID != "" && el.Type == platformStart {
 				e.updateCurrentRequestID(requestID)
 			}
-
-			message := createPlatformMessage(requestID, el.Type, record)
-			if message != "" {
-				logRecord.Body().SetStr(message)
-			}
+			logRecord = decodePlatformLog(el.Type, requestID, record)
 		} else if jsonLog, ok := getJSONLog(el); ok {
 			if isRecord {
 				timestamp, timestampSet = record["timestamp"].(string)
 				level, levelSet = record["level"].(string)
 			}
-
-			if err := e.decodeJSONLog(jsonLog, logRecord.Body()); err != nil {
+			logRecord, err = e.decodeJSONLog(jsonLog)
+			if err != nil {
 				errs = multierr.Append(errs, err)
 				continue
 			}
 		} else if line, ok := el.Record.(string); ok {
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 			if e.fallbackTextEncoder != nil {
-				if err := e.decodeTextLog(line, logRecord.Body()); err != nil {
+				logRecord, err = e.decodeTextLog(line)
+				if err != nil {
 					errs = multierr.Append(errs, err)
 					continue
 				}
 			} else {
+				logRecord = plog.NewLogRecord()
 				logRecord.Body().SetStr(line)
 			}
+		} else {
+			logRecord = plog.NewLogRecord()
 		}
 
+		logRecord.SetObservedTimestamp(observed)
+		if el.Type != "" {
+			logRecord.Attributes().PutStr("type", el.Type)
+		}
+		if original != "" {
+			// The body no longer has the original line, so keep it as an attribute.
+			logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), original)
+		}
+		timestampSetFromRecord := false
 		if timestampSet {
-			if t, err := time.Parse(time.RFC3339, timestamp); err == nil {
+			if t, parseErr := time.Parse(time.RFC3339, timestamp); parseErr == nil {
 				logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
+				timestampSetFromRecord = true
 			}
+		}
+		if !timestampSetFromRecord && timeErr == nil {
+			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(eventTime))
 		}
 		if levelSet {
 			logRecord.SetSeverityNumber(severityTextToNumber(strings.ToUpper(level)))
 			logRecord.SetSeverityText(logRecord.SeverityNumber().String())
 		}
-
 		if requestID != "" {
 			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
 		}
@@ -270,6 +274,20 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		}
 	}
 	return log, errs
+}
+
+func decodePlatformLog(eventType, requestID string, record map[string]any) plog.LogRecord {
+	logRecord := plog.NewLogRecord()
+	eventName := "faas.invocation.update"
+	switch eventType {
+	case platformInitReport, platformReport, platformRestoreReport:
+		eventName = "faas.invocation.summary"
+	}
+	logRecord.SetEventName(eventName)
+	if message := createPlatformMessage(requestID, eventType, record); message != "" {
+		logRecord.Body().SetStr(message)
+	}
+	return logRecord
 }
 
 // parseTextLog builds the record that Lambda sends in the JSON log format from a text log.
@@ -303,42 +321,48 @@ func getJSONLog(el event) ([]byte, bool) {
 	}
 }
 
-func (e *encodingExtension) decodeJSONLog(jsonLog []byte, body pcommon.Value) error {
-	if err := decodeLogsBody(e.fallbackJSONEncoder, jsonLog, body); err != nil {
-		return fmt.Errorf("failed to decode JSON log: %w", err)
+func (e *encodingExtension) decodeJSONLog(jsonLog []byte) (plog.LogRecord, error) {
+	logRecord, err := decodeLogRecord(e.fallbackJSONEncoder, jsonLog)
+	if err != nil {
+		return plog.LogRecord{}, fmt.Errorf("failed to decode JSON log: %w", err)
 	}
-	return nil
+	return logRecord, nil
 }
 
-func (e *encodingExtension) decodeTextLog(line string, body pcommon.Value) error {
-	if err := decodeLogsBody(e.fallbackTextEncoder, []byte(line), body); err != nil {
-		return fmt.Errorf("failed to decode text log: %w", err)
+func (e *encodingExtension) decodeTextLog(line string) (plog.LogRecord, error) {
+	logRecord, err := decodeLogRecord(e.fallbackTextEncoder, []byte(line))
+	if err != nil {
+		return plog.LogRecord{}, fmt.Errorf("failed to decode text log: %w", err)
 	}
-	return nil
+	return logRecord, nil
 }
 
-func decodeLogsBody(encoder plog.Unmarshaler, buf []byte, body pcommon.Value) error {
+func decodeLogRecord(encoder plog.Unmarshaler, buf []byte) (plog.LogRecord, error) {
 	logs, err := encoder.UnmarshalLogs(buf)
 	if err != nil {
-		return err
+		return plog.LogRecord{}, err
 	}
-	copyDecodedLogBodies(logs, body)
-	return nil
-}
 
-func copyDecodedLogBodies(logs plog.Logs, body pcommon.Value) {
-	bodies := pcommon.NewSlice()
+	var decoded []plog.LogRecord
 	for _, resourceLogs := range logs.ResourceLogs().All() {
 		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
 			for _, logRecord := range scopeLogs.LogRecords().All() {
-				logRecord.Body().MoveTo(bodies.AppendEmpty())
+				decoded = append(decoded, logRecord)
 			}
 		}
 	}
-	if bodies.Len() == 1 {
-		bodies.At(0).MoveTo(body)
-	} else if bodies.Len() > 1 {
-		bodies.MoveAndAppendTo(body.SetEmptySlice())
+	switch len(decoded) {
+	case 0:
+		return plog.NewLogRecord(), nil
+	case 1:
+		return decoded[0], nil
+	default:
+		logRecord := plog.NewLogRecord()
+		bodies := logRecord.Body().SetEmptySlice()
+		for _, record := range decoded {
+			record.Body().CopyTo(bodies.AppendEmpty())
+		}
+		return logRecord, nil
 	}
 }
 
