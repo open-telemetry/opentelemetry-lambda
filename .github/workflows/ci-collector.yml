@@ -29,7 +29,6 @@ jobs:
     uses: $/.github/workflows/ci-go.yml
     with:
       working-directory: collector
-      go-version-file: collector/go.mod
 
   api:
     runs-on: ubuntu-26.04

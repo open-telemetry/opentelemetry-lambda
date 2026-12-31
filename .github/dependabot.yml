@@ -8,7 +8,7 @@ updates:
       - "/collector/confmap/converter/disablequeuedretryconverter"
       - "/collector/extension/awslambdaextension"
       - "/collector/extension/encoding/awslambdalogsencodingextension"
-      - "/collector/internal/tools"
+      - "/go/internal/tools"
       - "/collector/lambdacomponents"
       - "/collector/processor/coldstartprocessor"
       - "/collector/processor/decoupleprocessor"

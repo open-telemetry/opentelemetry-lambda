@@ -1,4 +1,4 @@
-module github.com/open-telemetry/opentelemetry-lambda/collector/internal/tools
+module github.com/open-telemetry/opentelemetry-lambda/go/internal/tools
 
 go 1.26.7
 
