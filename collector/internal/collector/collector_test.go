@@ -15,7 +15,6 @@
 package collector
 
 import (
-	"context"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -137,7 +136,7 @@ func TestCollectorResolvesLambdaAccountID(t *testing.T) {
 	c := NewCollector(zap.NewNop(), testFactories(t), "test", awslambdaprovider.NewFactory("012345678901"))
 	resolver, err := confmap.NewResolver(c.cfgProSet.ResolverSettings)
 	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, resolver.Shutdown(context.Background())) })
+	defer func() { assert.NoError(t, resolver.Shutdown(t.Context())) }()
 	cfg, err := resolver.Resolve(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, "012345678901", cfg.Get("account"))

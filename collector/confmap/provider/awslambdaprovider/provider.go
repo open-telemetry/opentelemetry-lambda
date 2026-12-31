@@ -38,7 +38,7 @@ func (p *provider) Retrieve(_ context.Context, uri string, _ confmap.WatcherFunc
 		return nil, fmt.Errorf("unsupported awslambda URI %q", uri)
 	}
 	if p.accountID == "" {
-		return nil, fmt.Errorf("Lambda extension registration did not return an account ID")
+		return nil, fmt.Errorf("extension registration did not return an account ID")
 	}
 	return confmap.NewRetrieved(p.accountID)
 }
