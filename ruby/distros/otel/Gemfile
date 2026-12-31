@@ -2,6 +2,8 @@
 
 source 'https://rubygems.org'
 
+eval_gemfile '../../Gemfile'
+
 gem 'opentelemetry-exporter-otlp', '~> 0.37.0'
 gem 'opentelemetry-instrumentation-all', '~> 0.103.0'
 gem 'opentelemetry-resource-detector-aws', '~> 0.7.0'

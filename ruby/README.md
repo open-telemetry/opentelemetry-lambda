@@ -19,6 +19,17 @@ Scripts and files used to build AWS Lambda Layers for running OpenTelemetry on A
 
 Layer is stored in `distros/otel/build` folder
 
+**Running the tests**
+
+From the `ruby` directory, install the shared development gems and run the tests of every project:
+
+```bash
+bundle install
+bundle exec rake test
+```
+
+Every directory in `distros` that has a `Rakefile` is included.
+
 **Default GEM_PATH**
 
 The [default GEM_PATH](https://docs.aws.amazon.com/lambda/latest/dg/ruby-package.html#ruby-package-dependencies-layers) for aws lambda ruby is `/opt/ruby/gems/<ruby_vesion>` after lambda function loads this layer.
