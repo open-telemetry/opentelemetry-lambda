@@ -19,11 +19,11 @@ The [Telemetry API receiver](../../../receiver/telemetryapireceiver/README.md) c
 
 ## Configuration
 
-| Field                   | Default | Description                                                                                                                              |
-|-------------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------|
-| `fallback_json_encoder` |         | Component ID of the encoding extension that decodes JSON logs. If not set, the extension creates the JSON log encoding extension itself. |
-| `fallback_text_encoder` |         | Component ID of the encoding extension that decodes text logs that are not valid AWS text log strings. If empty, those logs keep the current plain-text handling. |
-| `track_invocation_id`   | false   | Use the request ID of the last `platform.start` event for events that do not carry one.                                                  |
+| Field                     | Default | Description                                                                                                                                                       |
+|---------------------------|---------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `fallback_object_encoder` |         | Component ID of the encoding extension that decodes JSON logs. If not set, the extension creates the JSON log encoding extension itself.                          |
+| `fallback_string_encoder` |         | Component ID of the encoding extension that decodes text logs that are not valid AWS text log strings. If empty, those logs keep the current plain-text handling. |
+| `track_invocation_id`     | false   | Use the request ID of the last `platform.start` event for events that do not carry one.                                                                           |
 
 Set `track_invocation_id` to `true` only when invocations run one at a time, so not on Lambda Managed Instances. When it is `true`, do not share one instance between receivers.
 
@@ -58,9 +58,9 @@ The Node.js and .NET runtimes write text logs as `TIMESTAMP\tREQUEST_ID\tLEVEL\t
 
 The `message` is always a string, even when it contains JSON. The body has no `requestId` when the runtime did not write one. The original line is kept in the [`log.record.original`](https://opentelemetry.io/docs/specs/semconv/registry/attributes/log/#log-record-original) attribute, which is only set for these logs. Any other text becomes the body unchanged.
 
-### Fallback JSON encoder
+### Fallback object encoder
 
-Set `fallback_json_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. The decoded log record is kept, then the event type, invocation ID, and time are added. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.
+Set `fallback_object_encoder` to use another encoding extension, or the JSON log encoding extension with other settings. The decoded log record is kept, then the event type, invocation ID, and time are added. The encoding extension receives one JSON object at a time, so set the `array_mode` of the JSON log encoding extension to `false`.
 
 ```yaml
 extensions:
@@ -68,7 +68,7 @@ extensions:
     array_mode: false
     parse_ints: true
   aws_lambda_logs_encoding:
-    fallback_json_encoder: json_log_encoding
+    fallback_object_encoder: json_log_encoding
     track_invocation_id: true
 
 receivers:
@@ -79,17 +79,17 @@ service:
   extensions: [json_log_encoding, aws_lambda_logs_encoding]
 ```
 
-### Fallback text encoder
+### Fallback string encoder
 
-Text logs that are not converted to the AWS JSON format, for example a line written directly to stdout, are decoded with the encoding extension set in `fallback_text_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. The decoded log record is kept, then the event type, invocation ID, and Telemetry API timestamp are added.
+Text logs that are not converted to the AWS JSON format, for example a line written directly to stdout, are decoded with the encoding extension set in `fallback_string_encoder`. The [text encoding extension](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/extension/encoding/textencodingextension) is the usual choice. The decoded log record is kept, then the event type, invocation ID, and Telemetry API timestamp are added.
 
-AWS text logs, JSON logs, and platform events never use the fallback text encoder. When `fallback_text_encoder` is unset, remaining string records keep the current plain-text handling.
+AWS text logs, JSON logs, and platform events never use the fallback string encoder. When `fallback_string_encoder` is unset, remaining string records keep the current plain-text handling.
 
 ```yaml
 extensions:
   text_encoding:
   aws_lambda_logs_encoding:
-    fallback_text_encoder: text_encoding
+    fallback_string_encoder: text_encoding
     track_invocation_id: true
 
 receivers:

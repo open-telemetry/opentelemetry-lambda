@@ -67,8 +67,8 @@ var textLogPattern = regexp.MustCompile(
 type encodingExtension struct {
 	cfg                     *Config
 	logger                  *zap.Logger
-	fallbackJSONEncoder     plog.Unmarshaler
-	fallbackTextEncoder     plog.Unmarshaler
+	fallbackObjectEncoder   plog.Unmarshaler
+	fallbackStringEncoder   plog.Unmarshaler
 	currentFaasInvocationID string
 	mu                      sync.Mutex
 }
@@ -78,7 +78,7 @@ func newExtension(ctx context.Context, cfg *Config, settings extension.Settings)
 		cfg:    cfg,
 		logger: settings.Logger,
 	}
-	if cfg.FallbackJSONEncoder != (component.ID{}) {
+	if cfg.FallbackObjectEncoder != (component.ID{}) {
 		return e, nil
 	}
 
@@ -97,35 +97,35 @@ func newExtension(ctx context.Context, cfg *Config, settings extension.Settings)
 	if !ok {
 		return nil, fmt.Errorf("extension %q is not a logs unmarshaler", factory.Type())
 	}
-	e.fallbackJSONEncoder = unmarshaler
+	e.fallbackObjectEncoder = unmarshaler
 	return e, nil
 }
 
 func (e *encodingExtension) Dependencies() []component.ID {
 	var deps []component.ID
-	if e.cfg.FallbackJSONEncoder != (component.ID{}) {
-		deps = append(deps, e.cfg.FallbackJSONEncoder)
+	if e.cfg.FallbackObjectEncoder != (component.ID{}) {
+		deps = append(deps, e.cfg.FallbackObjectEncoder)
 	}
-	if e.cfg.FallbackTextEncoder != (component.ID{}) {
-		deps = append(deps, e.cfg.FallbackTextEncoder)
+	if e.cfg.FallbackStringEncoder != (component.ID{}) {
+		deps = append(deps, e.cfg.FallbackStringEncoder)
 	}
 	return deps
 }
 
 func (e *encodingExtension) Start(_ context.Context, host component.Host) error {
-	if e.cfg.FallbackJSONEncoder != (component.ID{}) {
-		unmarshaler, err := lookupLogsUnmarshaler(host, e.cfg.FallbackJSONEncoder)
+	if e.cfg.FallbackObjectEncoder != (component.ID{}) {
+		unmarshaler, err := lookupLogsUnmarshaler(host, e.cfg.FallbackObjectEncoder)
 		if err != nil {
 			return err
 		}
-		e.fallbackJSONEncoder = unmarshaler
+		e.fallbackObjectEncoder = unmarshaler
 	}
-	if e.cfg.FallbackTextEncoder != (component.ID{}) {
-		unmarshaler, err := lookupLogsUnmarshaler(host, e.cfg.FallbackTextEncoder)
+	if e.cfg.FallbackStringEncoder != (component.ID{}) {
+		unmarshaler, err := lookupLogsUnmarshaler(host, e.cfg.FallbackStringEncoder)
 		if err != nil {
 			return err
 		}
-		e.fallbackTextEncoder = unmarshaler
+		e.fallbackStringEncoder = unmarshaler
 	}
 	return nil
 }
@@ -228,7 +228,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 			}
 		} else if line, ok := el.Record.(string); ok {
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
-			if e.fallbackTextEncoder != nil {
+			if e.fallbackStringEncoder != nil {
 				logRecord, err = e.decodeTextLog(line)
 				if err != nil {
 					errs = multierr.Append(errs, err)
@@ -322,7 +322,7 @@ func getJSONLog(el event) ([]byte, bool) {
 }
 
 func (e *encodingExtension) decodeJSONLog(jsonLog []byte) (plog.LogRecord, error) {
-	logRecord, err := decodeLogRecord(e.fallbackJSONEncoder, jsonLog)
+	logRecord, err := decodeLogRecord(e.fallbackObjectEncoder, jsonLog)
 	if err != nil {
 		return plog.LogRecord{}, fmt.Errorf("failed to decode JSON log: %w", err)
 	}
@@ -330,7 +330,7 @@ func (e *encodingExtension) decodeJSONLog(jsonLog []byte) (plog.LogRecord, error
 }
 
 func (e *encodingExtension) decodeTextLog(line string) (plog.LogRecord, error) {
-	logRecord, err := decodeLogRecord(e.fallbackTextEncoder, []byte(line))
+	logRecord, err := decodeLogRecord(e.fallbackStringEncoder, []byte(line))
 	if err != nil {
 		return plog.LogRecord{}, fmt.Errorf("failed to decode text log: %w", err)
 	}

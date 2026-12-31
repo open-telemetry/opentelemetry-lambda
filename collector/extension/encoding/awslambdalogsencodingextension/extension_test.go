@@ -322,25 +322,25 @@ func (h extensionHost) GetExtensions() map[component.ID]component.Component {
 	return h
 }
 
-type fakeJSONEncoder struct {
+type fakeObjectEncoder struct {
 	component.Component
 	unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error
 }
 
-func (f *fakeJSONEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
+func (f *fakeObjectEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
 	logs := plog.NewLogs()
 	return logs, f.unmarshal(buf, logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords())
 }
 
-func newFallbackExtension(t *testing.T, unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error) *encodingExtension {
+func newFallbackObjectExtension(t *testing.T, unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error) *encodingExtension {
 	t.Helper()
-	encoderID := component.MustNewID("fake_json")
-	e := newTestExtension(t, &Config{FallbackJSONEncoder: encoderID, TrackInvocationID: true})
-	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeJSONEncoder{unmarshal: unmarshal}}))
+	encoderID := component.MustNewID("fake_object")
+	e := newTestExtension(t, &Config{FallbackObjectEncoder: encoderID, TrackInvocationID: true})
+	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeObjectEncoder{unmarshal: unmarshal}}))
 	return e
 }
 
-func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
+func TestUnmarshalLogsFallbackObjectEncoder(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -446,7 +446,7 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
 			usedFallback := false
-			e := newFallbackExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
+			e := newFallbackObjectExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
 				usedFallback = true
 				logRecords.AppendEmpty().Body().SetStr(string(buf))
 				return nil
@@ -475,7 +475,7 @@ func TestUnmarshalLogsFallbackJSONEncoder(t *testing.T) {
 	}
 }
 
-func TestUnmarshalLogsFallbackJSONEncoderCombinesBodies(t *testing.T) {
+func TestUnmarshalLogsFallbackObjectEncoderCombinesBodies(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -500,7 +500,7 @@ func TestUnmarshalLogsFallbackJSONEncoderCombinesBodies(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
-			e := newFallbackExtension(t, func(_ []byte, logRecords plog.LogRecordSlice) error {
+			e := newFallbackObjectExtension(t, func(_ []byte, logRecords plog.LogRecordSlice) error {
 				for _, body := range tc.bodies {
 					logRecords.AppendEmpty().Body().SetStr(body)
 				}
@@ -515,10 +515,10 @@ func TestUnmarshalLogsFallbackJSONEncoderCombinesBodies(t *testing.T) {
 	}
 }
 
-func TestUnmarshalLogsFallbackJSONEncoderError(t *testing.T) {
+func TestUnmarshalLogsFallbackObjectEncoderError(t *testing.T) {
 	t.Parallel()
 
-	e := newFallbackExtension(t, func([]byte, plog.LogRecordSlice) error { return errors.New("bad log") })
+	e := newFallbackObjectExtension(t, func([]byte, plog.LogRecordSlice) error { return errors.New("bad log") })
 
 	logs, err := e.UnmarshalLogs([]byte(`[
 		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":{"msg":"hello"}},
@@ -529,42 +529,42 @@ func TestUnmarshalLogsFallbackJSONEncoderError(t *testing.T) {
 	require.Equal(t, "valid", logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().Str())
 }
 
-func TestFallbackJSONEncoderConfig(t *testing.T) {
+func TestFallbackObjectEncoderConfig(t *testing.T) {
 	t.Parallel()
 
-	encoderID := component.MustNewID("fake_json")
-	e := newTestExtension(t, &Config{FallbackJSONEncoder: encoderID})
+	encoderID := component.MustNewID("fake_object")
+	e := newTestExtension(t, &Config{FallbackObjectEncoder: encoderID})
 
 	require.Equal(t, []component.ID{encoderID}, e.Dependencies())
-	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_json"`)
-	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_json" is not a logs unmarshaler`)
+	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_object"`)
+	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_object" is not a logs unmarshaler`)
 
 	require.Empty(t, newTestExtension(t, &Config{}).Dependencies())
 
 	settings := extensiontest.NewNopSettings(metadata.Type)
-	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackJSONEncoder: settings.ID})
-	require.ErrorContains(t, err, "fallback_json_encoder cannot be the extension itself")
+	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackObjectEncoder: settings.ID})
+	require.ErrorContains(t, err, "fallback_object_encoder cannot be the extension itself")
 }
 
-type fakeTextEncoder struct {
+type fakeStringEncoder struct {
 	component.Component
 	unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error
 }
 
-func (f *fakeTextEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
+func (f *fakeStringEncoder) UnmarshalLogs(buf []byte) (plog.Logs, error) {
 	logs := plog.NewLogs()
 	return logs, f.unmarshal(buf, logs.ResourceLogs().AppendEmpty().ScopeLogs().AppendEmpty().LogRecords())
 }
 
-func newFallbackTextExtension(t *testing.T, unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error) *encodingExtension {
+func newFallbackStringExtension(t *testing.T, unmarshal func(buf []byte, logRecords plog.LogRecordSlice) error) *encodingExtension {
 	t.Helper()
-	encoderID := component.MustNewID("fake_text")
-	e := newTestExtension(t, &Config{FallbackTextEncoder: encoderID, TrackInvocationID: true})
-	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeTextEncoder{unmarshal: unmarshal}}))
+	encoderID := component.MustNewID("fake_string")
+	e := newTestExtension(t, &Config{FallbackStringEncoder: encoderID, TrackInvocationID: true})
+	require.NoError(t, e.Start(t.Context(), extensionHost{encoderID: &fakeStringEncoder{unmarshal: unmarshal}}))
 	return e
 }
 
-func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
+func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -627,7 +627,7 @@ func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
 	for _, tc := range testCases {
 		t.Run(tc.desc, func(t *testing.T) {
 			usedFallback := false
-			e := newFallbackTextExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
+			e := newFallbackStringExtension(t, func(buf []byte, logRecords plog.LogRecordSlice) error {
 				usedFallback = true
 				logRecords.AppendEmpty().Body().SetStr("decoded: " + string(buf))
 				return nil
@@ -646,7 +646,7 @@ func TestUnmarshalLogsFallbackTextEncoder(t *testing.T) {
 	}
 }
 
-func TestUnmarshalLogsFallbackTextEncoderUnset(t *testing.T) {
+func TestUnmarshalLogsFallbackStringEncoderUnset(t *testing.T) {
 	t.Parallel()
 
 	e := newTestExtension(t, &Config{TrackInvocationID: true})
@@ -661,10 +661,10 @@ func TestUnmarshalLogsFallbackTextEncoderUnset(t *testing.T) {
 	require.Equal(t, "test-id", logRecord.Attributes().AsRaw()["faas.invocation_id"])
 }
 
-func TestUnmarshalLogsFallbackTextEncoderError(t *testing.T) {
+func TestUnmarshalLogsFallbackStringEncoderError(t *testing.T) {
 	t.Parallel()
 
-	e := newFallbackTextExtension(t, func([]byte, plog.LogRecordSlice) error { return errors.New("bad log") })
+	e := newFallbackStringExtension(t, func([]byte, plog.LogRecordSlice) error { return errors.New("bad log") })
 
 	logs, err := e.UnmarshalLogs([]byte(`[
 		{"time":"2022-10-12T00:03:50.000Z","type":"function","record":"plain text"},
@@ -680,22 +680,22 @@ func TestUnmarshalLogsFallbackTextEncoderError(t *testing.T) {
 	}, logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0).Body().AsRaw())
 }
 
-func TestFallbackTextEncoderConfig(t *testing.T) {
+func TestFallbackStringEncoderConfig(t *testing.T) {
 	t.Parallel()
 
-	encoderID := component.MustNewID("fake_text")
-	e := newTestExtension(t, &Config{FallbackTextEncoder: encoderID})
+	encoderID := component.MustNewID("fake_string")
+	e := newTestExtension(t, &Config{FallbackStringEncoder: encoderID})
 
 	require.Equal(t, []component.ID{encoderID}, e.Dependencies())
-	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_text"`)
-	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_text" is not a logs unmarshaler`)
+	require.EqualError(t, e.Start(t.Context(), extensionHost{}), `unknown encoding extension "fake_string"`)
+	require.EqualError(t, e.Start(t.Context(), extensionHost{encoderID: struct{ component.Component }{}}), `extension "fake_string" is not a logs unmarshaler`)
 
 	require.Empty(t, newTestExtension(t, &Config{}).Dependencies())
 	require.NoError(t, newTestExtension(t, &Config{}).Start(t.Context(), extensionHost{}))
 
 	settings := extensiontest.NewNopSettings(metadata.Type)
-	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackTextEncoder: settings.ID})
-	require.ErrorContains(t, err, "fallback_text_encoder cannot be the extension itself")
+	_, err := NewFactory().Create(t.Context(), settings, &Config{FallbackStringEncoder: settings.ID})
+	require.ErrorContains(t, err, "fallback_string_encoder cannot be the extension itself")
 }
 
 func TestCreateLogs(t *testing.T) {
