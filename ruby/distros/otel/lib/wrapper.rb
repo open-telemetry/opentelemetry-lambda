@@ -8,7 +8,7 @@ require 'opentelemetry/resource/detector'
 # We need to load the function code's dependencies, and _before_ any dependencies might
 # be initialized outside of the function handler, bootstrap instrumentation.
 def preload_function_dependencies # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
-  default_task_location = '/var/task'
+  default_task_location = ENV.fetch('LAMBDA_TASK_ROOT', '/var/task')
 
   handler_file = ENV.values_at('ORIG_HANDLER', '_HANDLER').compact.first&.split('.')&.first
 

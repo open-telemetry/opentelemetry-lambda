@@ -40,3 +40,9 @@ jobs:
       - name: Run RuboCop
         working-directory: ruby
         run: bundle exec rubocop
+      - name: Install the layer's gems
+        working-directory: ruby/distros/otel
+        run: bundle install
+      - name: Run tests
+        working-directory: ruby
+        run: bundle exec ruby distros/otel/test/wrapper_test.rb
