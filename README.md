@@ -27,13 +27,17 @@ These 2 layers are meant to be used in conjunction to instrument your lambda fun
 ## Extension Layer Language Support
 
 - ### [Python Lambda Layer](python/README.md)
+
 - ### [Java Lambda Layer](java/README.md)
+
 - ### [NodeJS Lambda Layer](nodejs/README.md)
+
 - ### [Ruby Lambda Layer](ruby/README.md)
 
 ## Additional language tooling not currently supported
 
 - ### [Go Lambda Library](go/README.md)
+
 - ### [.NET Lambda Layer](dotnet/README.md)
 
 ## Latest Layer Versions
