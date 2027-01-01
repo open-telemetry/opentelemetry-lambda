@@ -67,7 +67,8 @@ var textLogPattern = regexp.MustCompile(
 type encodingExtension struct {
 	cfg                     *Config
 	logger                  *zap.Logger
-	fallbackJSONEncoder     plog.Unmarshaler
+	fallbackObjectEncoder   plog.Unmarshaler
+	fallbackStringEncoder   plog.Unmarshaler
 	currentFaasInvocationID string
 	mu                      sync.Mutex
 }
@@ -77,7 +78,7 @@ func newExtension(ctx context.Context, cfg *Config, settings extension.Settings)
 		cfg:    cfg,
 		logger: settings.Logger,
 	}
-	if cfg.FallbackJSONEncoder != (component.ID{}) {
+	if cfg.FallbackObjectEncoder != (component.ID{}) {
 		return e, nil
 	}
 
@@ -96,30 +97,49 @@ func newExtension(ctx context.Context, cfg *Config, settings extension.Settings)
 	if !ok {
 		return nil, fmt.Errorf("extension %q is not a logs unmarshaler", factory.Type())
 	}
-	e.fallbackJSONEncoder = unmarshaler
+	e.fallbackObjectEncoder = unmarshaler
 	return e, nil
 }
 
 func (e *encodingExtension) Dependencies() []component.ID {
-	if e.cfg.FallbackJSONEncoder == (component.ID{}) {
-		return nil
+	var deps []component.ID
+	if e.cfg.FallbackObjectEncoder != (component.ID{}) {
+		deps = append(deps, e.cfg.FallbackObjectEncoder)
 	}
-	return []component.ID{e.cfg.FallbackJSONEncoder}
+	if e.cfg.FallbackStringEncoder != (component.ID{}) {
+		deps = append(deps, e.cfg.FallbackStringEncoder)
+	}
+	return deps
 }
 
 func (e *encodingExtension) Start(_ context.Context, host component.Host) error {
-	if e.cfg.FallbackJSONEncoder == (component.ID{}) {
-		return nil
+	if e.cfg.FallbackObjectEncoder != (component.ID{}) {
+		unmarshaler, err := lookupLogsUnmarshaler(host, e.cfg.FallbackObjectEncoder)
+		if err != nil {
+			return err
+		}
+		e.fallbackObjectEncoder = unmarshaler
 	}
-	ext, ok := host.GetExtensions()[e.cfg.FallbackJSONEncoder]
-	if !ok {
-		return fmt.Errorf("unknown encoding extension %q", e.cfg.FallbackJSONEncoder)
-	}
-	e.fallbackJSONEncoder, ok = ext.(plog.Unmarshaler)
-	if !ok {
-		return fmt.Errorf("extension %q is not a logs unmarshaler", e.cfg.FallbackJSONEncoder)
+	if e.cfg.FallbackStringEncoder != (component.ID{}) {
+		unmarshaler, err := lookupLogsUnmarshaler(host, e.cfg.FallbackStringEncoder)
+		if err != nil {
+			return err
+		}
+		e.fallbackStringEncoder = unmarshaler
 	}
 	return nil
+}
+
+func lookupLogsUnmarshaler(host component.Host, id component.ID) (plog.Unmarshaler, error) {
+	ext, ok := host.GetExtensions()[id]
+	if !ok {
+		return nil, fmt.Errorf("unknown encoding extension %q", id)
+	}
+	unmarshaler, ok := ext.(plog.Unmarshaler)
+	if !ok {
+		return nil, fmt.Errorf("extension %q is not a logs unmarshaler", id)
+	}
+	return unmarshaler, nil
 }
 
 func (*encodingExtension) Shutdown(context.Context) error {
@@ -163,76 +183,87 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 	log := plog.NewLogs()
 	resourceLog := log.ResourceLogs().AppendEmpty()
 	scopeLog := resourceLog.ScopeLogs().AppendEmpty()
+	observed := pcommon.NewTimestampFromTime(time.Now())
 	var errs error
 	for _, el := range slice {
 		e.logger.Debug(fmt.Sprintf("Event: %s", el.Type), zap.Any("event", el))
-		var level, timestamp string
-		var levelSet, timestampSet bool
-		logRecord := plog.NewLogRecord()
-		logRecord.SetObservedTimestamp(pcommon.NewTimestampFromTime(time.Now()))
-		if el.Type != "" {
-			logRecord.Attributes().PutStr("type", el.Type)
-		}
-		if t, err := time.Parse(time.RFC3339, el.Time); err == nil {
-			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
-		} else if el.Type != "" {
-			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", err))
+
+		eventTime, timeErr := time.Parse(time.RFC3339, el.Time)
+		if timeErr != nil && el.Type != "" {
+			errs = multierr.Append(errs, fmt.Errorf("error parsing time: %w", timeErr))
 			continue
 		}
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 		record, isRecord := el.Record.(map[string]any)
+		original := ""
 		if line, ok := el.Record.(string); ok && !strings.HasPrefix(el.Type, platformPrefix) {
 			if textRecord, ok := parseTextLog(line); ok {
-				// The body no longer has the original line, so keep it as an attribute.
-				logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), line)
+				original = line
 				el.Record, record, isRecord = textRecord, textRecord, true
 			}
 		}
 		requestID := cmp.Or(e.getRecordRequestID(record), e.getCurrentRequestID())
-		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
-			eventName := "faas.invocation.update"
-			switch el.Type {
-			case platformInitReport, platformReport, platformRestoreReport:
-				eventName = "faas.invocation.summary"
-			}
-			logRecord.SetEventName(eventName)
 
+		var logRecord plog.LogRecord
+		var err error
+		var level, timestamp string
+		var levelSet, timestampSet bool
+		if isRecord && strings.HasPrefix(el.Type, platformPrefix) {
 			// If this is the first event in the invocation with a request id (i.e. the "platform.start" event),
 			// set the current invocation id to this request id.
 			if requestID != "" && el.Type == platformStart {
 				e.updateCurrentRequestID(requestID)
 			}
-
-			message := createPlatformMessage(requestID, el.Type, record)
-			if message != "" {
-				logRecord.Body().SetStr(message)
-			}
+			logRecord = decodePlatformLog(el.Type, requestID, record)
 		} else if jsonLog, ok := getJSONLog(el); ok {
 			if isRecord {
 				timestamp, timestampSet = record["timestamp"].(string)
 				level, levelSet = record["level"].(string)
 			}
-
-			if err := e.decodeJSONLog(jsonLog, logRecord.Body()); err != nil {
+			logRecord, err = e.decodeJSONLog(jsonLog)
+			if err != nil {
 				errs = multierr.Append(errs, err)
 				continue
 			}
 		} else if line, ok := el.Record.(string); ok {
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
-			logRecord.Body().SetStr(line)
+			if e.fallbackStringEncoder != nil {
+				logRecord, err = e.decodeTextLog(line)
+				if err != nil {
+					errs = multierr.Append(errs, err)
+					continue
+				}
+			} else {
+				logRecord = plog.NewLogRecord()
+				logRecord.Body().SetStr(line)
+			}
+		} else {
+			logRecord = plog.NewLogRecord()
 		}
 
+		logRecord.SetObservedTimestamp(observed)
+		if el.Type != "" {
+			logRecord.Attributes().PutStr("type", el.Type)
+		}
+		if original != "" {
+			// The body no longer has the original line, so keep it as an attribute.
+			logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), original)
+		}
+		timestampSetFromRecord := false
 		if timestampSet {
-			if t, err := time.Parse(time.RFC3339, timestamp); err == nil {
+			if t, parseErr := time.Parse(time.RFC3339, timestamp); parseErr == nil {
 				logRecord.SetTimestamp(pcommon.NewTimestampFromTime(t))
+				timestampSetFromRecord = true
 			}
+		}
+		if !timestampSetFromRecord && timeErr == nil {
+			logRecord.SetTimestamp(pcommon.NewTimestampFromTime(eventTime))
 		}
 		if levelSet {
 			logRecord.SetSeverityNumber(severityTextToNumber(strings.ToUpper(level)))
 			logRecord.SetSeverityText(logRecord.SeverityNumber().String())
 		}
-
 		if requestID != "" {
 			logRecord.Attributes().PutStr(string(semconv.FaaSInvocationIDKey), requestID)
 		}
@@ -243,6 +274,20 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		}
 	}
 	return log, errs
+}
+
+func decodePlatformLog(eventType, requestID string, record map[string]any) plog.LogRecord {
+	logRecord := plog.NewLogRecord()
+	eventName := "faas.invocation.update"
+	switch eventType {
+	case platformInitReport, platformReport, platformRestoreReport:
+		eventName = "faas.invocation.summary"
+	}
+	logRecord.SetEventName(eventName)
+	if message := createPlatformMessage(requestID, eventType, record); message != "" {
+		logRecord.Body().SetStr(message)
+	}
+	return logRecord
 }
 
 // parseTextLog builds the record that Lambda sends in the JSON log format from a text log.
@@ -276,25 +321,49 @@ func getJSONLog(el event) ([]byte, bool) {
 	}
 }
 
-func (e *encodingExtension) decodeJSONLog(jsonLog []byte, body pcommon.Value) error {
-	logs, err := e.fallbackJSONEncoder.UnmarshalLogs(jsonLog)
+func (e *encodingExtension) decodeJSONLog(jsonLog []byte) (plog.LogRecord, error) {
+	logRecord, err := decodeLogRecord(e.fallbackObjectEncoder, jsonLog)
 	if err != nil {
-		return fmt.Errorf("failed to decode JSON log: %w", err)
+		return plog.LogRecord{}, fmt.Errorf("failed to decode JSON log: %w", err)
 	}
-	bodies := pcommon.NewSlice()
+	return logRecord, nil
+}
+
+func (e *encodingExtension) decodeTextLog(line string) (plog.LogRecord, error) {
+	logRecord, err := decodeLogRecord(e.fallbackStringEncoder, []byte(line))
+	if err != nil {
+		return plog.LogRecord{}, fmt.Errorf("failed to decode text log: %w", err)
+	}
+	return logRecord, nil
+}
+
+func decodeLogRecord(encoder plog.Unmarshaler, buf []byte) (plog.LogRecord, error) {
+	logs, err := encoder.UnmarshalLogs(buf)
+	if err != nil {
+		return plog.LogRecord{}, err
+	}
+
+	var decoded []plog.LogRecord
 	for _, resourceLogs := range logs.ResourceLogs().All() {
 		for _, scopeLogs := range resourceLogs.ScopeLogs().All() {
 			for _, logRecord := range scopeLogs.LogRecords().All() {
-				logRecord.Body().MoveTo(bodies.AppendEmpty())
+				decoded = append(decoded, logRecord)
 			}
 		}
 	}
-	if bodies.Len() == 1 {
-		bodies.At(0).MoveTo(body)
-	} else if bodies.Len() > 1 {
-		bodies.MoveAndAppendTo(body.SetEmptySlice())
+	switch len(decoded) {
+	case 0:
+		return plog.NewLogRecord(), nil
+	case 1:
+		return decoded[0], nil
+	default:
+		logRecord := plog.NewLogRecord()
+		bodies := logRecord.Body().SetEmptySlice()
+		for _, record := range decoded {
+			record.Body().CopyTo(bodies.AppendEmpty())
+		}
+		return logRecord, nil
 	}
-	return nil
 }
 
 func createPlatformMessage(requestID, eventType string, record map[string]any) string {

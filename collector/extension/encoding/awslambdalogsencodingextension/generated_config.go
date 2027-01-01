@@ -8,8 +8,11 @@ import (
 
 // Config defines the configuration for AWS Lambda Logs Encoding Extension component.
 type Config struct {
-	// FallbackJSONEncoder component ID of the encoding extension that decodes JSON logs. If empty, the extension creates the JSON log encoding extension itself.
-	FallbackJSONEncoder component.ID `mapstructure:"fallback_json_encoder,omitempty"`
+	// FallbackObjectEncoder component ID of the encoding extension that decodes JSON logs. If empty, the extension creates the JSON log encoding extension itself.
+	FallbackObjectEncoder component.ID `mapstructure:"fallback_object_encoder,omitempty"`
+
+	// FallbackStringEncoder component ID of the encoding extension that decodes text logs that are not valid AWS text log strings. If empty, those logs keep the current plain-text handling.
+	FallbackStringEncoder component.ID `mapstructure:"fallback_string_encoder,omitempty"`
 
 	// TrackInvocationID use the request ID of the last platform.start event for events that do not carry one.
 	TrackInvocationID bool `mapstructure:"track_invocation_id"`

@@ -14,7 +14,7 @@ BUILD_INFO_IMPORT_PATH=main
 LDFLAGS=-ldflags "-s -w -X $(BUILD_INFO_IMPORT_PATH).GitHash=$(GIT_SHA) -X $(BUILD_INFO_IMPORT_PATH).Version=$(OTELCOL_VERSION) \
 -X github.com/open-telemetry/opentelemetry-collector-contrib/exporter/awsxrayexporter.collectorDistribution=opentelemetry-collector-lambda"
 
-TOOLS_MOD_DIR := ./internal/tools
+TOOLS_MOD_DIR := ../go/internal/tools
 ALL_GO_MOD_DIRS := $(shell find . -type f -name 'go.mod' -exec dirname {} \; | sort)
 OTEL_GO_MOD_DIRS := $(filter-out $(TOOLS_MOD_DIR), $(ALL_GO_MOD_DIRS))
 GOMODULES = $(OTEL_GO_MOD_DIRS) $(PWD)
@@ -75,12 +75,12 @@ gotest:
 
 .PHONY: addlicense
 addlicense: install-tools
-	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../*.go' | \
+	cd $(TOOLS_MOD_DIR) && git ls-files -z --cached --others --exclude-standard -- '../../../collector/*.go' | \
 		xargs -0 env GOWORK=off $(GOCMD) tool addlicense -c "The OpenTelemetry Authors" -y ""
 
 .PHONY: goporto
 goporto:
-	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../..
+	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) tool porto -w --include-internal ../../../collector
 
 .PHONY: checkapi
 checkapi:
@@ -148,4 +148,4 @@ ocbgenerate: install-tools
 
 .PHONY: install-tools
 install-tools:
-	GOWORK=off $(GOCMD) -C ./internal/tools install tool
+	GOWORK=off $(GOCMD) -C $(TOOLS_MOD_DIR) install tool

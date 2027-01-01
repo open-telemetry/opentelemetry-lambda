@@ -46,6 +46,10 @@ func main() {
 	}
 
 	logger := logging.NewLogger()
+	if err := configureFeatureGates(); err != nil {
+		logger.Fatal("Invalid OTEL_LAMBDA_FEATUREGATES", zap.Error(err))
+	}
+
 	startTime := time.Now()
 	logger.Info("Launching OpenTelemetry Lambda extension", zap.String("version", Version))
 
