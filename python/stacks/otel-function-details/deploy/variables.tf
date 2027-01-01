@@ -53,3 +53,15 @@ variable "environment_variables" {
   description = "Extra environment variables for the function, merged over the default execution wrapper"
   default     = {}
 }
+
+variable "function_handler" {
+  type        = string
+  description = "Handler of the function deployed by this stack"
+  default     = "lambda_function.lambda_handler"
+}
+
+variable "function_source_path" {
+  type        = string
+  description = "Path to the function source to package. Defaults to the function-details handler; set to deploy a different function with the same layers"
+  default     = null
+}

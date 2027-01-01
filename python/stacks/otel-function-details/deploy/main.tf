@@ -24,12 +24,26 @@ module "python_layer" {
   existing_arn = var.python_layer_arn
 }
 
+# The function is dynamic: point function_source_path/function_handler at any
+# Python handler (function-details by default). Terraform module sources
+# cannot be variables, so the stack instantiates the Lambda module directly
+# with the same settings as functions/function-details/deploy.
 module "function" {
-  source = "../../../functions/function-details/deploy"
+  source  = "terraform-aws-modules/lambda/aws"
+  version = "8.13.4"
 
-  name         = var.name
-  architecture = var.architecture
-  runtime      = var.runtime
+  function_name = var.name
+  architectures = [var.architecture]
+  runtime       = var.runtime
+  handler       = var.function_handler
+
+  source_path   = coalesce(var.function_source_path, "${path.module}/../../../functions/function-details/handler")
+  artifacts_dir = "${path.root}/build"
+  hash_extra    = var.name
+
+  memory_size                       = 512
+  timeout                           = 30
+  cloudwatch_logs_retention_in_days = 1
 
   layers = [
     module.collector_layer.arn,
