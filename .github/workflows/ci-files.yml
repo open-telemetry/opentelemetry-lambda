@@ -1,12 +1,19 @@
-name: ci-files
+name: File CI
+
 on:
   push:
     branches: [main]
+    paths:
+      - '**/*.md'
+      - '.cspell.yml'
+      - ".github/lychee.toml"
+      - '.github/workflows/ci-files.yml'
   pull_request:
     paths:
-      - ".github/workflows/ci-files.yml"
+      - '**/*.md'
+      - '.cspell.yml'
       - ".github/lychee.toml"
-      - "**/*.md"
+      - '.github/workflows/ci-files.yml'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_name }}
@@ -48,3 +55,19 @@ jobs:
         with:
           args: "--verbose --no-progress ${{ needs.plan.outputs.files || '**/*.md' }} --config .github/lychee.toml"
           failIfEmpty: false
+
+  spelling-check:
+    needs: plan
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: streetsidesoftware/cspell-action@8b9cb07fd664a567beafb195df6be8dd0e0aa510 # v10.0.0
+        with:
+          config: .cspell.yml
+          files: '**/*.md'
+          check_dot_files: true
+          suggestions: true
+          treat_flagged_words_as_errors: true
+          incremental_files_only: false

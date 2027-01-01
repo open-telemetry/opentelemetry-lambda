@@ -11,21 +11,21 @@ deployment scripts using Terraform that are configured to deploy this sample app
 
 First, in the `java` subfolder of this repository, build all the artifacts.
 
-```
+```shell
 ./gradlew build
 ```
 
 Then, decide if you want to try the wrapper or the agent version. Navigate to the appropriate
 subfolder of [deploy](./deploy) and deploy with Terraform.
 
-```
+```shell
 terraform init
 terraform apply
 ```
 
 Use the following command to configure runtime and architecture
 
-```
+```shell
 TF_VAR_architecture=x86_64 \
 TF_VAR_runtime=java11 \
 terraform apply -auto-approve

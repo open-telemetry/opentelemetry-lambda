@@ -63,14 +63,16 @@ If you'd prefer to deploy manually:
    - File location: `build/function.zip`
 
 5. **Set the following environment variables**
-```
-   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318/  
+
+   ```text
+   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318/
    OTEL_TRACES_EXPORTER=console
    OTEL_METRICS_EXPORTER=console
    OTEL_LOG_LEVEL=INFO
    OTEL_TRACES_SAMPLER=always_on
    AWS_LAMBDA_EXEC_WRAPPER=/opt/otel-handler
-```
+   ```
+
 6. **Attach the Node.js instrumentation layer**  
    - Refer to the latest ARN in the OpenTelemetry Lambda releases, ie:  
      https://github.com/open-telemetry/opentelemetry-lambda/releases/tag/layer-nodejs%2F0.14.0

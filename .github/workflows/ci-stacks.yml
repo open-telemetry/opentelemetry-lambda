@@ -40,7 +40,7 @@ jobs:
         with:
           files_yaml: |
             stacks:
-              - 'java/stacks/**'
+              - '*/stacks/**'
           dir_names: true
           dir_names_max_depth: 3
           matrix: true

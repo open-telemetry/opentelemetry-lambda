@@ -47,7 +47,6 @@ When a function or extension log is a JSON object, the whole object becomes the 
 | `log_request_body` | false | Include the raw request body in JSON decode error logs. The body may contain sensitive function logs. |
 | `max_read_retries` | 3 | Maximum consecutive request body read failures answered with HTTP 400 before the receiver acknowledges with HTTP 200. |
 
-
 ```yaml
 receivers:
     telemetryapi:
@@ -64,6 +63,3 @@ receivers:
       port: 4328
       types: ["platform", "function"]
 ```
-
-[alpha]: https://github.com/open-telemetry/opentelemetry-collector#alpha
-[extension]: https://github.com/open-telemetry/opentelemetry-lambda/tree/main/collector

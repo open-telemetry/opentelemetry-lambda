@@ -1,6 +1,6 @@
 # OpenTelemetry Contributor Guide
 
-Welcome to OpenTelemetry! This document provides general guidance for contributing to 
+Welcome to OpenTelemetry! This document provides general guidance for contributing to
 this codebase. This is a multi-lingual codebase, so sub-directories like `collector` may
 provide additional guidance in a CONTRIBUTING.md.
 contribute to the code base. Feel free to browse the [open
@@ -35,7 +35,7 @@ According to CNCF recommendations if you are contributing third-party code
 you will need to [retain the original copyright notice](https://github.com/cncf/foundation/blob/master/copyright-notices.md#dont-change-someone-elses-notice-without-their-permission).
 
 Any contributed third-party code must originally be Apache 2.0-Licensed or must
-carry a permisive software license that is compatible when combining with
+carry a permissive software license that is compatible when combining with
 Apache 2.0 License. At this moment, BSD and MIT are the only
 [OSI-approved licenses](https://opensource.org/licenses/alphabetical) known to be compatible.
 
@@ -45,7 +45,7 @@ third party file with OpenTelemetry's copyright notice.
 If the contributed code is not third-party code and you are the author we
 strongly encourage to avoid including your name in the notice and use the
 generic "Copyright The OpenTelemetry Authors" notice. See rationale for this
-recommendation [here](https://github.com/cncf/foundation/blob/master/copyright-notices.md#why-not-list-every-copyright-holder).
+recommendation in the [CNCF copyright notice guidance](https://github.com/cncf/foundation/blob/master/copyright-notices.md#why-not-list-every-copyright-holder).
 
 ## Community Expectations and Roles
 
