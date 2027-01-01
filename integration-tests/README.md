@@ -17,13 +17,13 @@ The tests run in CI under an AWS account that needs a one-time setup.
 
 1. **CDK bootstrap** the account in `us-east-1` once, so the conventional CDK asset bucket (`cdk-*-assets-<account>-us-east-1`) exists. The stack deploys with `CliCredentialsStackSynthesizer`, which uses the caller's credentials directly but still uploads the lambda/layer assets to that bucket:
 
-    ```
+    ```shell
     cdk bootstrap aws://<account>/us-east-1
     ```
 
 2. **Deploy the IAM stack** at `utils/aws-cloudformation/aws-cf-stack-for-integration-tests.yml`. It creates the `github-otel-lambda-integration-test-role` that GitHub Actions assumes (scoped to deploying `IntegrationTest-*` stacks and reading their logs in `us-east-1`):
 
-    ```
+    ```shell
     aws cloudformation deploy \
         --template-file utils/aws-cloudformation/aws-cf-stack-for-integration-tests.yml \
         --stack-name otel-lambda-integration-test-iam \
@@ -34,7 +34,7 @@ The tests run in CI under an AWS account that needs a one-time setup.
 
     An AWS account can only have one OIDC provider for GitHub actions (`token.actions.githubusercontent.com` URL). By default the stack creates one but if the account already has it (e.g. from the `layer-publish` stack at `aws-cf-stack-for-layer-publish.yml`), you have to pass its ARN via `GithubOIDCProviderArn` instead and the stack will reference it rather than create a duplicate:
 
-    ```
+    ```shell
     aws iam list-open-id-connect-providers   # find the existing ARN
     # ...add to the command above:
     #   --parameter-overrides GitHubOrgName=<org> RepositoryName=opentelemetry-lambda \
@@ -59,7 +59,7 @@ Locally you only need AWS credentials configured (profile or SSO) with permissio
 
 Build the layer zips you want to test (collector + the language's instrumentation layer), then run from this directory:
 
-```
+```shell
 TEST_LANGUAGE=nodejs \
 TEST_ARCHITECTURE=amd64 \
 COLLECTOR_LAYER_ZIP=/path/to/opentelemetry-collector-layer-amd64.zip \
@@ -71,7 +71,7 @@ npm test
 
 The Java tests (`javaagent`, `javawrapper`) deploy a prebuilt handler jar. Build it first before running those tests locally:
 
-```
+```shell
 cd ../java/functions/function-details/handler && ./gradlew shadowJar
 ```
 

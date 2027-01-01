@@ -9,28 +9,39 @@
 
 ## OpenTelemetry Lambda Layers
 
-The OpenTelemetry Lambda Layers provide the OpenTelemetry (OTel) code to export telemetry asynchronously from AWS Lambda functions. It does this by embedding a stripped-down version of [OpenTelemetry Collector Contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib) inside an [AWS Lambda Extension Layer](https://aws.amazon.com/blogs/compute/introducing-aws-lambda-extensions-in-preview/). This allows Lambda functions to use OpenTelemetry to send traces and metrics to any configured backend.
+The OpenTelemetry Lambda Layers provide the OpenTelemetry (OTel) code to export telemetry asynchronously from AWS Lambda functions.
+It does this by embedding a stripped-down version of [OpenTelemetry Collector Contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib) inside an [AWS Lambda Extension Layer](https://aws.amazon.com/blogs/compute/introducing-aws-lambda-extensions-in-preview/).
+This allows Lambda functions to use OpenTelemetry to send traces and metrics to any configured backend.
 
 There are 2 types of lambda layers
+
 1. Collector Layer - Embeds a stripped down version of the OpenTelemetry Collector
 2. Language Specific Layer - Includes language specific nuances to allow lambda functions to automatically consume context from upstream callers, create spans, and automatically instrument the AWS SDK
 
 These 2 layers are meant to be used in conjunction to instrument your lambda functions. The reason that the collector is not embedded in specific language layers is to give users flexibility
 
 ## Collector Layer
-* ### [Collector Lambda Layer](collector/README.md)
+
+- ### [Collector Lambda Layer](collector/README.md)
 
 ## Extension Layer Language Support
-* ### [Python Lambda Layer](python/README.md)
-* ### [Java Lambda Layer](java/README.md)
-* ### [NodeJS Lambda Layer](nodejs/README.md)
-* ### [Ruby Lambda Layer](ruby/README.md)
+
+- ### [Python Lambda Layer](python/README.md)
+
+- ### [Java Lambda Layer](java/README.md)
+
+- ### [NodeJS Lambda Layer](nodejs/README.md)
+
+- ### [Ruby Lambda Layer](ruby/README.md)
 
 ## Additional language tooling not currently supported
-* ### [Go Lambda Library](go/README.md)
-* ### [.NET Lambda Layer](dotnet/README.md)
+
+- ### [Go Lambda Library](go/README.md)
+
+- ### [.NET Lambda Layer](dotnet/README.md)
 
 ## Latest Layer Versions
+
 | Name         | ARN                                                                                                                    | Version |
 |--------------|:-----------------------------------------------------------------------------------------------------------------------|:--------|
 | collector    | `arn:aws:lambda:<region>:184161586896:layer:opentelemetry-collector-<amd64\|arm64>-<version>:1` | ![Collector](https://api.globadge.com/v1/badgen/http/jq/e3309d56-dfd6-4dae-ac00-4498070d84f0) |
@@ -42,11 +53,11 @@ These 2 layers are meant to be used in conjunction to instrument your lambda fun
 
 ## FAQ
 
-* **What exporters/receivers/processors are included from the OpenTelemetry Collector?**
+- **What exporters/receivers/processors are included from the OpenTelemetry Collector?**
     > You can check out [the stripped-down collector's imports](https://github.com/open-telemetry/opentelemetry-lambda/blob/main/collector/lambdacomponents/default.go) in this repository for a full list of currently included components.
     >
     > Self-built binaries of the collector have **experimental** support for a custom set of connectors/exporters/receivers/processors. For more information, see [(Experimental) Customized collector build](./collector/README.md#experimental-customized-collector-build)
-* **Is the Lambda layer provided or do I need to build it and distribute it myself?**
+- **Is the Lambda layer provided or do I need to build it and distribute it myself?**
     > This repository provides pre-built Lambda layers, their ARNs are available in the [Releases](https://github.com/open-telemetry/opentelemetry-lambda/releases). You can also build the layers manually and publish them in your AWS account. This repo has files to facilitate doing that. More information is provided in [the Collector folder's README](collector/README.md).
 
 ## Design Proposal
@@ -122,15 +133,15 @@ The table below captures the state of various features and their levels of suppo
 
 #### Legend
 
-* `+` is supported
-* `-` not supported
-* `^` subject to change depending on spec updates
-* `N/A` not applicable to the particular language
-* blank cell means the status of the feature is not known.
+- `+` is supported
+- `-` not supported
+- `^` subject to change depending on spec updates
+- `N/A` not applicable to the particular language
+- blank cell means the status of the feature is not known.
 
 The following are runtimes which are no longer or not yet supported by this repository:
 
-* Node.js 12, Node.js 16 - not [officially supported](https://github.com/open-telemetry/opentelemetry-js#supported-runtimes) by OpenTelemetry JS
+- Node.js 12, Node.js 16 - not [officially supported](https://github.com/open-telemetry/opentelemetry-js#supported-runtimes) by OpenTelemetry JS
 
 [1]: https://github.com/open-telemetry/semantic-conventions/blob/main/docs/faas/faas-spans.md#general-attributes
 [2]: https://github.com/open-telemetry/semantic-conventions/blob/main/docs/faas/faas-spans.md#incoming-invocations

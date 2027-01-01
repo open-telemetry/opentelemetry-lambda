@@ -33,6 +33,7 @@ A subset of instrumentations from the [OTEL auto-instrumentations-node metapacka
 are also included.
 
 Following instrumentations from the metapackage are included:
+
 - `amqplib`
 - `bunyan`
 - `cassandra-driver`
@@ -73,10 +74,13 @@ The environment variables should be set to a comma-separated list of the instrum
 `@opentelemetry/instrumentation-` prefix.
 
 For example, to enable only `@opentelemetry/instrumentation-http` and `@opentelemetry/instrumentation-undici`:
+
 ```shell
 OTEL_NODE_ENABLED_INSTRUMENTATIONS="http,undici"
 ```
+
 To disable only `@opentelemetry/instrumentation-net`:
+
 ```shell
 OTEL_NODE_DISABLED_INSTRUMENTATIONS="net"
 ```
@@ -87,13 +91,13 @@ To build the layer and sample applications in this `nodejs` folder:
 
 First install dependencies:
 
-```
+```shell
 npm install
 ```
 
 Then build the project:
 
-```
+```shell
 npm run build
 ```
 
