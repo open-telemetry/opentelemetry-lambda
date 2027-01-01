@@ -3,13 +3,13 @@ name: "Continuous Build (Terraform)"
 on:
   push:
     paths:
-      - '**/*.tf'
+      - 'utils/**/*.tf'
       - '.github/workflows/ci-terraform.yml'
     branches:
       - main
   pull_request:
     paths:
-      - '**/*.tf'
+      - 'utils/**/*.tf'
       - '.github/workflows/ci-terraform.yml'
     branches:
       - main
