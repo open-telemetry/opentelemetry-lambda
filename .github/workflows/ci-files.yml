@@ -1,4 +1,4 @@
-name: Spelling Check
+name: File CI
 
 on:
   push:
