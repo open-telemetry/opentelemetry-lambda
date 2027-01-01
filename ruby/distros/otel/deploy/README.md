@@ -1,4 +1,4 @@
-# OpenTelemetry Ruby - Lambda (Terraform Deployment)
+# OpenTelemetry Ruby - Lambda Layer (Terraform Deployment)
 
 <!-- BEGIN_TF_DOCS -->
 
