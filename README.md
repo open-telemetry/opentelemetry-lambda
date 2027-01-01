@@ -22,23 +22,19 @@ These 2 layers are meant to be used in conjunction to instrument your lambda fun
 
 ## Collector Layer
 
-* ### [Collector Lambda Layer](collector/README.md)
+- ### [Collector Lambda Layer](collector/README.md)
 
 ## Extension Layer Language Support
 
-* ### [Python Lambda Layer](python/README.md)
-
-* ### [Java Lambda Layer](java/README.md)
-
-* ### [NodeJS Lambda Layer](nodejs/README.md)
-
-* ### [Ruby Lambda Layer](ruby/README.md)
+- ### [Python Lambda Layer](python/README.md)
+- ### [Java Lambda Layer](java/README.md)
+- ### [NodeJS Lambda Layer](nodejs/README.md)
+- ### [Ruby Lambda Layer](ruby/README.md)
 
 ## Additional language tooling not currently supported
 
-* ### [Go Lambda Library](go/README.md)
-
-* ### [.NET Lambda Layer](dotnet/README.md)
+- ### [Go Lambda Library](go/README.md)
+- ### [.NET Lambda Layer](dotnet/README.md)
 
 ## Latest Layer Versions
 
@@ -53,11 +49,11 @@ These 2 layers are meant to be used in conjunction to instrument your lambda fun
 
 ## FAQ
 
-* **What exporters/receivers/processors are included from the OpenTelemetry Collector?**
+- **What exporters/receivers/processors are included from the OpenTelemetry Collector?**
     > You can check out [the stripped-down collector's imports](https://github.com/open-telemetry/opentelemetry-lambda/blob/main/collector/lambdacomponents/default.go) in this repository for a full list of currently included components.
     >
     > Self-built binaries of the collector have **experimental** support for a custom set of connectors/exporters/receivers/processors. For more information, see [(Experimental) Customized collector build](./collector/README.md#experimental-customized-collector-build)
-* **Is the Lambda layer provided or do I need to build it and distribute it myself?**
+- **Is the Lambda layer provided or do I need to build it and distribute it myself?**
     > This repository provides pre-built Lambda layers, their ARNs are available in the [Releases](https://github.com/open-telemetry/opentelemetry-lambda/releases). You can also build the layers manually and publish them in your AWS account. This repo has files to facilitate doing that. More information is provided in [the Collector folder's README](collector/README.md).
 
 ## Design Proposal
@@ -76,8 +72,8 @@ If not already set, the wrapper scripts default `OTEL_PROPAGATORS` to `tracecont
 
 The wrapper scripts extend `OTEL_RESOURCE_ATTRIBUTES` with:
 
-* **`service.name`** — set to the Lambda function name (`AWS_LAMBDA_FUNCTION_NAME`) if not already present.
-* **`cloud.account.id`** — the AWS account ID, read from a symlink at `/tmp/.otel-aws-account-id` that is created by the collector extension during registration. This is added automatically when the collector layer is used alongside a language layer. If the symlink does not exist (e.g., when running without the collector layer), the attribute is silently skipped.
+- **`service.name`** — set to the Lambda function name (`AWS_LAMBDA_FUNCTION_NAME`) if not already present.
+- **`cloud.account.id`** — the AWS account ID, read from a symlink at `/tmp/.otel-aws-account-id` that is created by the collector extension during registration. This is added automatically when the collector layer is used alongside a language layer. If the symlink does not exist (e.g., when running without the collector layer), the attribute is silently skipped.
 
 User-provided values in `OTEL_RESOURCE_ATTRIBUTES` are never overwritten.
 
@@ -133,15 +129,15 @@ The table below captures the state of various features and their levels of suppo
 
 #### Legend
 
-* `+` is supported
-* `-` not supported
-* `^` subject to change depending on spec updates
-* `N/A` not applicable to the particular language
-* blank cell means the status of the feature is not known.
+- `+` is supported
+- `-` not supported
+- `^` subject to change depending on spec updates
+- `N/A` not applicable to the particular language
+- blank cell means the status of the feature is not known.
 
 The following are runtimes which are no longer or not yet supported by this repository:
 
-* Node.js 12, Node.js 16 - not [officially supported](https://github.com/open-telemetry/opentelemetry-js#supported-runtimes) by OpenTelemetry JS
+- Node.js 12, Node.js 16 - not [officially supported](https://github.com/open-telemetry/opentelemetry-js#supported-runtimes) by OpenTelemetry JS
 
 [1]: https://github.com/open-telemetry/semantic-conventions/blob/main/docs/faas/faas-spans.md#general-attributes
 [2]: https://github.com/open-telemetry/semantic-conventions/blob/main/docs/faas/faas-spans.md#incoming-invocations
@@ -154,30 +150,30 @@ See the [Contributing Guide](CONTRIBUTING.md) for details.
 
 ### Maintainers
 
-* [James Thompson](https://github.com/thompson-tomo)
-* [Serkan Özal](https://github.com/serkan-ozal), Catchpoint
-* [Tyler Benson](https://github.com/tylerbenson), Mainwave
-* [Warre Pessers](https://github.com/wpessers), Dash0
+- [James Thompson](https://github.com/thompson-tomo)
+- [Serkan Özal](https://github.com/serkan-ozal), Catchpoint
+- [Tyler Benson](https://github.com/tylerbenson), Mainwave
+- [Warre Pessers](https://github.com/wpessers), Dash0
 
 For more information about the maintainer role, see the [community repository](https://github.com/open-telemetry/community/blob/main/guides/contributor/membership.md#maintainer).
 
 ### Approvers
 
-* [Lukas Hering](https://github.com/herin049)
-* [Raphael Manke](https://github.com/raphaelmanke), Dash0
+- [Lukas Hering](https://github.com/herin049)
+- [Raphael Manke](https://github.com/raphaelmanke), Dash0
 
 For more information about the approver role, see the [community repository](https://github.com/open-telemetry/community/blob/main/guides/contributor/membership.md#approver).
 
 ### Emeritus
 
-* [Alex Boten](https://github.com/codeboten), Maintainer
-* [Anthony Mirabella](https://github.com/Aneurysm9), Maintainer
-* [Ivan Santos](https://github.com/pragmaticivan), Approver
-* [Lei Wang](https://github.com/wangzlei), Approver
-* [Maxime David](https://github.com/maxday), Approver
-* [Nathaniel Ruiz Nowell](https://github.com/NathanielRN), Approver
-* [Raphael Philipe Mendes da Silva](https://github.com/rapphil), Maintainer
-* [Tristan Sloughter](https://github.com/tsloughter), Approver
+- [Alex Boten](https://github.com/codeboten), Maintainer
+- [Anthony Mirabella](https://github.com/Aneurysm9), Maintainer
+- [Ivan Santos](https://github.com/pragmaticivan), Approver
+- [Lei Wang](https://github.com/wangzlei), Approver
+- [Maxime David](https://github.com/maxday), Approver
+- [Nathaniel Ruiz Nowell](https://github.com/NathanielRN), Approver
+- [Raphael Philipe Mendes da Silva](https://github.com/rapphil), Maintainer
+- [Tristan Sloughter](https://github.com/tsloughter), Approver
 
 For more information about the emeritus role, see the [community repository](https://github.com/open-telemetry/community/blob/main/guides/contributor/membership.md#emeritus-maintainerapprovertriager).
 
