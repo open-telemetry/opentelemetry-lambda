@@ -1,0 +1,40 @@
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  Architecture:
+    Type: String
+    AllowedValues: [x86_64, arm64]
+  LayerName:
+    Type: String
+    Description: Lambda layer name to be published
+    Default: opentelemetry-nodejs
+Resources:
+  OTelLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: !Ref LayerName
+      Description: Opentelemetry Nodejs layer
+      ContentUri: ../dist
+      CompatibleRuntimes:
+        - nodejs22.x
+        - nodejs24.x
+        - nodejs26.x
+      CompatibleArchitectures:
+        - !Ref Architecture
+  Function:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: index.handler
+      CodeUri: ../../../functions/function-details/handler
+      Runtime: nodejs22.x
+      Architectures:
+        - !Ref Architecture
+      Timeout: 30
+      MemorySize: 512
+      Layers:
+        - !Ref OTelLayer
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-handler
+          OTEL_TRACES_EXPORTER: none
+          OTEL_METRICS_EXPORTER: none
+          OTEL_LOGS_EXPORTER: none
