@@ -19,5 +19,6 @@ module "collector_layer" {
     "nodejs22.x", "nodejs24.x", "nodejs26.x",
     "java11", "java17", "java21", "java25",
     "python3.11", "python3.12", "python3.13", "python3.14", "python3.15",
+    "ruby3.3", "ruby3.4", "ruby4.0",
   ]
 }
