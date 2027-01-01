@@ -226,7 +226,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				errs = multierr.Append(errs, err)
 				continue
 			}
-			if _, exists := logRecord.Attributes().Get(string(semconv.LogRecordOriginalKey)); !exists && original == nil {
+			if logRecord.Attributes().Len() == 0 && original == nil {
 				original = el.Record
 			}
 		} else if line, ok := el.Record.(string); ok {
