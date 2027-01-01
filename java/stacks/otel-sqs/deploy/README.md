@@ -1,5 +1,6 @@
+# java/stacks/otel-sqs/deploy
+
 <!-- BEGIN_TF_DOCS -->
-# Terraform
 
 ## Requirements
 
