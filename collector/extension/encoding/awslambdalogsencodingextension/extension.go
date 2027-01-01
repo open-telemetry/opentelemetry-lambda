@@ -19,7 +19,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -196,10 +195,11 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		}
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
-		original := el.Record
 		record, isRecord := el.Record.(map[string]any)
+		original := ""
 		if line, ok := el.Record.(string); ok && !strings.HasPrefix(el.Type, platformPrefix) {
 			if textRecord, ok := parseTextLog(line); ok {
+				original = line
 				el.Record, record, isRecord = textRecord, textRecord, true
 			}
 		}
@@ -226,6 +226,15 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				errs = multierr.Append(errs, err)
 				continue
 			}
+			if original == "" {
+				key := string(semconv.LogRecordOriginalKey)
+				if _, exists := logRecord.Attributes().Get(key); !exists {
+					if rawErr := logRecord.Attributes().PutEmpty(key).FromRaw(el.Record); rawErr != nil {
+						logRecord.Attributes().Remove(key)
+						e.logger.Warn("Failed to capture original log record", zap.Error(rawErr))
+					}
+				}
+			}
 		} else if line, ok := el.Record.(string); ok {
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 			if e.fallbackStringEncoder != nil {
@@ -246,13 +255,9 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		if el.Type != "" {
 			logRecord.Attributes().PutStr("type", el.Type)
 		}
-		if !strings.HasPrefix(el.Type, platformPrefix) && original != nil && !reflect.DeepEqual(original, logRecord.Body().AsRaw()) {
-			// Preserve the value as transported, before text parsing or fallback decoding.
-			key := string(semconv.LogRecordOriginalKey)
-			if err := logRecord.Attributes().PutEmpty(key).FromRaw(original); err != nil {
-				logRecord.Attributes().Remove(key)
-				e.logger.Warn("Failed to capture original log record", zap.Error(err))
-			}
+		if original != "" {
+			// The body no longer has the original line, so keep it as an attribute.
+			logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), original)
 		}
 		timestampSetFromRecord := false
 		if timestampSet {

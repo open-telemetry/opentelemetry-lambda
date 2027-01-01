@@ -19,7 +19,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -146,6 +145,7 @@ func TestUnmarshalLogsWithoutTypeOrRecord(t *testing.T) {
 
 			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
 			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
+			tc.expectedAttributes["log.record.original"] = tc.expectedBody
 			require.Equal(t, tc.expectedAttributes, logRecord.Attributes().AsRaw())
 			require.Equal(t, tc.expectedTime, logRecord.Timestamp())
 			require.NotZero(t, logRecord.ObservedTimestamp())
@@ -270,6 +270,7 @@ func TestUnmarshalTextLogs(t *testing.T) {
 				} else if trackInvocationID {
 					attributes["faas.invocation_id"] = trackedID
 				}
+				attributes["log.record.original"] = tc.record
 				require.Equal(t, attributes, expected.Attributes().AsRaw())
 				attributes["log.record.original"] = tc.text
 				require.Equal(t, attributes, actual.Attributes().AsRaw())
@@ -467,15 +468,13 @@ func TestUnmarshalLogsFallbackObjectEncoder(t *testing.T) {
 			require.Equal(t, tc.expectedSeverity, logRecord.SeverityNumber())
 			require.Equal(t, tc.expectedEventName, logRecord.EventName())
 			attributes := map[string]any{"type": tc.eventType, "faas.invocation_id": "test-id"}
-			if strings.HasPrefix(tc.eventType, platformPrefix) {
-				_, hasOriginal := logRecord.Attributes().Get("log.record.original")
-				require.False(t, hasOriginal)
-			} else {
+			if tc.expectedFallback {
 				var original any
 				require.NoError(t, json.Unmarshal([]byte(tc.record), &original))
-				if !reflect.DeepEqual(original, logRecord.Body().AsRaw()) {
-					attributes["log.record.original"] = original
-				}
+				attributes["log.record.original"] = original
+			} else {
+				_, hasOriginal := logRecord.Attributes().Get("log.record.original")
+				require.False(t, hasOriginal)
 			}
 			require.Equal(t, attributes, logRecord.Attributes().AsRaw())
 		})
@@ -580,6 +579,7 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 		eventType        string
 		recordJSON       string
 		expectedFallback bool
+		expectOriginal   bool
 	}{
 		{
 			desc:             "generic plain-text log",
@@ -596,9 +596,10 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 			expectedFallback: true,
 		},
 		{
-			desc:       "AWS text log",
-			eventType:  "function",
-			recordJSON: `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"`,
+			desc:           "AWS text log",
+			expectOriginal: true,
+			eventType:      "function",
+			recordJSON:     `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world"`,
 			expectedBody: map[string]any{
 				"timestamp": "2022-10-12T00:03:50.000Z",
 				"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
@@ -607,9 +608,10 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 			},
 		},
 		{
-			desc:       "AWS text log with trailing newline",
-			eventType:  "function",
-			recordJSON: `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world\n"`,
+			desc:           "AWS text log with trailing newline",
+			expectOriginal: true,
+			eventType:      "function",
+			recordJSON:     `"2022-10-12T00:03:50.000Z\t34472a47-5ff0-4df9-a9ad-03776afa5473\tINFO\tHello world\n"`,
 			expectedBody: map[string]any{
 				"timestamp": "2022-10-12T00:03:50.000Z",
 				"requestId": "34472a47-5ff0-4df9-a9ad-03776afa5473",
@@ -618,15 +620,17 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 			},
 		},
 		{
-			desc:         "JSON log",
-			eventType:    "function",
-			recordJSON:   `{"message":"JSON log"}`,
-			expectedBody: map[string]any{"message": "JSON log"},
+			desc:           "JSON log",
+			expectOriginal: true,
+			eventType:      "function",
+			recordJSON:     `{"message":"JSON log"}`,
+			expectedBody:   map[string]any{"message": "JSON log"},
 		},
 		{
-			desc:       "structured JSON log",
-			eventType:  "function",
-			recordJSON: `{"message":"JSON log","context":{"items":["a",2]}}`,
+			desc:           "structured JSON log",
+			expectOriginal: true,
+			eventType:      "function",
+			recordJSON:     `{"message":"JSON log","context":{"items":["a",2]}}`,
 			expectedBody: map[string]any{
 				"message": "JSON log",
 				"context": map[string]any{"items": []any{"a", float64(2)}},
@@ -658,18 +662,13 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
 			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
 			require.Equal(t, tc.eventType, logRecord.Attributes().AsRaw()["type"])
-			if strings.HasPrefix(tc.eventType, platformPrefix) {
-				_, hasOriginal := logRecord.Attributes().Get("log.record.original")
-				require.False(t, hasOriginal)
-			} else {
+			if tc.expectOriginal {
 				var original any
 				require.NoError(t, json.Unmarshal([]byte(tc.recordJSON), &original))
-				if reflect.DeepEqual(original, logRecord.Body().AsRaw()) {
-					_, hasOriginal := logRecord.Attributes().Get("log.record.original")
-					require.False(t, hasOriginal)
-				} else {
-					require.Equal(t, original, logRecord.Attributes().AsRaw()["log.record.original"])
-				}
+				require.Equal(t, original, logRecord.Attributes().AsRaw()["log.record.original"])
+			} else {
+				_, hasOriginal := logRecord.Attributes().Get("log.record.original")
+				require.False(t, hasOriginal)
 			}
 		})
 	}
