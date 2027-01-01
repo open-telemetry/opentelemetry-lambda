@@ -1,4 +1,4 @@
-name: Markdown Lint
+name: Markdown CI
 
 on:
   push:
