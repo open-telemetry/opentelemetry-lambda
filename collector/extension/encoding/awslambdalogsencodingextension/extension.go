@@ -19,6 +19,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"regexp"
 	"strings"
 	"sync"
@@ -245,9 +246,13 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		if el.Type != "" {
 			logRecord.Attributes().PutStr("type", el.Type)
 		}
-		if !strings.HasPrefix(el.Type, platformPrefix) && original != nil {
+		if !strings.HasPrefix(el.Type, platformPrefix) && original != nil && !reflect.DeepEqual(original, logRecord.Body().AsRaw()) {
 			// Preserve the value as transported, before text parsing or fallback decoding.
-			logRecord.Attributes().PutEmpty(string(semconv.LogRecordOriginalKey)).FromRaw(original)
+			key := string(semconv.LogRecordOriginalKey)
+			if err := logRecord.Attributes().PutEmpty(key).FromRaw(original); err != nil {
+				logRecord.Attributes().Remove(key)
+				e.logger.Warn("Failed to capture original log record", zap.Error(err))
+			}
 		}
 		timestampSetFromRecord := false
 		if timestampSet {
