@@ -2,6 +2,9 @@ include_fragments = "full"
 
 accept = ["200..=299", "429"]
 
+# Skip generated documentation, including during a full Markdown scan.
+exclude_path = ['(?i)(^|/)documentation\.md$']
+
 exclude  = [
     "^http(s)?://localhost",
     "^http(s)?://example.com",
