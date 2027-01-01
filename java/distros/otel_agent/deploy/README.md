@@ -1,3 +1,5 @@
+# OpenTelemetry Java Agent - Lambda (Terraform Deployment)
+
 <!-- BEGIN_TF_DOCS -->
 
 ## Requirements
