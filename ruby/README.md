@@ -66,7 +66,7 @@ Resources:
 
 ```
 
-Method 2: directly update the environmental variable in lambda console: Configuration -> Environemntal variables
+Method 2: directly update the environmental variable in lambda console: Configuration -> Environmental variables
 
 For more information about aws lambda wrapper and wrapper layer, check [aws lambda runtime-wrapper](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-modify.html#runtime-wrapper). We provide a sample wrapper file in `distros/otel/layer/otel-handler` as reference.
 
