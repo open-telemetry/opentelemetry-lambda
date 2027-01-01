@@ -1,3 +1,5 @@
+# OpenTelemetry Java Function Details - Lambda Function (Terraform Deployment)
+
 <!-- BEGIN_TF_DOCS -->
 
 ## Requirements
