@@ -52,6 +52,16 @@ jobs:
 
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
 
+      - name: Check docs
+        uses: terraform-docs/gh-actions@6de6da0cefcc6b4b7a5cbea4d79d97060733093c # v1.4.1
+        with:
+          config-file: .terraform-docs.yml
+          working-dir: '${{ inputs.working-directory }}/deploy'
+          output-method: inject
+          output-file: README.md
+          template: ""
+          fail-on-diff: "true"
+
       - name: OpenTofu fmt
         run: tofu fmt -check
 
