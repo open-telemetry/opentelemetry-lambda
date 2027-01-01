@@ -26,7 +26,7 @@ module "function" {
   handler       = coalesce(var.function_handler, local.handlers[local.project])
 
   create_package         = false
-  local_existing_package = "${path.module}/../${local.project}/handler/build/libs/${local.jar}-all.jar"
+  local_existing_package = "${path.module}/../../functions/${local.project}/handler/build/libs/${local.jar}-all.jar"
 
   memory_size                       = local.details || var.agent ? 512 : 384
   timeout                           = local.details ? 30 : (var.agent ? 120 : 20)

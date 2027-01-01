@@ -168,7 +168,12 @@ plan before applying. Switching directories alone does not migrate resources.
 The AWS SDK agent example incurs provisioned concurrency charges. The HTTP
 samples create API endpoints. Neither is enabled by the default project.
 
+Each sample also has a standalone deployment in `functions/<project>/deploy`.
+Build the handler JAR first and pass the matching layer ARNs in `layers`.
+Set `agent = true` for agent instrumentation. The individual deployments
+and both stacks use `modules/function` for the Lambda configuration.
+
 To test sample selection without building JARs or connecting to AWS, run
-`terraform init -backend=false` and `terraform test` in `functions/deploy`.
+`terraform init -backend=false` and `terraform test` in `modules/function`.
 The same commands work with `tofu`. These tests use a mocked AWS provider
 and plan only. Build the selected JAR before planning a real stack.

@@ -18,7 +18,7 @@ module "java_layer" {
 }
 
 module "function" {
-  source = "../../../functions/deploy"
+  source = "../../../modules/function"
 
   name                  = var.name
   architecture          = var.architecture
