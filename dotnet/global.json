@@ -1,4 +1,7 @@
 {
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  },
   "sdk": {
     "allowPrerelease": false,
     "version": "10.0.405"
