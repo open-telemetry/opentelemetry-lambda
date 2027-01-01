@@ -1,0 +1,124 @@
+name: "CI Go"
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Directory containing the Go project
+        required: true
+        type: string
+
+  push:
+    paths:
+      - 'go/**'
+      - '.github/workflows/ci-go.yml'
+    branches:
+      - main
+
+  pull_request:
+    paths:
+      - 'go/**'
+      - '.github/workflows/ci-go.yml'
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.action }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go/internal/tools/go.mod
+          cache-dependency-path: '**/go.sum'
+
+      - name: Install Go tools
+        run: |
+          GOWORK=off go -C go/internal/tools install tool
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Set up collector workspace
+        if: ${{ inputs.working-directory == 'collector' }}
+        working-directory: collector
+        run: |
+          go work init
+          go work use -r .
+
+      - name: Check generated files
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: |
+          make gogenerate
+          git diff --exit-code
+
+      - name: Check Go license headers
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: |
+          make addlicense
+          git diff --exit-code
+
+      - name: Check intra-repository replace directives
+        if: ${{ inputs.working-directory == 'collector' }}
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: |
+          make crosslink
+          git diff --exit-code
+
+      - name: Check Go imports
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: |
+          make goimports
+          git diff --exit-code
+
+      - name: Check Go import comments
+        if: ${{ inputs.working-directory == 'collector' }}
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: |
+          make goporto
+          git diff --exit-code
+
+      - name: Run golangci-lint
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: make golint
+
+  test:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go/internal/tools/go.mod
+          cache-dependency-path: '**/go.sum'
+
+      - name: Install Go tools
+        run: |
+          GOWORK=off go -C go/internal/tools install tool
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Tidy Go modules
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: |
+          make gotidy
+          git diff --exit-code
+
+      - name: Run Go tests
+        working-directory: ${{ inputs.working-directory || 'go' }}
+        run: make gotest
+
+      - name: Check collector vulnerabilities
+        if: ${{ inputs.working-directory == 'collector' }}
+        working-directory: collector
+        run: make govulncheck

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-//go:generate go tool -modfile=../../../internal/tools/go.mod mdatagen metadata.yaml
+//go:generate go tool -modfile=../../../../go/internal/tools/go.mod mdatagen metadata.yaml
 
 // Package awslambdalogsencodingextension provides an encoding extension
 // for unmarshalling logs produced by the AWS Lambda Telemetry API.
