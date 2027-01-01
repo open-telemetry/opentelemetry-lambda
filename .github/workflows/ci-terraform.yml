@@ -4,12 +4,16 @@ on:
   push:
     paths:
       - '**/*.tf'
+      - '**/README.md'
+      - '.terraform-docs.yml'
       - '.github/workflows/ci-terraform.yml'
     branches:
       - main
   pull_request:
     paths:
       - '**/*.tf'
+      - '**/README.md'
+      - '.terraform-docs.yml'
       - '.github/workflows/ci-terraform.yml'
     branches:
       - main
@@ -30,3 +34,18 @@ jobs:
           persist-credentials: false
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
       - run: terraform fmt -check -recursive
+
+  check-terraform-docs:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: terraform-docs/gh-actions@6de6da0cefcc6b4b7a5cbea4d79d97060733093c # v1.4.1
+        with:
+          config-file: .terraform-docs.yml
+          find-dir: .
+          output-method: inject
+          output-file: README.md
+          template: ""
+          fail-on-diff: "true"

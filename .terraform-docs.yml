@@ -1,0 +1,12 @@
+formatter: "markdown table"
+
+output:
+  file: README.md
+  mode: inject
+  template: |-
+    <!-- BEGIN_TF_DOCS -->
+    # Terraform
+
+    {{ .Content }}
+
+    <!-- END_TF_DOCS -->
