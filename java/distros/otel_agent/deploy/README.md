@@ -1,4 +1,4 @@
-# OpenTelemetry Java Agent - Lambda (Terraform Deployment)
+# OpenTelemetry Java Agent - Lambda Layer (Terraform Deployment)
 
 <!-- BEGIN_TF_DOCS -->
 
