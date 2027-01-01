@@ -9,4 +9,4 @@ For other instrumentations, such as http, you'll need to include the correspondi
 
 ## Sample application
 
-The [sample application](functions/sample/handler/function.go) shows the manual instrumentations of OpenTelemetry Lambda Go SDK on a Lambda handler that triggers downstream requests to AWS S3 and HTTP.
+The [sample application](functions/sample/handler/function.go) shows the manual instrumentations of OpenTelemetry Lambda Go SDK for traces, metrics, and logs (via OTLP gRPC and `otelslog`) on a Lambda handler that triggers downstream requests to AWS S3 and HTTP. It bundles a sample-local [collector configuration](functions/sample/collector.yaml) with `traces`, `metrics`, and `logs` pipelines via `OPENTELEMETRY_COLLECTOR_CONFIG_URI`.
