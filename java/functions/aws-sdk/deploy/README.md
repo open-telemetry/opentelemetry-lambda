@@ -1,3 +1,5 @@
+# OpenTelemetry Java AWSSDK - Lambda Function (Terraform Deployment)
+
 <!-- BEGIN_TF_DOCS -->
 
 ## Requirements
