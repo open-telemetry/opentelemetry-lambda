@@ -1,3 +1,5 @@
+# OpenTelemetry Ruby - Lambda Stack (Terraform Deployment)
+
 <!-- BEGIN_TF_DOCS -->
 
 ## Requirements
