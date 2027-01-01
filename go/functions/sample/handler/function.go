@@ -196,7 +196,7 @@ func lambdaHandler(ctx context.Context) func(ctx context.Context) (interface{}, 
 		Transport: otelhttp.NewTransport(
 			http.DefaultTransport,
 		),
-  }
+   }
 
 	meter := otel.Meter(instrumentationName)
 	logger := otelslog.NewLogger(instrumentationName)
