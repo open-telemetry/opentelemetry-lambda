@@ -37,7 +37,7 @@ module "function" {
   runtime       = var.runtime
   handler       = var.function_handler
 
-  source_path   = coalesce(var.function_source_path, "${path.module}/../../../functions/function-details/handler")
+  source_path   = "${path.module}/../../../functions/${var.function_project_dir}/handler"
   artifacts_dir = "${path.root}/build"
   hash_extra    = var.name
 

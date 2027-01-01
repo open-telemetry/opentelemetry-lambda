@@ -60,8 +60,8 @@ variable "function_handler" {
   default     = "lambda_function.lambda_handler"
 }
 
-variable "function_source_path" {
+variable "function_project_dir" {
   type        = string
-  description = "Path to the function source to package. Defaults to the function-details handler; set to deploy a different function with the same layers"
-  default     = null
+  description = "Name of the function project directory (within the functions directory) containing the function source code to package."
+  default     = "function-details"
 }
