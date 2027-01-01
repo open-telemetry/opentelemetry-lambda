@@ -27,15 +27,16 @@ requests without causing timeouts on initial requests while it initializes.
 Fast startup mode is disabled by default but can be enabled by specifying the `OTEL_JAVA_AGENT_FAST_STARTUP_ENABLED=true`
 in your Lambda configuration.
 
-When fast startup mode is enabled, **JIT** (Just-In-Time) **Tiered compilation** is configured to stop at level 1 
-and bytecode verification is disabled. So, the JVM uses the **C1** compiler which is optimized for fast start-up time. 
-This compiler (**C1**) quickly produces optimized native code 
-but it does not generate any profiling data and never uses the **C2** compiler 
+When fast startup mode is enabled, **JIT** (Just-In-Time) **Tiered compilation** is configured to stop at level 1
+and bytecode verification is disabled. So, the JVM uses the **C1** compiler which is optimized for fast start-up time.
+This compiler (**C1**) quickly produces optimized native code
+but it does not generate any profiling data and never uses the **C2** compiler
 which optimized for the best overall performance but uses more memory and takes a longer time to achieve it.
-Therefore, this option is not enabled by default and needs to be enabled by the user explicitly 
+Therefore, this option is not enabled by default and needs to be enabled by the user explicitly
 by taking care of the behavioural change mentioned above.
 
 For more information about the idea behind this optimization, you can check the following resources:
+
 - https://aws.amazon.com/tr/blogs/compute/optimizing-aws-lambda-function-performance-for-java/
 - https://aws.amazon.com/tr/blogs/compute/increasing-performance-of-java-aws-lambda-functions-using-tiered-compilation/
 
@@ -62,13 +63,14 @@ modify your code to initialize it in your function.
 ## Configuring Context Propagators
 
 ### If you emit your traces to AWS X-Ray (instead of a third-party service) and have enabled X-Ray Active Tracing
+
 Please use the following environment variable for your lambda:
 `OTEL_PROPAGATORS=tracecontext,baggage,xray-lambda`
 
 ### If you emit your traces to another system besides AWS X-Ray (Default Setting)
+
 The following propagators are configured by default, but you can use this environment variable to customize it:
 `OTEL_PROPAGATORS=tracecontext,baggage,xray`
-
 
 For more information please read: https://opentelemetry.io/docs/specs/semconv/faas/aws-lambda
 
@@ -81,7 +83,7 @@ The function-details handler is a separate build. Run the same commands in
 
 To build the Java Agent layer, run
 
-```
+```shell
 ./gradlew :otel_agent:build
 ```
 
@@ -89,7 +91,7 @@ The layer zip file will be present at `./distros/otel_agent/build/distributions/
 
 To build the wrapper layer, run
 
-```
+```shell
 ./gradlew :layer-wrapper:build
 ```
 

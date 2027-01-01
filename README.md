@@ -9,28 +9,39 @@
 
 ## OpenTelemetry Lambda Layers
 
-The OpenTelemetry Lambda Layers provide the OpenTelemetry (OTel) code to export telemetry asynchronously from AWS Lambda functions. It does this by embedding a stripped-down version of [OpenTelemetry Collector Contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib) inside an [AWS Lambda Extension Layer](https://aws.amazon.com/blogs/compute/introducing-aws-lambda-extensions-in-preview/). This allows Lambda functions to use OpenTelemetry to send traces and metrics to any configured backend.
+The OpenTelemetry Lambda Layers provide the OpenTelemetry (OTel) code to export telemetry asynchronously from AWS Lambda functions.
+It does this by embedding a stripped-down version of [OpenTelemetry Collector Contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib) inside an [AWS Lambda Extension Layer](https://aws.amazon.com/blogs/compute/introducing-aws-lambda-extensions-in-preview/).
+This allows Lambda functions to use OpenTelemetry to send traces and metrics to any configured backend.
 
 There are 2 types of lambda layers
+
 1. Collector Layer - Embeds a stripped down version of the OpenTelemetry Collector
 2. Language Specific Layer - Includes language specific nuances to allow lambda functions to automatically consume context from upstream callers, create spans, and automatically instrument the AWS SDK
 
 These 2 layers are meant to be used in conjunction to instrument your lambda functions. The reason that the collector is not embedded in specific language layers is to give users flexibility
 
 ## Collector Layer
+
 * ### [Collector Lambda Layer](collector/README.md)
 
 ## Extension Layer Language Support
+
 * ### [Python Lambda Layer](python/README.md)
+
 * ### [Java Lambda Layer](java/README.md)
+
 * ### [NodeJS Lambda Layer](nodejs/README.md)
+
 * ### [Ruby Lambda Layer](ruby/README.md)
 
 ## Additional language tooling not currently supported
+
 * ### [Go Lambda Library](go/README.md)
+
 * ### [.NET Lambda Layer](dotnet/README.md)
 
 ## Latest Layer Versions
+
 | Name         | ARN                                                                                                                    | Version |
 |--------------|:-----------------------------------------------------------------------------------------------------------------------|:--------|
 | collector    | `arn:aws:lambda:<region>:184161586896:layer:opentelemetry-collector-<amd64\|arm64>-<version>:1` | ![Collector](https://api.globadge.com/v1/badgen/http/jq/e3309d56-dfd6-4dae-ac00-4498070d84f0) |
@@ -65,8 +76,8 @@ If not already set, the wrapper scripts default `OTEL_PROPAGATORS` to `tracecont
 
 The wrapper scripts extend `OTEL_RESOURCE_ATTRIBUTES` with:
 
-- **`service.name`** — set to the Lambda function name (`AWS_LAMBDA_FUNCTION_NAME`) if not already present.
-- **`cloud.account.id`** — the AWS account ID, read from a symlink at `/tmp/.otel-aws-account-id` that is created by the collector extension during registration. This is added automatically when the collector layer is used alongside a language layer. If the symlink does not exist (e.g., when running without the collector layer), the attribute is silently skipped.
+* **`service.name`** — set to the Lambda function name (`AWS_LAMBDA_FUNCTION_NAME`) if not already present.
+* **`cloud.account.id`** — the AWS account ID, read from a symlink at `/tmp/.otel-aws-account-id` that is created by the collector extension during registration. This is added automatically when the collector layer is used alongside a language layer. If the symlink does not exist (e.g., when running without the collector layer), the attribute is silently skipped.
 
 User-provided values in `OTEL_RESOURCE_ATTRIBUTES` are never overwritten.
 
@@ -143,30 +154,30 @@ See the [Contributing Guide](CONTRIBUTING.md) for details.
 
 ### Maintainers
 
-- [James Thompson](https://github.com/thompson-tomo)
-- [Serkan Özal](https://github.com/serkan-ozal), Catchpoint
-- [Tyler Benson](https://github.com/tylerbenson), Mainwave
-- [Warre Pessers](https://github.com/wpessers), Dash0
+* [James Thompson](https://github.com/thompson-tomo)
+* [Serkan Özal](https://github.com/serkan-ozal), Catchpoint
+* [Tyler Benson](https://github.com/tylerbenson), Mainwave
+* [Warre Pessers](https://github.com/wpessers), Dash0
 
 For more information about the maintainer role, see the [community repository](https://github.com/open-telemetry/community/blob/main/guides/contributor/membership.md#maintainer).
 
 ### Approvers
 
-- [Lukas Hering](https://github.com/herin049)
-- [Raphael Manke](https://github.com/raphaelmanke), Dash0
+* [Lukas Hering](https://github.com/herin049)
+* [Raphael Manke](https://github.com/raphaelmanke), Dash0
 
 For more information about the approver role, see the [community repository](https://github.com/open-telemetry/community/blob/main/guides/contributor/membership.md#approver).
 
 ### Emeritus
 
-- [Alex Boten](https://github.com/codeboten), Maintainer
-- [Anthony Mirabella](https://github.com/Aneurysm9), Maintainer
-- [Ivan Santos](https://github.com/pragmaticivan), Approver
-- [Lei Wang](https://github.com/wangzlei), Approver
-- [Maxime David](https://github.com/maxday), Approver
-- [Nathaniel Ruiz Nowell](https://github.com/NathanielRN), Approver
-- [Raphael Philipe Mendes da Silva](https://github.com/rapphil), Maintainer
-- [Tristan Sloughter](https://github.com/tsloughter), Approver
+* [Alex Boten](https://github.com/codeboten), Maintainer
+* [Anthony Mirabella](https://github.com/Aneurysm9), Maintainer
+* [Ivan Santos](https://github.com/pragmaticivan), Approver
+* [Lei Wang](https://github.com/wangzlei), Approver
+* [Maxime David](https://github.com/maxday), Approver
+* [Nathaniel Ruiz Nowell](https://github.com/NathanielRN), Approver
+* [Raphael Philipe Mendes da Silva](https://github.com/rapphil), Maintainer
+* [Tristan Sloughter](https://github.com/tsloughter), Approver
 
 For more information about the emeritus role, see the [community repository](https://github.com/open-telemetry/community/blob/main/guides/contributor/membership.md#emeritus-maintainerapprovertriager).
 
