@@ -195,11 +195,10 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		}
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
+		original := el.Record
 		record, isRecord := el.Record.(map[string]any)
-		original := ""
 		if line, ok := el.Record.(string); ok && !strings.HasPrefix(el.Type, platformPrefix) {
 			if textRecord, ok := parseTextLog(line); ok {
-				original = line
 				el.Record, record, isRecord = textRecord, textRecord, true
 			}
 		}
@@ -246,9 +245,9 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		if el.Type != "" {
 			logRecord.Attributes().PutStr("type", el.Type)
 		}
-		if original != "" {
-			// The body no longer has the original line, so keep it as an attribute.
-			logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), original)
+		if !strings.HasPrefix(el.Type, platformPrefix) && original != nil {
+			// Preserve the value as transported, before text parsing or fallback decoding.
+			logRecord.Attributes().PutEmpty(string(semconv.LogRecordOriginalKey)).FromRaw(original)
 		}
 		timestampSetFromRecord := false
 		if timestampSet {

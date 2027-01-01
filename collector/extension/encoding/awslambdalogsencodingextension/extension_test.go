@@ -145,6 +145,7 @@ func TestUnmarshalLogsWithoutTypeOrRecord(t *testing.T) {
 
 			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
 			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
+			tc.expectedAttributes["log.record.original"] = tc.expectedBody
 			require.Equal(t, tc.expectedAttributes, logRecord.Attributes().AsRaw())
 			require.Equal(t, tc.expectedTime, logRecord.Timestamp())
 			require.NotZero(t, logRecord.ObservedTimestamp())
@@ -269,6 +270,7 @@ func TestUnmarshalTextLogs(t *testing.T) {
 				} else if trackInvocationID {
 					attributes["faas.invocation_id"] = trackedID
 				}
+				attributes["log.record.original"] = tc.record
 				require.Equal(t, attributes, expected.Attributes().AsRaw())
 				attributes["log.record.original"] = tc.text
 				require.Equal(t, attributes, actual.Attributes().AsRaw())
@@ -311,7 +313,11 @@ func TestUnmarshalOtherTextLogs(t *testing.T) {
 			require.Equal(t, tc.text, logRecord.Body().Str())
 			require.Equal(t, "2022-10-12T00:03:50Z", logRecord.Timestamp().AsTime().Format(time.RFC3339))
 			require.Equal(t, plog.SeverityNumberUnspecified, logRecord.SeverityNumber())
-			require.Equal(t, map[string]any{"type": cmp.Or(tc.eventType, "function")}, logRecord.Attributes().AsRaw())
+			expectedAttributes := map[string]any{"type": cmp.Or(tc.eventType, "function")}
+			if tc.eventType != "platform.report" {
+				expectedAttributes["log.record.original"] = tc.text
+			}
+			require.Equal(t, expectedAttributes, logRecord.Attributes().AsRaw())
 		})
 	}
 }
@@ -349,7 +355,6 @@ func TestUnmarshalLogsFallbackObjectEncoder(t *testing.T) {
 		record            string
 		expectedBody      string
 		expectedEventName string
-		expectedOriginal  string
 		expectedTime      string
 		expectedSeverity  plog.SeverityNumber
 		expectedFallback  bool
@@ -385,7 +390,6 @@ func TestUnmarshalLogsFallbackObjectEncoder(t *testing.T) {
 			eventType:        "function",
 			record:           `"2022-10-12T00:03:49.000Z\t-\tWARN\thello\n"`,
 			expectedBody:     `{"level":"WARN","message":"hello","timestamp":"2022-10-12T00:03:49.000Z"}`,
-			expectedOriginal: "2022-10-12T00:03:49.000Z\t-\tWARN\thello\n",
 			expectedTime:     "2022-10-12T00:03:49.000Z",
 			expectedSeverity: plog.SeverityNumberWarn,
 			expectedFallback: true,
@@ -467,8 +471,13 @@ func TestUnmarshalLogsFallbackObjectEncoder(t *testing.T) {
 			require.Equal(t, tc.expectedSeverity, logRecord.SeverityNumber())
 			require.Equal(t, tc.expectedEventName, logRecord.EventName())
 			attributes := map[string]any{"type": tc.eventType, "faas.invocation_id": "test-id"}
-			if tc.expectedOriginal != "" {
-				attributes["log.record.original"] = tc.expectedOriginal
+			if strings.HasPrefix(tc.eventType, platformPrefix) {
+				_, hasOriginal := logRecord.Attributes().Get("log.record.original")
+				require.False(t, hasOriginal)
+			} else {
+				var original any
+				require.NoError(t, json.Unmarshal([]byte(tc.record), &original))
+				attributes["log.record.original"] = original
 			}
 			require.Equal(t, attributes, logRecord.Attributes().AsRaw())
 		})
@@ -617,6 +626,15 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 			expectedBody: map[string]any{"message": "JSON log"},
 		},
 		{
+			desc:       "structured JSON log",
+			eventType:  "function",
+			recordJSON: `{"message":"JSON log","context":{"items":["a",2]}}`,
+			expectedBody: map[string]any{
+				"message": "JSON log",
+				"context": map[string]any{"items": []any{"a", float64(2)}},
+			},
+		},
+		{
 			desc:         "platform event",
 			eventType:    "platform.initRuntimeDone",
 			recordJSON:   `{"status":"success"}`,
@@ -642,6 +660,14 @@ func TestUnmarshalLogsFallbackStringEncoder(t *testing.T) {
 			logRecord := logs.ResourceLogs().At(0).ScopeLogs().At(0).LogRecords().At(0)
 			require.Equal(t, tc.expectedBody, logRecord.Body().AsRaw())
 			require.Equal(t, tc.eventType, logRecord.Attributes().AsRaw()["type"])
+			if strings.HasPrefix(tc.eventType, platformPrefix) {
+				_, hasOriginal := logRecord.Attributes().Get("log.record.original")
+				require.False(t, hasOriginal)
+			} else {
+				var original any
+				require.NoError(t, json.Unmarshal([]byte(tc.recordJSON), &original))
+				require.Equal(t, original, logRecord.Attributes().AsRaw()["log.record.original"])
+			}
 		})
 	}
 }
