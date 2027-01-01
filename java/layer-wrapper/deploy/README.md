@@ -1,3 +1,5 @@
+# OpenTelemetry Java - Lambda Layer (Terraform Deployment)
+
 <!-- BEGIN_TF_DOCS -->
 
 ## Requirements
