@@ -43,6 +43,7 @@ rules:
       - Repo
       - SDK
       - ZIP
+      - "built ?in(s)?"
       - "code[- ]base(es)?"
       - "end-to-end"
       - "GitHub[ -]?Action"
