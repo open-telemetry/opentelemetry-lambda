@@ -21,28 +21,7 @@ rules:
   period-in-header: true
   terminology:
     defaultTerms: true
-    skip:  # temporary
-       - .NET
-       - bash
-       - curl
-       - Docker
-       - E2E
-       - github
-       - Github
-       - Jaeger
-       - Java
-       - Node.js
-       - NodeJS
-       - repo
-       - Repo
-       - SDK
-       - ZIP
-       - "code base"
-       - "GitHub Action"
-       - "GitHub actions"
-       - "nodejs"
-       - "nodeJS"
-       - "repo\\b"
+    skip:  []
     exclude:
       - 'bug[- ]fix(es)?'
       - 'client ?side'
@@ -51,6 +30,28 @@ rules:
       - 'server ?side'
       - 'to-?do(s)?(?=[ ,.])'
       - 'web[- ]?site(s)?'
+      - # temporary
+      - .NET
+      - bash
+      - curl
+      - Docker
+      - E2E
+      - github
+      - Github
+      - Jaeger
+      - Java
+      - Node.js
+      - NodeJS
+      - repo
+      - Repo
+      - SDK
+      - ZIP
+      - "code base"
+      - "GitHub Action"
+      - "GitHub actions"
+      - "nodejs"
+      - "nodeJS"
+      - "repo\\b"
     terms:
       - Actix
       - Ajax
