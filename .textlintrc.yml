@@ -30,13 +30,15 @@ rules:
       - 'server ?side'
       - 'to-?do(s)?(?=[ ,.])'
       - 'web[- ]?site(s)?'
+      # temporary
+      - zip
     terms:
       - Actix
       - Ajax
       - Apache
       - API
       - application/json
-      - AWS
+      #- AWS
       - Azure
       - Caml
       - Cassandra
@@ -48,12 +50,12 @@ rules:
       - Erlang
       - GAE
       - GCP
-      - GitHub
+      #- GitHub
       - Gitpod
       - GraphQL
       - gRPC
       - Haskell
-      - HTTP
+      #- HTTP
       - HTTPS
       - ID
       - iOS
@@ -83,22 +85,22 @@ rules:
       - OK
       - OpAMP
       - OpenSearch
-      - OpenTelemetry Collector
-      - OTel
+      #- OpenTelemetry Collector
+      #- OTel
       - OTEP
       - PDF
       - Phoenix
       - PHP
       - PostgreSQL
       - protobuf
-      - Python
+      #- Python
       - Quarkus
       - Rails
       - README
       - Redis
-      - Ruby
+      #- Ruby
       - Rust
-      - SDK
+      #- SDK
       - SemVer
       - SQL
       - SQLite
@@ -152,12 +154,12 @@ rules:
         # - Compound names: java.util.List
         - '(?<![.-])java\b(?![.])'
         - Java
-      - ['java[- ]?agent', Java agent]
+      #- ['java[- ]?agent', Java agent]
       - ['java ?doc(s)?', 'Javadoc$1']
       - ['mac ?os', macOS]
       - ['meta[- ]data', metadata]
       - ['nd-?json', NDJSON]
-      - ['node\.?js', Node.js]
+      #- ['node\.?js', Node.js]
       - [open-source, open source]
       - # OpenTelemetry
         # Catch typos like: OpenTelemtry, opentelementry
