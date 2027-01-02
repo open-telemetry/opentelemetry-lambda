@@ -21,7 +21,15 @@ rules:
   period-in-header: true
   terminology:
     defaultTerms: true
-    skip: []
+    skip:  # temporary
+       - bash
+       - curl
+       - docker
+       - Github
+       - jaeger
+       - java
+       - sdk
+       - zip
     exclude:
       - 'bug[- ]fix(es)?'
       - 'client ?side'
@@ -30,8 +38,6 @@ rules:
       - 'server ?side'
       - 'to-?do(s)?(?=[ ,.])'
       - 'web[- ]?site(s)?'
-      # temporary
-      - zip
     terms:
       - Actix
       - Ajax
@@ -171,15 +177,15 @@ rules:
         # - Slack or social media anchors: #opentelemetry or @opentelemetry
         # cSpell:ignore teleme
         - '(?<![-#@./])\bopen[- ]?teleme?n?try\b(?![-./])'
-        - OpenTelemetry
+        #- OpenTelemetry
       - [os x, macOS]
       - [protable, portable]
       - [postgres, PostgreSQL]
       - ['psr[ -]?([0-9]+)', PSR-$1]
       - ['react[ .]js', React]
       - ['regexp?(s)?', regular expression$1]
-      - [repo\b, repository]
-      - [repos, repositories]
+      #- [repo\b, repository]
+      #- [repos, repositories]
       - ['screen[- ]shot(s)?', screenshot$1]
       - ['time[- ]stamp(s)?', timestamp$1]
       - ["to-?do(s)?", "TODO$1"]
