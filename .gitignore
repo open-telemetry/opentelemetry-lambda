@@ -27,3 +27,6 @@ collector/VERSION
 # Integration tests
 integration-tests/cdk.out/
 integration-tests/node_modules/
+
+# Root textlint tooling
+/node_modules/
