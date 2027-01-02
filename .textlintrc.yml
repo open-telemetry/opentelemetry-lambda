@@ -32,13 +32,17 @@ rules:
        - Jaeger
        - Java
        - Node.js
+       - NodeJS
+       - repo
        - Repo
-       - sdk
-       - zip
-       - "code[- ]base(es)?"
+       - SDK
+       - ZIP
+       - "code base"
        - "GitHub Action"
-       - "GitHub Actions"
-       - "Node.js"
+       - "GitHub actions"
+       - "nodejs"
+       - "nodeJS"
+       - "repo\\b"
     exclude:
       - 'bug[- ]fix(es)?'
       - 'client ?side'
