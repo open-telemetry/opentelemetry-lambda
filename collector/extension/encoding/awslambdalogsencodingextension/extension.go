@@ -196,7 +196,7 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 
 		// in JSON record format https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 		record, isRecord := el.Record.(map[string]any)
-		original := ""
+		var original any
 		if line, ok := el.Record.(string); ok && !strings.HasPrefix(el.Type, platformPrefix) {
 			if textRecord, ok := parseTextLog(line); ok {
 				original = line
@@ -226,6 +226,9 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 				errs = multierr.Append(errs, err)
 				continue
 			}
+			if logRecord.Attributes().Len() == 0 && original == nil {
+				original = el.Record
+			}
 		} else if line, ok := el.Record.(string); ok {
 			// in plain text https://docs.aws.amazon.com/lambda/latest/dg/telemetry-schema-reference.html#telemetry-api-function
 			if e.fallbackStringEncoder != nil {
@@ -246,9 +249,13 @@ func (e *encodingExtension) createLogs(slice []event) (plog.Logs, error) {
 		if el.Type != "" {
 			logRecord.Attributes().PutStr("type", el.Type)
 		}
-		if original != "" {
-			// The body no longer has the original line, so keep it as an attribute.
-			logRecord.Attributes().PutStr(string(semconv.LogRecordOriginalKey), original)
+		if original != nil {
+			// The body no longer has the original value, so keep it as an attribute.
+			key := string(semconv.LogRecordOriginalKey)
+			if rawErr := logRecord.Attributes().PutEmpty(key).FromRaw(original); rawErr != nil {
+				logRecord.Attributes().Remove(key)
+				e.logger.Warn("Failed to capture original log record", zap.Error(rawErr))
+			}
 		}
 		timestampSetFromRecord := false
 		if timestampSet {
