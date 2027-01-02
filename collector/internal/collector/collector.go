@@ -33,6 +33,7 @@ import (
 	"go.uber.org/zap/zapcore"
 
 	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/converter/disablequeuedretryconverter"
+	"github.com/open-telemetry/opentelemetry-lambda/collector/confmap/provider/awslambdaprovider"
 	"github.com/open-telemetry/opentelemetry-lambda/collector/internal/logging"
 )
 
@@ -71,18 +72,59 @@ func getConfig(logger *zap.Logger) string {
 	return defaultVal
 }
 
-func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string) *Collector {
+// Config holds the Collector settings and the Lambda registration they use.
+type Config struct {
+	ExtensionID    string
+	Settings       otelcol.ConfigProviderSettings
+	EnableListener bool
+}
+
+// NewConfig registers the Lambda extension before component factories are built.
+func NewConfig(ctx context.Context, logger *zap.Logger) (Config, error) {
+	lambda := awslambdaprovider.NewFactory()
+	// Resolve only registration at startup. Loading the user configuration here
+	// would fetch remote configuration twice and install duplicate watchers.
+	startup, err := confmap.NewResolver(confmap.ResolverSettings{
+		URIs:              []string{"awslambda:registration"},
+		ProviderFactories: []confmap.ProviderFactory{lambda},
+		ProviderSettings:  confmap.ProviderSettings{Logger: logger},
+	})
+	if err != nil {
+		return Config{}, err
+	}
+	_, err = startup.Resolve(ctx)
+	shutdownErr := startup.Shutdown(ctx)
+	if err != nil {
+		return Config{}, err
+	}
+	if shutdownErr != nil {
+		return Config{}, shutdownErr
+	}
+	extensionID, enableListener := lambda.Registration()
 	l := logger.Named("NewCollector")
 	cfgSet := otelcol.ConfigProviderSettings{
 		ResolverSettings: confmap.ResolverSettings{
-			URIs:              []string{getConfig(l)},
-			ProviderFactories: []confmap.ProviderFactory{fileprovider.NewFactory(), envprovider.NewFactory(), yamlprovider.NewFactory(), httpsprovider.NewFactory(), httpprovider.NewFactory(), s3provider.NewFactory(), secretsmanagerprovider.NewFactory()},
+			URIs: []string{getConfig(l)},
+			ProviderFactories: []confmap.ProviderFactory{
+				fileprovider.NewFactory(),
+				envprovider.NewFactory(),
+				yamlprovider.NewFactory(),
+				httpsprovider.NewFactory(),
+				httpprovider.NewFactory(),
+				s3provider.NewFactory(),
+				secretsmanagerprovider.NewFactory(),
+				lambda,
+			},
 			ConverterFactories: []confmap.ConverterFactory{
 				disablequeuedretryconverter.NewFactory(),
 			},
 		},
 	}
 
+	return Config{ExtensionID: extensionID, EnableListener: enableListener, Settings: cfgSet}, nil
+}
+
+func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, cfgSet otelcol.ConfigProviderSettings) *Collector {
 	col := &Collector{
 		factories: factories,
 		cfgProSet: cfgSet,
