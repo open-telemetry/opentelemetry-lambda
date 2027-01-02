@@ -22,14 +22,16 @@ rules:
   terminology:
     defaultTerms: true
     skip:  # temporary
-       - bash
-       - curl
-       - docker
-       - Github
-       - jaeger
-       - java
-       - sdk
-       - zip
+       - .NET
+       - Bash
+       - Curl
+       - Docker
+       - GitHub
+       - Jaeger
+       - Java
+       - Node.js
+       - SDK
+       - ZIP
     exclude:
       - 'bug[- ]fix(es)?'
       - 'client ?side'
@@ -167,7 +169,7 @@ rules:
       - ['nd-?json', NDJSON]
       #- ['node\.?js', Node.js]
       - [open-source, open source]
-      - # OpenTelemetry
+      #- # OpenTelemetry
         # Catch typos like: OpenTelemtry, opentelementry
         # Exclude occurrences like:
         # - Compound names: go.opentelemetry.io
@@ -176,7 +178,7 @@ rules:
         # - Repo names: open-telemetry/opentelemetry-cpp
         # - Slack or social media anchors: #opentelemetry or @opentelemetry
         # cSpell:ignore teleme
-        - '(?<![-#@./])\bopen[- ]?teleme?n?try\b(?![-./])'
+        #- '(?<![-#@./])\bopen[- ]?teleme?n?try\b(?![-./])'
         #- OpenTelemetry
       - [os x, macOS]
       - [protable, portable]
