@@ -23,20 +23,22 @@ rules:
     defaultTerms: true
     skip:  # temporary
        - .NET
-       - Bash
-       - cURL
+       - bash
+       - curl
        - Docker
-       - e2e
-       - GitHub
+       - E2E
+       - github
+       - Github
        - Jaeger
        - Java
        - Node.js
-       - SDK
-       - ZIP
+       - Repo
+       - sdk
+       - zip
        - "code[- ]base(es)?"
-       - "GitHub[ -]?Action"
-       - "GitHub[ -]?Actions"
-       - "Node[ .]?js"
+       - "GitHub Action"
+       - "GitHub Actions"
+       - "Node.js"
     exclude:
       - 'bug[- ]fix(es)?'
       - 'client ?side'
