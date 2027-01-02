@@ -49,7 +49,10 @@ func main() {
 	logger.Info("Launching OpenTelemetry Lambda extension", zap.String("version", Version))
 
 	ctx := context.Background()
-	cfg := collector.NewConfig(ctx, logger)
+	cfg, err := collector.NewConfig(ctx, logger)
+	if err != nil {
+		logger.Fatal("Cannot resolve Lambda registration", zap.Error(err))
+	}
 
 	factories, err := lambdacomponents.Components(cfg.ExtensionID)
 	if err != nil {

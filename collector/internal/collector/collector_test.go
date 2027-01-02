@@ -142,7 +142,9 @@ func testConfig(t *testing.T) Config {
 	}))
 	defer server.Close()
 	t.Setenv("AWS_LAMBDA_RUNTIME_API", strings.TrimPrefix(server.URL, "http://"))
-	return NewConfig(t.Context(), zap.NewNop())
+	cfg, err := NewConfig(t.Context(), zap.NewNop())
+	require.NoError(t, err)
+	return cfg
 }
 
 func TestCollectorLambdaRegistration(t *testing.T) {

@@ -17,42 +17,57 @@ package awslambdaprovider // import "github.com/open-telemetry/opentelemetry-lam
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"go.opentelemetry.io/collector/confmap"
 	"go.uber.org/zap"
 )
 
 // Factory shares the startup registration with providers created on reload.
-type Factory struct{ accountID string }
+type Factory struct {
+	accountID, extensionID string
+	once                   sync.Once
+	enableListener         bool
+}
 
 // NewFactory creates the Lambda configuration provider factory.
 func NewFactory() *Factory {
 	return &Factory{}
 }
 
-// Register registers the extension at startup, before the first call to Create.
-func (f *Factory) Register(ctx context.Context, logger *zap.Logger) (extensionID string, enableListener bool) {
-	f.accountID, extensionID, enableListener = Register(ctx, logger)
-	return extensionID, enableListener
+// Registration returns the lifecycle settings after the startup URI has resolved.
+func (f *Factory) Registration() (string, bool) {
+	return f.extensionID, f.enableListener
 }
 
-// Create reuses the account ID without registering another extension.
-func (f *Factory) Create(confmap.ProviderSettings) confmap.Provider {
-	return &provider{accountID: f.accountID}
+// Create shares registration across startup and subsequent configuration loads.
+func (f *Factory) Create(settings confmap.ProviderSettings) confmap.Provider {
+	return &provider{factory: f, logger: settings.Logger}
 }
 
-type provider struct{ accountID string }
+type provider struct {
+	factory *Factory
+	logger  *zap.Logger
+}
 
 func (*provider) Scheme() string { return "awslambda" }
 
-func (p *provider) Retrieve(_ context.Context, uri string, _ confmap.WatcherFunc) (*confmap.Retrieved, error) {
-	if uri != "awslambda:extensionAPI" {
+func (p *provider) Retrieve(ctx context.Context, uri string, _ confmap.WatcherFunc) (*confmap.Retrieved, error) {
+	if uri != "awslambda:extensionAPI" && uri != "awslambda:registration" {
 		return nil, fmt.Errorf("unsupported awslambda URI %q", uri)
 	}
-	if p.accountID == "" {
+	f := p.factory
+	f.once.Do(func() {
+		f.accountID, f.extensionID, f.enableListener = Register(ctx, p.logger)
+	})
+	if uri == "awslambda:registration" {
+		// Keep the extension ID out of user configuration.
+		return confmap.NewRetrieved(map[string]any{})
+	}
+	if f.accountID == "" {
 		return nil, fmt.Errorf("extension registration did not return an account ID")
 	}
-	return confmap.NewRetrieved(p.accountID)
+	return confmap.NewRetrieved(f.accountID)
 }
 
 func (*provider) Shutdown(context.Context) error { return nil }

@@ -24,7 +24,7 @@ import (
 
 func TestAccountIDResolution(t *testing.T) {
 	factory := NewFactory()
-	factory.accountID = "012345678901"
+	factory.once.Do(func() { factory.accountID = "012345678901" })
 	resolver, err := confmap.NewResolver(confmap.ResolverSettings{
 		URIs:              []string{"yaml:account: ${awslambda:extensionAPI}"},
 		ProviderFactories: []confmap.ProviderFactory{yamlprovider.NewFactory(), factory},
@@ -39,7 +39,9 @@ func TestAccountIDResolution(t *testing.T) {
 }
 
 func TestUnavailableValues(t *testing.T) {
-	p := &provider{}
+	factory := NewFactory()
+	factory.once.Do(func() {})
+	p := factory.Create(confmap.ProviderSettings{})
 	_, err := p.Retrieve(t.Context(), "awslambda:extensionAPI", nil)
 	require.ErrorContains(t, err, "did not return an account ID")
 	_, err = p.Retrieve(t.Context(), "awslambda:extension_id", nil)

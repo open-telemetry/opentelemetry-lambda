@@ -80,9 +80,27 @@ type Config struct {
 }
 
 // NewConfig registers the Lambda extension before component factories are built.
-func NewConfig(ctx context.Context, logger *zap.Logger) Config {
+func NewConfig(ctx context.Context, logger *zap.Logger) (Config, error) {
 	lambda := awslambdaprovider.NewFactory()
-	extensionID, enableListener := lambda.Register(ctx, logger)
+	// Resolve only registration at startup. Loading the user configuration here
+	// would fetch remote configuration twice and install duplicate watchers.
+	startup, err := confmap.NewResolver(confmap.ResolverSettings{
+		URIs:              []string{"awslambda:registration"},
+		ProviderFactories: []confmap.ProviderFactory{lambda},
+		ProviderSettings:  confmap.ProviderSettings{Logger: logger},
+	})
+	if err != nil {
+		return Config{}, err
+	}
+	_, err = startup.Resolve(ctx)
+	shutdownErr := startup.Shutdown(ctx)
+	if err != nil {
+		return Config{}, err
+	}
+	if shutdownErr != nil {
+		return Config{}, shutdownErr
+	}
+	extensionID, enableListener := lambda.Registration()
 	l := logger.Named("NewCollector")
 	cfgSet := otelcol.ConfigProviderSettings{
 		ResolverSettings: confmap.ResolverSettings{
@@ -103,7 +121,7 @@ func NewConfig(ctx context.Context, logger *zap.Logger) Config {
 		},
 	}
 
-	return Config{ExtensionID: extensionID, EnableListener: enableListener, Settings: cfgSet}
+	return Config{ExtensionID: extensionID, EnableListener: enableListener, Settings: cfgSet}, nil
 }
 
 func NewCollector(logger *zap.Logger, factories otelcol.Factories, version string, cfgSet otelcol.ConfigProviderSettings) *Collector {
