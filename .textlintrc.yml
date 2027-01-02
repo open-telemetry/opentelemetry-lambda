@@ -24,14 +24,19 @@ rules:
     skip:  # temporary
        - .NET
        - Bash
-       - Curl
+       - cURL
        - Docker
+       - e2e
        - GitHub
        - Jaeger
        - Java
        - Node.js
        - SDK
        - ZIP
+       - "code[- ]base(es)?"
+       - "GitHub[ -]?Action"
+       - "GitHub[ -]?Actions"
+       - "Node[ .]?js"
     exclude:
       - 'bug[- ]fix(es)?'
       - 'client ?side'
@@ -68,7 +73,7 @@ rules:
       - ID
       - iOS
       - Istio
-      - Jaeger
+      #- Jaeger
       - JavaScript
       - JBoss
       - Jetty
@@ -143,12 +148,12 @@ rules:
       - ['cicd', 'CI/CD']
       - ['(cloud)-(native)', '$1 $2']
       - [cpp, C++]
-      - # dotnet|.net -> .NET, but NOT for strings like:
+      #- # dotnet|.net -> .NET, but NOT for strings like:
         # - File extension: file.net
         # - Repo names: opentelemetry-dotnet
         # - Compound names: System.Net.Http.HttpClient
-        - '(?<=(^|\s))(?:\bdot|\.)net\b'
-        - .NET
+        #- '(?<=(^|\s))(?:\bdot|\.)net\b'
+        #- .NET
       - [ebpf, eBPF]
       - [epbf, eBPF]
       - ['http[ /]?2(?:\.0)?', HTTP/2]
@@ -156,12 +161,12 @@ rules:
       - [\(s\)he, they]
       - ["indices\\b", "indexes"]
       - ["id['’]?s", IDs]
-      - # Capitalize Java, but NOT for strings like:
+      #- # Capitalize Java, but NOT for strings like:
         # - File names: file.java
         # - Repo names: opentelemetry-java
         # - Compound names: java.util.List
-        - '(?<![.-])java\b(?![.])'
-        - Java
+        #- '(?<![.-])java\b(?![.])'
+        #- Java
       #- ['java[- ]?agent', Java agent]
       - ['java ?doc(s)?', 'Javadoc$1']
       - ['mac ?os', macOS]
