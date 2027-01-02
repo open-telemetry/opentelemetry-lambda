@@ -120,3 +120,60 @@ Sample applications are provided to show usage the above layers.
 - [Application using OkHttp](./functions/okhttp) - shows the manual initialization of OkHttp
   library instrumentation for use with the wrapper. The agent would be usable without such a code change
   at the expense of the cold start overhead it introduces.
+
+## Terraform stacks
+
+From the Java directory, build a handler with
+`./gradlew -p functions/function-details/handler shadowJar`. Substitute the
+project name from the table for a different sample. The stack reads the
+shadow JAR from that project's `handler/build/libs` directory.
+
+Use `stacks/otel/deploy` for the wrapper (Java 17) or
+`stacks/otel_agent/deploy` for the agent (Java 21). Both default to
+`function-details` on arm64. Each stack composes the collector, its own
+language layer, and the shared function module. For each layer, supply an
+existing version ARN (`collector_layer_arn`, `sdk_layer_arn`) or build its
+ZIP first. Override archive paths with `collector_layer_zip` and
+`sdk_layer_zip`. Published ARNs take precedence. Match the selected
+architecture and runtime to your artifacts.
+
+| Previous stack | New stack | `function_project_dir` | Additional resources |
+| --- | --- | --- | --- |
+| otel-awssdk | otel | aws-sdk | API Gateway, S3 bucket listing |
+| otel-okhttp | otel | okhttp | API Gateway |
+| otel-sqs | otel | sqs | No event source mapping |
+| otel_agent-function-details | otel_agent | function-details | None |
+| otel_agent-awssdk | otel_agent | aws-sdk | API Gateway, S3 bucket listing, alias with two provisioned instances |
+| otel_agent-sqs | otel_agent | sqs | No event source mapping |
+
+For example, to use a published collector and wrapper with the SQS handler,
+build the SQS JAR and set these inputs in the wrapper stack.
+
+```hcl
+name                 = "otel-java-sqs"
+function_project_dir = "sqs"
+collector_layer_arn  = "<collector version ARN>"
+sdk_layer_arn        = "<Java wrapper version ARN>"
+```
+
+The handler class follows the project. Override it with `function_handler`
+for a different entry point in the same JAR. Use `environment_variables`
+to override instrumentation defaults. The agent accepts an optional
+`collector_config_layer_arn` containing `/opt/config.yaml`.
+
+**Existing deployments:** The stack paths, module addresses and defaults
+have changed. Keep each deployment's state separate. Preserve its name,
+architecture and runtime where compatible, and review a state migration
+plan before applying. Switching directories alone does not migrate resources.
+The AWS SDK agent example incurs provisioned concurrency charges. The HTTP
+samples create API endpoints. Neither is enabled by the default project.
+
+Each sample also has a standalone deployment in `functions/<project>/deploy`.
+Build the handler JAR first and pass the matching layer ARNs in `layers`.
+Set `agent = true` for agent instrumentation. The individual deployments
+and both stacks use `modules/function` for the Lambda configuration.
+
+To test sample selection without building JARs or connecting to AWS, run
+`terraform init -backend=false` and `terraform test` in `modules/function`.
+The same commands work with `tofu`. These tests use a mocked AWS provider
+and plan only. Build the selected JAR before planning a real stack.
