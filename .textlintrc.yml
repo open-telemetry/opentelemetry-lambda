@@ -35,7 +35,7 @@ rules:
       - Bash
       - cURL
       - Docker
-      - E2E
+      - e2e
       - GitHub
       - Jaeger
       - Java
@@ -43,13 +43,11 @@ rules:
       - Repo
       - SDK
       - ZIP
-      - "code base"
+      - "code[- ]base(es)?"
       - "end-to-end"
-      - "GitHub Action"
-      - "github action"
-      - "GitHub actions"
-      - "nodejs"
-      - "Node.js"
+      - "GitHub[ -]?Action"
+      - "GitHub[ -]?Actions"
+      - "Node[ .]?js"
       - "repo\\b"
     terms:
       - Actix
