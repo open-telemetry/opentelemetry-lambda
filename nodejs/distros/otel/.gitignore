@@ -1,2 +1,4 @@
 # Workspaces root package-lock.json should be used
 package-lock.json
+# The external packages are not a workspace, so they keep their own lockfile
+!externals/package-lock.json

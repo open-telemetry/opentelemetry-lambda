@@ -1,0 +1,11 @@
+{
+  "name": "otel-layer-externals",
+  "version": "0.0.1",
+  "private": true,
+  "description": "External packages bundled with the OpenTelemetry Node.js Lambda layer.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "import-in-the-middle": "3.7.2",
+    "require-in-the-middle": "8.0.1"
+  }
+}

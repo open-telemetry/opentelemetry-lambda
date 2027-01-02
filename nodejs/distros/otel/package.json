@@ -12,7 +12,7 @@
     "compile": "npm run compile:webpack",
     "copy-js-files": "copyfiles -f 'src/**/*.js' build/workspace && copyfiles 'test/**/*.js' build",
     "copy-esm-files": "copyfiles -f 'src/**/*.mjs' build/workspace && copyfiles 'test/**/*.mjs' build",
-    "install-externals": "./install-externals.sh",
+    "install-externals": "cp externals/package.json externals/package-lock.json build/workspace/ && npm ci --prefix build/workspace --omit=dev --ignore-scripts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "package": "cd build/workspace && bestzip ../layer.zip *",
