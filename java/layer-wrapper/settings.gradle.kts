@@ -6,5 +6,3 @@ dependencyResolutionManagement {
         mavenLocal()
     }
 }
-
-includeBuild("../awssdk-autoconfigure")
