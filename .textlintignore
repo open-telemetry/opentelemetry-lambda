@@ -5,20 +5,3 @@ collector/**/documentation.md
 utils/terraform/**/README.md
 # Dependency directories.
 **/node_modules/**
-
-# Existing baseline files with pre-existing terminology findings.
-# Remove each entry as its documentation is updated in follow-up PRs.
-CONTRIBUTING.md
-README.md
-RELEASE.md
-collector/README.md
-docs/design_proposal.md
-go/README.md
-integration-tests/README.md
-java/README.md
-java/functions/aws-sdk/README.md
-java/functions/sqs/README.md
-nodejs/README.md
-nodejs/functions/sample/README.md
-python/README.md
-ruby/README.md
