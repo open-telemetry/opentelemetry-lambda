@@ -32,25 +32,24 @@ rules:
       - 'web[- ]?site(s)?'
       - # temporary
       - .NET
-      - bash
-      - curl
+      - Bash
+      - cURL
       - Docker
       - E2E
-      - github
-      - Github
+      - GitHub
       - Jaeger
       - Java
-      - Node.js
-      - NodeJS
       - repo
       - Repo
       - SDK
       - ZIP
       - "code base"
+      - "end-to-end"
       - "GitHub Action"
+      - "github action"
       - "GitHub actions"
       - "nodejs"
-      - "nodeJS"
+      - "Node.js"
       - "repo\\b"
     terms:
       - Actix
